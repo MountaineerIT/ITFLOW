@@ -282,6 +282,7 @@ hook	client/post.php	mit_invoice_id	2
 hook	cron/mail_queue.php	mitMailInlineImages	2
 hook	cron/mail_queue.php	mit_common	1
 hook	cron/nightly_tasks.php	mitQboSendsReminders	2
+hook	cron/nightly_tasks.php	mitQboStatementOwn	2
 hook	cron/nightly_tasks.php	mitQboTakesPayments	4
 hook	cron/ticket_email_parser.php	mitAgentCanWorkTicket	2
 hook	cron/ticket_email_parser.php	mitBoardMessageAddresses	2
@@ -338,6 +339,7 @@ hook	functions/billing.php	mitUsageSeatFilter	2
 hook	functions/billing.php	mitUsageSeatSources	2
 hook	functions/billing.php	mit_hold	2
 hook	functions/billing.php	mit_not	2
+hook	functions/billing_email.php	mitQboNotRemindedSql	2
 hook	functions/billing_pay.php	mitQboCardPaymentBooked	2
 hook	functions/billing_pdf.php	mitDiscountLabel	4
 hook	functions/calendar.php	mitCalendarTicketItems	2

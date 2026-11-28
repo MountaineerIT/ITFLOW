@@ -28,7 +28,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 | [Quick ticket (top-bar window: client, contact, issue; the contact's open tickets; timer started)](#quick_ticket) | 0 | 1 | 0 | 0 | 0 | 0 |
 | [More bulk actions on the invoices list (mark sent / paid, send by email, cancel, delete)](#invoice_bulk) | 0 | 1 | 0 | 0 | 0 | 0 |
 | [Timesheets, payroll, leave, California rules, holidays, reimbursements](#timesheets) | 28 | 27 | 57 | 21 | 92 | 21 |
-| [QuickBooks Online (approvals, batches, locks, payments back)](#qbo) | 14 | 13 | 16 | 15 | 72 | 27 |
+| [QuickBooks Online (approvals, batches, locks, payments back)](#qbo) | 14 | 13 | 16 | 15 | 72 | 28 |
 | [Usage billing (counts on recurring lines, connectors, API)](#usage) | 13 | 4 | 18 | 15 | 53 | 8 |
 | [NinjaOne RMM sync and live status](#ninjaone) | 10 | 1 | 11 | 8 | 26 | 4 |
 | [Customer Thermometer surveys](#customer_thermometer) | 7 | 2 | 16 | 7 | 25 | 4 |
@@ -960,9 +960,10 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `api/v1/invoice_items/create.php`: mitQboInvoiceLock
 - `client/pay.php`: mitQboTakesPayments
 - `client/post.php`: mitQboGuardPayment, mit_invoice_id
-- `cron/nightly_tasks.php`: mitQboSendsReminders, mitQboTakesPayments
+- `cron/nightly_tasks.php`: mitQboSendsReminders, mitQboStatementOwn, mitQboTakesPayments
 - `functions.php`: mit_discount, mit_qbo
 - `functions/billing.php`: mitQboHandlesInvoiceMail, mitQboTagTimeLines, MountaineerIT, mit_hold
+- `functions/billing_email.php`: mitQboNotRemindedSql
 - `functions/billing_pay.php`: mitQboCardPaymentBooked
 - `functions/income_import.php`: mitQboTakesPayments
 - `functions/invoice_actions.php`: mitQboConnected, mitQboInvoiceLock, mit_qbo, mit_qbo_billing
