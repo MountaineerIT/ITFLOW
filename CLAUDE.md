@@ -1822,6 +1822,13 @@ model: see DEPLOYMENT.md.
   Conflicts: admin/includes/side_nav.php (our Integrations line, then theirs), agent/user/user_preferences.php (our Timesheet section, then
   their My desk phone), agent/post/client.php (our clientDeleteForGood kept - their new phone step moved into it: clientMergeTables now lists
   the phone / rmm tables, and clientDeleteForGood keeps phone_domains, rmm_networks, rmm_seen with client 0, deletes calls / phones / events).
+- ITFlow 26.12.2 (Nov 28, 26.12.2.1 - master, 15 commits; database 4.1.7 -> 4.2.1): credential vault key copies sealed with AES-256-GCM / full PBKDF2 key,
+  credential_otp_secret encrypted, Logs settings a tab of Admin > Logs, managed-instance history / usage / problem tickets, rack / interface fixes, and late
+  invoices reminded together (one statement email a client on the oldest late one's days - cron/nightly_tasks.php). Clean merge; the impact report's one
+  "act on" (managed_stat_seat_limit "seat") was a word match. Overlap, the user's choice: invoices QuickBooks chases stay out of the shared reminder -
+  `mitQboStatementOwn($statement)` (functions/mit_qbo_billing.php, one guarded line after the statement in nightly_tasks; totals / aging redone) and
+  `mitQboNotRemindedSql` on billingReminderClientOldestDue (functions/billing_email.php - the invoice page's next-reminder line). Monthly statements keep
+  every invoice. Scenario: second half of `scenario-qbo-nightly.php`.
 - AI helper and ITFlow's Knowledge Base (Nov 22, 26.12.1 - the user's request: Ask Bob reads the new Knowledge Base; Write up can save to it,
   published or draft). Library: M070 `mit_ai_sources.kb_article_id` (UNIQUE, FK kb_articles CASCADE); `mitAiKbColumn` / `mitAiKbReady` (kbOn() + the
   column), `mitAiKbSource` - published (`kb_article_published_at` set), unarchived articles only (the user's choice), client 0 (any agent with Support view

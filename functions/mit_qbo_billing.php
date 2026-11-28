@@ -288,6 +288,45 @@ function mitQboSendsReminders($invoice_id) {
     return mitQboTakesPayments($invoice_id) || (function_exists('mitQboManualRows') && mitQboManualRows([intval($invoice_id)]));
 }
 
+/** SQL: " AND not an invoice QuickBooks chases" (mitQboSendsReminders as SQL) - $alias is the invoices table's name or alias. */
+function mitQboNotRemindedSql($alias = 'invoices') {
+    return (mitQboReady() ? " AND NOT EXISTS (SELECT 1 FROM mit_qbo_batch_invoices qe WHERE qe.invoice_id = $alias.invoice_id AND qe.entry_status != 'removed')" : '')
+        . mitQboNotManualSql($alias);
+}
+
+/**
+ * A client's statement without the invoices QuickBooks chases (mitQboSendsReminders - batched, or "Already in QuickBooks"), its
+ * totals and aging worked out again - for ITFlow 26.12.2's one-reminder-a-client in cron/nightly_tasks.php, so a client is not
+ * reminded by ITFlow about invoices QuickBooks already reminds them of (the user's choice, Nov 28). Monthly statements keep all.
+ */
+function mitQboStatementOwn(array $statement) {
+    $kept = [];
+    $statement['total'] = 0.0;
+    $statement['overdue'] = 0.0;
+    foreach (array_keys($statement['aging']) as $bucket) {
+        $statement['aging'][$bucket] = 0.0;
+    }
+    foreach ($statement['invoices'] as $invoice) {
+        if (mitQboSendsReminders(intval($invoice['invoice_id']))) {
+            continue;
+        }
+        $kept[] = $invoice;
+        if ($invoice['balance'] > 0) {
+            $days = intval($invoice['days']);
+            $statement['total'] += $invoice['balance'];
+            $bucket = $days <= 0 ? 'Current' : ($days <= 30 ? '1-30 days' : ($days <= 60 ? '31-60 days' : ($days <= 90 ? '61-90 days' : 'Over 90 days')));
+            $statement['aging'][$bucket] += $invoice['balance'];
+            if ($days > 0) {
+                $statement['overdue'] += $invoice['balance'];
+            }
+        }
+    }
+    $statement['invoices'] = $kept;
+    $statement['total'] = round($statement['total'], 2);
+    $statement['overdue'] = round($statement['overdue'], 2);
+    return $statement;
+}
+
 /**
  * A card payment ITFlow booked (Stripe) on an invoice in a QuickBooks batch - set up before it was batched, or a checkout left
  * open. The money was taken, so it stays booked; the entry says so and agents are told to record it in QuickBooks too (the sync

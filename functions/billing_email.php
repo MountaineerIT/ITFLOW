@@ -154,7 +154,8 @@ function billingReminderClientOldestDue($client_id, $due) {
     }
     $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT MIN(invoice_due) FROM invoices
         WHERE invoice_client_id = $client_id AND invoice_status IN ('Sent', 'Viewed', 'Partial') AND invoice_due IS NOT NULL
-            AND ROUND(invoice_amount - COALESCE((SELECT SUM(payment_amount) FROM payments WHERE payment_invoice_id = invoice_id), 0), 2) > 0"));
+            AND ROUND(invoice_amount - COALESCE((SELECT SUM(payment_amount) FROM payments WHERE payment_invoice_id = invoice_id), 0), 2) > 0"
+            . (function_exists('mitQboNotRemindedSql') ? mitQboNotRemindedSql('invoices') : '') . "")); // Mountaineer IT: QuickBooks chases its own - not in the shared reminder
     $oldest = substr((string) ($row[0] ?? ''), 0, 10);
     return preg_match('/^\d{4}-\d{2}-\d{2}$/', $oldest) && $oldest < $due ? $oldest : $due;
 }

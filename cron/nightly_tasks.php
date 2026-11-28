@@ -617,6 +617,7 @@ if ($reminder_rules['enabled']) {
 
         // Just the one late - its own reminder, as before
         $statement = count($invoices) > 1 ? billingStatement($client_id) : null;
+        if ($statement && function_exists('mitQboStatementOwn')) { $statement = mitQboStatementOwn($statement); } // Mountaineer IT: QuickBooks chases its own invoices - not in this reminder
         $statement_late = $statement ? count(array_filter($statement['invoices'], function ($invoice) {
             return $invoice['balance'] > 0 && $invoice['days'] > 0;
         })) : 0;

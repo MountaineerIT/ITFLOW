@@ -4,6 +4,17 @@ Version = ITFlow's release + our iteration (26.10.1, 26.10.2 ...). It goes up wi
 again at .1 when an ITFlow release is merged. Newest first. Shown under Admin > Update. (ITFlow's own release notes are
 CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to develop since 15 October 2026.
 
+## 26.12.2.1 - 2026-11-28
+- ITFlow 26.12.2 merged. ITFlow's own changes include:
+  - Late invoices: a client with more than one late invoice gets one reminder listing them all (with the statement PDF), not one per invoice.
+  - Credential vault: each agent's copy of the master key is now sealed more strongly; old copies move over at the next sign-in. Admin > Backup lists any still in the old format.
+  - Credentials: 2FA secret keys are stored encrypted.
+  - Log settings: now a Settings tab under Admin > Logs.
+  - Racks and interfaces: fixes.
+  - Managed instances: more reporting.
+  - Database 4.1.7 -> 4.2.1.
+- Late-invoice reminders leave out invoices QuickBooks Online is chasing (sent in a QuickBooks batch or marked "Already in QuickBooks"), so a client isn't reminded twice about the same invoice. If only one ITFlow invoice is late, it gets its own reminder as before. The "Next reminder" line on an invoice follows the same rule.
+
 ## 26.12.1.5 - 2026-11-25
 - A billable ticket on a contract with prepaid or unlimited hours no longer gets stuck in To Bill at $0.00 when it has no time to bill - no time logged, or a few minutes that round to 0 h. If the contract's hours cover the day it was done, it now counts as covered with nothing drawn (its history says so) and leaves To Bill at the next draw - nightly, or Draw now. Time added to it later sends it back to bill as usual. Tickets for clients with no contract hours stay in To Bill as before.
 

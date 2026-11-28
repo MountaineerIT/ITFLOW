@@ -4,6 +4,9 @@
  * to QuickBooks or marked as entered there by hand (QuickBooks reminds), and no autopay attempt for one (QuickBooks takes its
  * payments). Each beside a control invoice in no batch that does get its reminder / its autopay attempt. Runs ITFlow's nightly job
  * once (as cron would); reminder settings put back, its invoices removed.
+ * ITFlow 26.12.2 reminds a client's late invoices together (one statement email); invoices QuickBooks chases are left out of it
+ * (mitQboStatementOwn - the user's choice, Nov 28): with one other ITFlow invoice late, that one gets its own reminder; with two,
+ * the shared one lists only those two. The invoice page's next-reminder line reads the same (billingReminderClientOldestDue).
  */
 require __DIR__ . '/bootstrap.php';
 
@@ -17,8 +20,8 @@ $saved = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_send_invoice_re
 mysqli_query($mysqli, "UPDATE contacts SET contact_billing = 1 WHERE contact_id = $contact_id");
 mysqli_query($mysqli, "UPDATE clients SET client_reminders = 1 WHERE client_id = $client_id");
 
-$invoice = function ($label, $due, $recurring = 0) use ($client_id, $tag) {
-    $id = billingInvoiceCreate($client_id, date('Y-m-d', strtotime('-20 days')), 0, "$tag $label", 'Scenario');
+$invoice = function ($label, $due, $recurring = 0, $for = 0) use ($client_id, $tag) {
+    $id = billingInvoiceCreate($for ?: $client_id, date('Y-m-d', strtotime('-20 days')), 0, "$tag $label", 'Scenario');
     billingItemSave('invoice', $id, ['name' => "$tag $label", 'qty' => '1', 'price' => '100', 'tax_id' => 0], 0, $e);
     billingRecalc('invoice', $id);
     global $mysqli;
@@ -55,6 +58,20 @@ try {
     $ids['auto_control'] = $invoice('autopay control', date('Y-m-d'), $recurring);
     $ids['auto_sent'] = $invoice('autopay in QuickBooks', date('Y-m-d'), $recurring);
     $in_quickbooks($ids['auto_sent']);
+    // Shared reminders (26.12.2): client B - one ITFlow invoice late beside one in QuickBooks; client C - two beside one
+    $older = date('Y-m-d', strtotime('-5 days'));
+    $more = [];
+    foreach (['b', 'c'] as $k) {
+        [$more[$k]] = scenarioMakeClient("$tag client $k");
+        mysqli_query($mysqli, "UPDATE contacts SET contact_billing = 1 WHERE contact_client_id = {$more[$k]}");
+        mysqli_query($mysqli, "UPDATE clients SET client_reminders = 1 WHERE client_id = {$more[$k]}");
+        $ids["{$k}_qbo"] = $invoice("$k in QuickBooks", $older, 0, $more[$k]);
+        $in_quickbooks($ids["{$k}_qbo"]);
+        $ids["{$k}_one"] = $invoice("$k own one", $yesterday, 0, $more[$k]);
+    }
+    $ids['c_two'] = $invoice('c own two', $yesterday, 0, $more['c']);
+    scenarioCheck('next-reminder line: the oldest invoice in QuickBooks does not set the days', billingReminderClientOldestDue($more['b'], $yesterday), $yesterday);
+    $before_mail = intval(scenarioValue("SELECT COALESCE(MAX(email_id), 0) FROM email_queue"));
     $before_log = intval(scenarioValue("SELECT COALESCE(MAX(log_id), 0) FROM logs"));
 
     $out = (string) shell_exec('cd ' . escapeshellarg(getcwd() . '/cron') . ' && sudo -u www-data php nightly_tasks.php 2>&1');
@@ -66,6 +83,13 @@ try {
     scenarioCheck('entered in QuickBooks by hand: no ITFlow reminder', $history($ids['manual'], 'Reminder%'), 0);
     scenarioCheck('control: autopay tries the card on file', $attempts($ids['auto_control']) >= 1, true);
     scenarioCheck('in QuickBooks: autopay leaves it alone', $attempts($ids['auto_sent']), 0);
+    scenarioCheck('B: the one ITFlow invoice late gets its own reminder', [$history($ids['b_one'], 'Reminder emailed%'), $history($ids['b_one'], '%in one reminder%')], [1, 0]);
+    scenarioCheck('B and C: the invoices in QuickBooks get no ITFlow reminder', $history($ids['b_qbo'], 'Reminder%') + $history($ids['c_qbo'], 'Reminder%'), 0);
+    scenarioCheck('C: the two ITFlow invoices go in one reminder', [$history($ids['c_one'], '%in one reminder%'), $history($ids['c_two'], '%in one reminder%')], [1, 1]);
+    $numbers = function ($id) { return billingNumber('invoice', billingRow('invoice', $id, false)); };
+    $c_mail = (string) scenarioValue("SELECT GROUP_CONCAT(email_content SEPARATOR ' ') FROM email_queue WHERE email_id > $before_mail AND email_content LIKE '%" . escapeSql($numbers($ids['c_one'])) . "%'");
+    scenarioCheck('... the shared email lists both, not the one in QuickBooks',
+        [strpos($c_mail, $numbers($ids['c_one'])) !== false, strpos($c_mail, $numbers($ids['c_two'])) !== false, strpos($c_mail, $numbers($ids['c_qbo'])) !== false], [true, true, false]);
 } finally {
     mysqli_query($mysqli, "UPDATE settings SET config_send_invoice_reminders = " . intval($saved['config_send_invoice_reminders']) . ",
         config_invoice_reminder_days = '" . escapeSql((string) $saved['config_invoice_reminder_days']) . "' WHERE company_id = 1");
@@ -78,6 +102,9 @@ try {
     }
     foreach ($batches as $b) {
         mysqli_query($mysqli, "DELETE FROM mit_qbo_batches WHERE batch_id = $b");
+    }
+    foreach ($more ?? [] as $c) {
+        mysqli_query($mysqli, "DELETE FROM email_queue WHERE email_recipient = 'zz-contact-$c@example.invalid'");
     }
     if (!empty($recurring)) {
         mysqli_query($mysqli, "DELETE FROM recurring_payments WHERE recurring_payment_recurring_invoice_id = $recurring");
