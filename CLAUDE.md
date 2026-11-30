@@ -394,6 +394,11 @@ model: see DEPLOYMENT.md.
   ticketMailSchedule hook, `mitOutlookSyncsEmail`); busy copy skips ITFlow invites
   (iCalUId `ticket-<id>@`). Disabled users (user_status 0) are paused, archived ones removed.
   Reads of our tables fall back quietly when the database update has not run yet.
+  Invite clean-up (26.12.2.2, the user's report - a moved booking left a copy at the old time): `mitOutlookRefreshBusy($token, $user_id, $tidy, &$tidied)`
+  deletes ITFlow's emailed invites (`mitOutlookInviteTicket` - ticket-<id>@, ticket-<id>-helper|tech-<user>@ of this person) for bookings the sync keeps,
+  and for tickets no longer booked for the person unless they are its contact / a watcher (`mitOutlookInviteWanted`); summary "N duplicates removed".
+  Such invites came before Outlook was connected, while the link had an error (the invite is sent then on purpose) or as contact / watcher. ITFlow's
+  `ticketHelperLeadInvite` (functions/ticket_helpers.php) got the mitOutlookSyncsEmail line too. Scenario: part 9b of `scenario-sched-outlook.php`.
   Calendar-only app (26.10.73): Outlook sign-ins go through a second app with only User.Read + Calendars.ReadWrite
   (`mitM365ProvisionCalendar`, settings m365_cal_client_id / m365_cal_object_id, `mitM365CalendarApp`, `mitOutlookClientId`), so
   a stored tech refresh token cannot reach mail. Same tenant, same certificate (`mitMicrosoftTokenFields` signs for both client

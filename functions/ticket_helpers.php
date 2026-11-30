@@ -346,9 +346,11 @@ function ticketHelperLeadInvite($ticket_id) {
     }
     $mail_row = ticketScheduleRow($ticket['ticket_id']);
     $end = ticketScheduleEnd($ticket['ticket_schedule'], $ticket['ticket_schedule_end'] ?? null);
+    $cal_str = ticketScheduleIcs($mail_row, $ticket['ticket_schedule'], $end);
+    if (function_exists('mitOutlookSyncsEmail') && mitOutlookSyncsEmail($agent['email'])) { $cal_str = ''; } // Mountaineer IT: Outlook sync puts it on their calendar
     emailQueue([$agent + ['footnote' => "You get this as the agent $reference is assigned to."]], $subject,
         ticketAgentEmailContent($ticket, 'scheduled', ['when' => timezoneWhenFor($ticket['ticket_schedule'], $end, $ticket['ticket_assigned_to']), 'where' => (string) ($mail_row['location_address'] ?? '')]),
-        ['from' => ticketEmailFrom(), 'cal_str' => ticketScheduleIcs($mail_row, $ticket['ticket_schedule'], $end)]);
+        ['from' => ticketEmailFrom(), 'cal_str' => $cal_str]);
 }
 
 /*

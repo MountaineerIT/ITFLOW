@@ -418,7 +418,7 @@ hook	functions/ticket.php	mit_notifications	1
 hook	functions/ticket.php	mit_outlook	2
 hook	functions/ticket.php	mit_watchers	4
 hook	functions/ticket_helpers.php	mitAgentCanWorkTicket	2
-hook	functions/ticket_helpers.php	mitOutlookSyncsEmail	2
+hook	functions/ticket_helpers.php	mitOutlookSyncsEmail	4
 hook	functions/ticket_helpers.php	mitTicketHelperUid	2
 hook	functions/ticket_helpers.php	mit_outlook	1
 hook	functions/ticket_helpers.php	mit_ticket_techs	2
