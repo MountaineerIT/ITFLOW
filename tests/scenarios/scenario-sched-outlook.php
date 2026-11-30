@@ -190,6 +190,45 @@ try {
     $sync();
     scenarioCheck('deleted appointment drops off the busy copy', intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM mit_outlook_busy WHERE user_id = $user AND subject LIKE '$tag%'"))[0]), 0);
 
+    // 9b. ITFlow's emailed invite beside our copy (the user's report, Nov 30): an invite that came before Outlook was connected (or while the sync
+    // had an error) sat beside our event, and when the booking moved our event moved but the invite stayed at the old time - two events.
+    // The sync deletes ITFlow's invites for bookings it keeps; a cancelled booking's invite goes too; one for a ticket the person only
+    // watches stays; a helper invite (26.12's ticket-<id>-helper-<user>@) is not busy time.
+    $t5 = $new_ticket("$tag dup", $user);
+    ticketSetSchedule(ticketRow($t5), "$soon 09:00:00", 0, "$soon 10:00:00");
+    $sync();
+    $id5 = $event_of($t5);
+    [$st, $inv5] = $graph('POST', '/me/events', ['subject' => "$tag dup invite", 'showAs' => 'busy', 'iCalUId' => getTicketCalendarUid($t5),
+        'start' => ['dateTime' => $utc("$soon 09:00:00"), 'timeZone' => 'UTC'], 'end' => ['dateTime' => $utc("$soon 10:00:00"), 'timeZone' => 'UTC']]);
+    $made_events[] = $inv5['id'] ?? '';
+    ticketSetSchedule(ticketRow($t5), "$soon 13:00:00", 0, "$soon 14:00:00");
+    $res = $sync();
+    [$st_ours, $ev] = $graph('GET', '/me/events/' . rawurlencode((string) $id5));
+    [$st_inv] = $graph('GET', '/me/events/' . rawurlencode((string) ($inv5['id'] ?? '')));
+    scenarioCheck('moved: our event moved, the invite copy at the old time deleted', [$st_ours, substr((string) ($ev['start']['dateTime'] ?? ''), 0, 19), $st_inv], [200, $utc("$soon 13:00:00"), 404]);
+    scenarioCheck('... the summary says so', strpos($res, 'duplicates removed') !== false, true);
+    $t6 = $new_ticket("$tag watched", $tech ?: $session_user_id);
+    $email = mysqli_fetch_row(mysqli_query($mysqli, "SELECT user_email FROM users WHERE user_id = $user"))[0];
+    mysqli_query($mysqli, "INSERT INTO ticket_watchers SET watcher_name = 'me', watcher_email = '" . escapeSql($email) . "', watcher_ticket_id = $t6");
+    [$st, $inv6] = $graph('POST', '/me/events', ['subject' => "$tag watched invite", 'showAs' => 'busy', 'iCalUId' => getTicketCalendarUid($t6),
+        'start' => ['dateTime' => $utc("$soon 15:00:00"), 'timeZone' => 'UTC'], 'end' => ['dateTime' => $utc("$soon 16:00:00"), 'timeZone' => 'UTC']]);
+    $made_events[] = $inv6['id'] ?? '';
+    [$st, $inv7] = $graph('POST', '/me/events', ['subject' => "$tag helper invite", 'showAs' => 'busy', 'iCalUId' => "ticket-$t6-helper-$user@itflow.test",
+        'start' => ['dateTime' => $utc("$soon 07:00:00"), 'timeZone' => 'UTC'], 'end' => ['dateTime' => $utc("$soon 08:00:00"), 'timeZone' => 'UTC']]);
+    $made_events[] = $inv7['id'] ?? '';
+    ticketCancelSchedule(ticketRow($t5));
+    [$st, $inv8] = $graph('POST', '/me/events', ['subject' => "$tag cancelled invite", 'showAs' => 'busy', 'iCalUId' => getTicketCalendarUid($t5),
+        'start' => ['dateTime' => $utc("$soon 13:00:00"), 'timeZone' => 'UTC'], 'end' => ['dateTime' => $utc("$soon 14:00:00"), 'timeZone' => 'UTC']]);
+    $made_events[] = $inv8['id'] ?? '';
+    $sync();
+    [$st_ours] = $graph('GET', '/me/events/' . rawurlencode((string) $id5));
+    [$st8] = $graph('GET', '/me/events/' . rawurlencode((string) ($inv8['id'] ?? '')));
+    [$st6] = $graph('GET', '/me/events/' . rawurlencode((string) ($inv6['id'] ?? '')));
+    scenarioCheck('cancelled: our event and the left-over invite both gone', [$st_ours, $st8], [404, 404]);
+    scenarioCheck('an invite for a ticket the person watches stays', $st6, 200);
+    scenarioCheck('a helper invite (26.12 UID) is not busy time', intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM mit_outlook_busy WHERE user_id = $user AND subject = '$tag helper invite'"))[0]), 0);
+    mysqli_query($mysqli, "DELETE FROM ticket_watchers WHERE watcher_ticket_id = $t6");
+
     // 10. The cron job runs clean as the web server user
     exec('cd ' . escapeshellarg(getcwd() . '/cron') . ' && sudo -u www-data php mit_outlook_sync.php 2>&1', $out, $code);
     scenarioCheck('cron job mit_outlook_sync exits 0 without output errors', [$code, trim(implode("\n", $out))], [0, '']);

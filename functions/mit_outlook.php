@@ -417,7 +417,8 @@ function mitOutlookSyncLocked($user_id, $check) {
         }
 
         if ($busy_due) {
-            $busy = mitOutlookRefreshBusy($token, $user_id);
+            $busy = mitOutlookRefreshBusy($token, $user_id, true, $tidied);
+            $counts['duplicates removed'] = $tidied;
         }
     } catch (Throwable $e) {
         $problems[] = $e->getMessage();
@@ -468,17 +469,25 @@ function mitOutlookWithLock($user_id, callable $work) {
 /**
  * Copy the person's own Outlook appointments (not ITFlow's events, not free or cancelled ones)
  * into mit_outlook_busy, replacing the last copy. Returns how many.
+ * With $tidy, invites ITFlow emailed for a booking this sync already keeps in the calendar are deleted
+ * ($tidied = how many): an invite that came before Outlook was connected, while the sync had an error,
+ * or as the ticket's contact / watcher sat beside our copy, and stayed at the old time when the booking
+ * moved (no invite goes to a synced tech then) - two events for one booking.
  */
-function mitOutlookRefreshBusy($token, $user_id) {
+function mitOutlookRefreshBusy($token, $user_id, $tidy = false, &$tidied = 0) {
     global $mysqli;
     $user_id = intval($user_id);
+    $tidied = 0;
 
     // ITFlow's own events in this calendar - they are bookings already, not busy time
     $ours = [];
-    $result = mysqli_query($mysqli, "SELECT event_id FROM mit_outlook_events WHERE user_id = $user_id");
+    $synced = [];  // ticket ids this person's calendar has our copy of
+    $result = mysqli_query($mysqli, "SELECT event_id, ticket_id FROM mit_outlook_events WHERE user_id = $user_id");
     while ($row = mysqli_fetch_assoc($result)) {
         $ours[$row['event_id']] = true;
+        $synced[intval($row['ticket_id'])] = true;
     }
+    $invites = [];  // ITFlow's emailed invites for those bookings - event id => ticket id
 
     $from = gmdate('Y-m-d\TH:i:s\Z', strtotime('-' . MIT_OUTLOOK_BUSY_PAST_DAYS . ' days midnight'));
     $to = gmdate('Y-m-d\TH:i:s\Z', strtotime('+' . MIT_OUTLOOK_BUSY_AHEAD_DAYS . ' days midnight'));
@@ -495,10 +504,15 @@ function mitOutlookRefreshBusy($token, $user_id) {
         }
         foreach ($response['json']['value'] ?? [] as $event) {
             $show_as = strtolower((string) ($event['showAs'] ?? 'busy'));
-            // Not busy time: ITFlow's own events, and invites ITFlow emailed for a ticket booking (ticket-<id>@..., a helper's ticket-<id>-tech-<user>@...).
+            // Not busy time: ITFlow's own events, and invites ITFlow emailed for a ticket booking (ticket-<id>@..., a helper's
+            // ticket-<id>-helper-<user>@... - before 26.12 ticket-<id>-tech-<user>@...).
             // All-day / multi-day events come over whatever they show as - Outlook makes them Free by default (shown, but not a clash).
+            $invite = mitOutlookInviteTicket((string) ($event['iCalUId'] ?? ''), $user_id);
+            if ($invite && !isset($ours[$event['id'] ?? '']) && !in_array(MIT_OUTLOOK_CATEGORY, $event['categories'] ?? [], true)) {
+                $invites[(string) $event['id']] = $invite;
+            }
             if (isset($ours[$event['id'] ?? '']) || in_array(MIT_OUTLOOK_CATEGORY, $event['categories'] ?? [], true)
-                || preg_match('/^ticket-\d+(-tech-\d+)?@/', (string) ($event['iCalUId'] ?? ''))
+                || preg_match('/^ticket-\d+(-(tech|helper)-\d+)?@/', (string) ($event['iCalUId'] ?? ''))
                 || !empty($event['isCancelled'])
                 || (empty($event['isAllDay']) && !in_array($show_as, MIT_OUTLOOK_BUSY_KINDS, true))) {
                 continue;
@@ -540,6 +554,27 @@ function mitOutlookRefreshBusy($token, $user_id) {
         throw new RuntimeException('More Outlook appointments than ITFlow reads at once (20 pages) - busy times were left as they were.');
     }
 
+    // ITFlow's invites beside our copy of the same booking: the copy stays, the invite goes. And an invite for a booking that is
+    // no longer theirs (moved to someone else, cancelled - a synced tech gets no cancellation), unless they are the ticket's
+    // contact or a watcher, who are sent its invites on purpose
+    if ($tidy && $invites) {
+        $booked = null;
+        foreach ($invites as $event_id => $ticket_id) {
+            if (!isset($synced[$ticket_id])) {
+                $booked = $booked ?? mitOutlookBookings($user_id, 3650);
+                if (isset($booked[$ticket_id]) || mitOutlookInviteWanted($user_id, $ticket_id)) {
+                    continue;
+                }
+            }
+            try {
+                mitOutlookDelete($token, $event_id);
+                $tidied++;
+            } catch (Throwable $e) {
+                // left for the next run
+            }
+        }
+    }
+
     // Swap the old copy for the new one in one go; on any failure keep the old copy and pass the error on
     mysqli_begin_transaction($mysqli);
     try {
@@ -554,6 +589,30 @@ function mitOutlookRefreshBusy($token, $user_id) {
         throw $e;
     }
     return count($rows);
+}
+
+/**
+ * The ticket an emailed ITFlow invite is for (its UID - getTicketCalendarUid() / ticketHelperUid()), when it is this person's:
+ * the ticket's own booking (ticket-<id>@...), or their helper booking (ticket-<id>-helper-<user>@..., before 26.12 -tech-). 0 = not one.
+ */
+function mitOutlookInviteTicket($uid, $user_id) {
+    if (!preg_match('/^ticket-(\d+)(?:-(?:tech|helper)-(\d+))?@/', $uid, $m)) {
+        return 0;
+    }
+    return isset($m[2]) && $m[2] !== '' && intval($m[2]) !== intval($user_id) ? 0 : intval($m[1]);
+}
+
+/** Is this person the ticket's contact or one of its watchers - sent its invites on purpose? */
+function mitOutlookInviteWanted($user_id, $ticket_id) {
+    global $mysqli;
+    $user_id = intval($user_id);
+    $ticket_id = intval($ticket_id);
+    $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM users
+        JOIN tickets ON ticket_id = $ticket_id
+        WHERE user_id = $user_id AND (
+            EXISTS (SELECT 1 FROM contacts WHERE contact_id = ticket_contact_id AND contact_email <> '' AND contact_email = user_email)
+            OR EXISTS (SELECT 1 FROM ticket_watchers WHERE watcher_ticket_id = ticket_id AND watcher_email <> '' AND watcher_email = user_email))"));
+    return intval($row[0] ?? 0) > 0;
 }
 
 /** The day an all-day event's start / end ("2026-11-04T15:00:00") stands for: its nearest midnight. */

@@ -4,6 +4,11 @@ Version = ITFlow's release + our iteration (26.10.1, 26.10.2 ...). It goes up wi
 again at .1 when an ITFlow release is merged. Newest first. Shown under Admin > Update. (ITFlow's own release notes are
 CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to develop since 15 October 2026.
 
+## 26.12.2.2 - 2026-11-30
+- Outlook calendar sync: no more duplicate bookings. ITFlow's own emailed calendar invite could sit in a tech's Outlook beside the synced event - from before they connected Outlook, from while their sync had an error, or because they are the ticket's contact. When the booking moved, the synced event moved but the invite stayed at the old time. The sync now deletes ITFlow's invites for bookings it already keeps in that calendar, and leftover invites for bookings that were cancelled or given to someone else. An invite for a ticket you only watch, or are the contact on, is left alone. Existing duplicates clear up within about 5 minutes of the update.
+- The email a helper gets when they become a ticket's lead no longer carries a calendar invite when their Outlook is synced.
+- A helper's emailed invite is no longer counted as an Outlook busy time.
+
 ## 26.12.2.1 - 2026-11-28
 - ITFlow 26.12.2 merged. ITFlow's own changes include:
   - Late invoices: a client with more than one late invoice gets one reminder listing them all (with the statement PDF), not one per invoice.
