@@ -42,7 +42,7 @@ if (isset($_POST['add_contact'])) {
         $user_id = mysqli_insert_id($mysqli);
     }
 
-    mysqli_query($mysqli,"INSERT INTO contacts SET contact_name = '$name', contact_title = '$title', contact_phone_country_code = '$phone_country_code', contact_phone = '$phone', contact_extension = '$extension', contact_mobile_country_code = '$mobile_country_code', contact_mobile = '$mobile', contact_email = '$email', contact_pin = '$pin', contact_notes = '$notes', contact_important = $contact_important, contact_billing = $contact_billing, contact_technical = $contact_technical, contact_department = '$department', contact_location_id = $location_id, contact_user_id = $user_id, contact_client_id = $client_id");
+    mysqli_query($mysqli,"INSERT INTO contacts SET contact_name = '$name', contact_title = '$title', contact_phone_country_code = '$phone_country_code', contact_phone = '$phone', contact_extension = '$extension', contact_mobile_country_code = '$mobile_country_code', contact_mobile = '$mobile', contact_email = '$email'$email_alt_sql, contact_pin = '$pin', contact_notes = '$notes', contact_important = $contact_important, contact_billing = $contact_billing, contact_technical = $contact_technical, contact_department = '$department', contact_location_id = $location_id, contact_user_id = $user_id, contact_client_id = $client_id");
 
     $contact_id = mysqli_insert_id($mysqli);
 
@@ -157,7 +157,7 @@ if (isset($_POST['edit_contact'])) {
 
     }
 
-    mysqli_query($mysqli,"UPDATE contacts SET contact_name = '$name', contact_title = '$title', contact_phone_country_code = '$phone_country_code', contact_phone = '$phone', contact_extension = '$extension', contact_mobile_country_code = '$mobile_country_code', contact_mobile = '$mobile', contact_email = '$email', contact_pin = '$pin', contact_notes = '$notes', contact_important = $contact_important, contact_billing = $contact_billing, contact_technical = $contact_technical, contact_department = '$department', contact_location_id = $location_id, contact_user_id = $contact_user_id WHERE contact_id = $contact_id");
+    mysqli_query($mysqli,"UPDATE contacts SET contact_name = '$name', contact_title = '$title', contact_phone_country_code = '$phone_country_code', contact_phone = '$phone', contact_extension = '$extension', contact_mobile_country_code = '$mobile_country_code', contact_mobile = '$mobile', contact_email = '$email'$email_alt_sql, contact_pin = '$pin', contact_notes = '$notes', contact_important = $contact_important, contact_billing = $contact_billing, contact_technical = $contact_technical, contact_department = '$department', contact_location_id = $location_id, contact_user_id = $contact_user_id WHERE contact_id = $contact_id");
 
     // A new address hasn't bounced (functions/contact_bounce.php)
     if (strtolower(trim((string) $row['contact_email'])) !== strtolower(trim((string) stripslashes($email)))) {
@@ -544,21 +544,19 @@ if (isset($_POST['send_bulk_mail_now'])) {
 
     $contact_ids = array_values(array_filter(array_map('intval', (array) ($_POST['contact_ids'] ?? []))));
 
-    // Every contact picked - checked before anything is queued
-    $recipients = [];
-    $company_name = (string) (billingCompany()['company_name'] ?? '');
+    // Every contact picked - checked before anything is queued. Those who bounced or left are left out (emailBulkRecipients())
+    $rows = [];
     foreach ($contact_ids as $contact_id) {
-        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_client_id, contact_email, contact_name, client_name FROM contacts
+        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_id, contact_client_id, contact_email, contact_name, client_name, " . contactBounceColumns() . ", " . contactUnsubscribeColumns() . " FROM contacts
             JOIN clients ON client_id = contact_client_id WHERE contact_id = $contact_id AND contact_archived_at IS NULL"));
         if (!$row) {
             continue;
         }
         enforceClientAccess(intval($row['contact_client_id']));
-        $recipients[] = ['email' => trim((string) $row['contact_email']), 'name' => (string) $row['contact_name'],
-            'footnote' => "You received this as a contact for {$row['client_name']} with $company_name."];
+        $rows[] = $row;
     }
 
-    emailBulkPost($recipients, count($contact_ids));
+    emailBulkPost($rows);
 
 }
 
@@ -688,6 +686,9 @@ if (isset($_POST['bulk_delete_contacts'])) {
             // Delete Contact User
             if ($contact_user_id > 0) {
                 mysqli_query($mysqli,"DELETE FROM users WHERE user_id = $contact_user_id");
+                if (passkeysReady()) {
+                    passkeysForget($contact_user_id);
+                }
             }
 
             mysqli_query($mysqli, "DELETE FROM contacts WHERE contact_id = $contact_id AND contact_client_id = $client_id");
@@ -716,7 +717,7 @@ if (isset($_GET['anonymize_contact'])) {
     $contact_id = intval($_GET['anonymize_contact']);
 
     // Get contact & client info
-    $sql = mysqli_query($mysqli,"SELECT contact_name, contact_email, contact_phone, contact_client_id, contact_user_id FROM contacts WHERE contact_id = $contact_id");
+    $sql = mysqli_query($mysqli,"SELECT contact_name, contact_email, " . contactEmailAltColumn() . ", contact_phone, contact_client_id, contact_user_id FROM contacts WHERE contact_id = $contact_id");
     $row = mysqli_fetch_assoc($sql);
     if (!$row) {
         flashAlert('That contact no longer exists.', 'error');
@@ -726,7 +727,7 @@ if (isset($_GET['anonymize_contact'])) {
     $contact_name = escapeSql($row['contact_name']);
     // Redacted as stored, not SQL-escaped - a name with an apostrophe was missed - and never an empty value.
     // Longest first, so the first name doesn't take a piece out of the email address before it goes
-    $info_to_redact = array_values(array_filter(array_map('strval', [$row['contact_name'], explode(" ", (string) $row['contact_name'])[0], $row['contact_email'], $row['contact_phone']]), 'strlen'));
+    $info_to_redact = array_values(array_filter(array_map('strval', [$row['contact_name'], explode(" ", (string) $row['contact_name'])[0], $row['contact_email'], $row['contact_email_alt'], $row['contact_phone']]), 'strlen'));
     usort($info_to_redact, function ($a, $b) {
         return strlen($b) - strlen($a);
     });
@@ -744,6 +745,9 @@ if (isset($_GET['anonymize_contact'])) {
     mysqli_query($mysqli,"UPDATE contacts SET contact_title = '' WHERE contact_id = $contact_id");
     mysqli_query($mysqli,"UPDATE contacts SET contact_department = '' WHERE contact_id = $contact_id");
     mysqli_query($mysqli,"UPDATE contacts SET contact_email = '' WHERE contact_id = $contact_id");
+    if (contactEmailAltReady()) {
+        mysqli_query($mysqli,"UPDATE contacts SET contact_email_alt = '' WHERE contact_id = $contact_id");
+    }
     mysqli_query($mysqli,"UPDATE contacts SET contact_phone = '' WHERE contact_id = $contact_id");
     mysqli_query($mysqli,"UPDATE contacts SET contact_extension = '' WHERE contact_id = $contact_id");
     mysqli_query($mysqli,"UPDATE contacts SET contact_mobile = '' WHERE contact_id = $contact_id");
@@ -866,6 +870,10 @@ if (isset($_GET['reset_contact_portal_mfa'])) {
     }
 
     portalMfaReset(intval($row['contact_user_id']));
+    // Their passkeys count as two-step sign-in, and go too (functions/passkey.php)
+    if (passkeysReady()) {
+        passkeysForget(intval($row['contact_user_id']));
+    }
     logAudit("Contact", "Edit", "$session_name turned off two-step sign-in for " . escapeSql($row['contact_name']) . " in the client portal", $client_id, $contact_id);
     portalMailAccountChange($row['contact_email'], $row['contact_name'], 'mfa_off_by_us');
 
@@ -995,6 +1003,36 @@ if (isset($_GET['clear_contact_bounce'])) {
 
 }
 
+// Out of bulk email, or back in - they asked (functions/contact_unsubscribe.php). Every contact with the address, as their link does
+if (isset($_GET['contact_bulk_email'])) {
+
+    validateCSRFToken();
+
+    enforceUserPermission('module_client', 2);
+
+    $contact_id = intval($_GET['contact_id'] ?? 0);
+    $out = $_GET['contact_bulk_email'] === 'out';
+    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT contact_name, contact_email, contact_client_id FROM contacts WHERE contact_id = $contact_id"));
+    if (!$row) {
+        flashAlert('That contact no longer exists.', 'error');
+        redirect();
+    }
+    $client_id = intval($row['contact_client_id']);
+    enforceClientAccess();
+
+    $changed = contactUnsubscribeSet($row['contact_email'], $out);
+    if ($changed) {
+        logAudit("Contact", "Edit", "$session_name " . ($out ? 'unsubscribed ' : 'subscribed ') . escapeSql($row['contact_name'] . ' (' . $row['contact_email'] . ')') . ($out ? ' from' : ' again to') . " bulk email"
+            . ($changed > 1 ? " - $changed contacts with the address" : ''), $client_id, $contact_id);
+    }
+
+    flashAlert("<strong>" . escapeHtml($row['contact_name']) . "</strong> " . ($out ? "won't get bulk email - ticket emails and invoices still go" : 'gets bulk email again')
+        . ($changed > 1 ? " - and the other " . ($changed - 1) . " contact" . ($changed === 2 ? '' : 's') . " with " . escapeHtml($row['contact_email']) : ''));
+
+    redirect();
+
+}
+
 if (isset($_GET['archive_contact'])) {
 
     validateCSRFToken();
@@ -1093,6 +1131,9 @@ if (isset($_GET['delete_contact'])) {
     // Delete User
     if ($contact_user_id > 0) {
         mysqli_query($mysqli,"DELETE FROM users WHERE user_id = $contact_user_id");
+        if (passkeysReady()) {
+            passkeysForget($contact_user_id);
+        }
     }
 
     mysqli_query($mysqli,"DELETE FROM contacts WHERE contact_id = $contact_id");
@@ -1267,7 +1308,7 @@ if (isExportRequest('export_contacts')) {
         LEFT JOIN tags ON tags.tag_id = contact_tags.tag_id
         WHERE $archive_query
         $tag_query
-        AND (contact_name LIKE '%$q%' OR contact_title LIKE '%$q%' OR location_name LIKE '%$q%' OR contact_email LIKE '%$q%' OR contact_department LIKE '%$q%' OR contact_phone LIKE '%$q%' OR contact_mobile LIKE '%$q%' OR client_name LIKE '%$q%' OR tag_name LIKE '%$q%')
+        AND (contact_name LIKE '%$q%' OR contact_title LIKE '%$q%' OR location_name LIKE '%$q%' OR contact_email LIKE '%$q%'" . contactEmailAltLikeSql($q) . " OR contact_department LIKE '%$q%' OR contact_phone LIKE '%$q%' OR contact_mobile LIKE '%$q%' OR client_name LIKE '%$q%' OR tag_name LIKE '%$q%')
         " . clientScopeSql('contact_client_id') . "
         $client_query
         $location_query
