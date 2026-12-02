@@ -455,6 +455,7 @@ function identityProviderIdentity(array $row, array $endpoints, $code, $verifier
         if (str_contains($email, '#EXT#')) {
             return ['error' => 'it is a guest account in another organization'];
         }
+        if (function_exists('mitPortalEntraTenant')) { $GLOBALS['mit_entra_tenant'] = mitPortalEntraTenant($token['access_token']); } // Mountaineer IT: its organization, for the portal's per-client check (functions/mit_common.php)
     } else {
         $email = (string) ($who['email'] ?? '');
         $name = (string) ($who['name'] ?? '');

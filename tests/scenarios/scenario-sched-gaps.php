@@ -58,7 +58,7 @@ try {
     scenarioCheck('details saved: client, title, priority', [intval($row['ticket_client_id']), $row['ticket_subject'], $row['ticket_priority']], [$client2, "$tag renamed", 'High']);
     scenarioCheck('the client move made its public replies internal', intval($one("SELECT COUNT(*) FROM ticket_replies WHERE ticket_reply_ticket_id = $t AND ticket_reply_type = 'Public'")), 0);
     scenarioCheck('the email ticks taken for the booking', [$GLOBALS['mit_schedule_notify']['tech'] ?? null, $GLOBALS['mit_schedule_notify']['contact'] ?? null], [true, false]);
-    $q("INSERT INTO ticket_watchers SET watcher_ticket_id = $t, watcher_email = '" . strtolower($tag) . "-watcher@example.invalid'"); // on by default - not ticked here
+    $q("INSERT INTO ticket_ccs SET ticket_cc_ticket_id = $t, ticket_cc_email = '" . strtolower($tag) . "-watcher@example.invalid'"); // on by default - not ticked here
     $since = intval($one("SELECT COALESCE(MAX(email_id), 0) FROM email_queue"));
     [$ok] = dispatchBook($t, $tech, "$day 10:00", 60, false, true);
     unset($GLOBALS['mit_schedule_notify']);

@@ -272,8 +272,6 @@ hook	client/contract.php	mitContractUnlimitedPortalFigures	2
 hook	client/contract.php	mit_figures	2
 hook	client/includes/check_login.php	mitSessionCheck	2
 hook	client/includes/footer.php	mit_portal_tables	1
-hook	client/login_microsoft.php	mitPortalEntraTenant	1
-hook	client/login_microsoft.php	mitPortalEntraTenantOk	1
 hook	client/login_reset.php	mitLoginHead	2
 hook	client/pay.php	mitQboTakesPayments	2
 hook	client/post.php	mitQboGuardPayment	2
@@ -370,6 +368,9 @@ hook	functions/dispatch.php	mitDispatchQueueBoards	2
 hook	functions/dispatch.php	mit_dispatch	2
 hook	functions/expenses.php	mitReimbExpenseWhyLocked	4
 hook	functions/expenses.php	mitReimbReimbursementWhyLocked	2
+hook	functions/identity_provider.php	mitPortalEntraTenant	2
+hook	functions/identity_provider.php	mit_common	1
+hook	functions/identity_provider.php	mit_entra_tenant	1
 hook	functions/income_import.php	mitQboTakesPayments	4
 hook	functions/invoice_actions.php	mitQboConnected	2
 hook	functions/invoice_actions.php	mitQboInvoiceLock	2
@@ -469,6 +470,7 @@ hook	js/unbilled_time.js	mitToBillParts	2
 hook	js/unbilled_time.js	mit_to_bill	1
 hook	login.php	mitBrandScreenLogo	2
 hook	login.php	mitLoginHead	2
+hook	login_provider.php	mitPortalEntraCheckAccounts	2
 hook	scripts/restore_cli.php	mitRestoreItflowUpdates	1
 hook	scripts/restore_cli.php	mit_itflow_error	3
 hook	scripts/restore_cli.php	mit_updates_applied	1

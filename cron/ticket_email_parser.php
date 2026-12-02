@@ -467,7 +467,7 @@ function addReply($from_email, $date, $subject, $ticket_id, $message, $attachmen
     } elseif ($client_id && ($contact_row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT contact_id FROM contacts WHERE " . contactEmailSql(stripslashes($from_email)) . " AND contact_client_id = $client_id AND contact_archived_at IS NULL LIMIT 1")))) {
         $who = 'contact';
         $reply_by = intval($contact_row[0]);
-    } elseif ($agent_row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT user_id FROM users WHERE user_email = '$from_email_esc' AND user_type = 1 AND user_status = 1 AND user_archived_at IS NULL LIMIT 1"))
+    } elseif (($agent_row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT user_id FROM users WHERE user_email = '$from_email_esc' AND user_type = 1 AND user_status = 1 AND user_archived_at IS NULL LIMIT 1")))
         && (!function_exists('mitAgentCanWorkTicket') || mitAgentCanWorkTicket($agent_row[0], $client_id))) { // Mountaineer IT: an agent whose role can't work this client's tickets is handled like a stranger (functions/mit_ticket_techs.php)
         $who = 'agent';
         $reply_by = intval($agent_row[0]); // an internal note is by an agent, as on the ticket page

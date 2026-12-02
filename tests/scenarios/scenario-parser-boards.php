@@ -81,7 +81,7 @@ try {
         $inject(["M-ZZ-$stamp-4" => $mime("Accounts <acct@test.test>", 'service@mountaineerit.test', '', "RE: [TCK-$number] $subject", 'Invoice question')]);
         $parse();
         $note = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_reply_type, ticket_reply_by, ticket_reply FROM ticket_replies WHERE ticket_reply_ticket_id = $ticket_id AND ticket_reply LIKE '%Invoice question%'"));
-        scenarioCheck("an agent who can't work the client's tickets mails in as a stranger", $note ? [$note['ticket_reply_type'], intval($note['ticket_reply_by']), strpos($note['ticket_reply'], 'not a contact, watcher or agent') !== false] : null, ['Internal', 0, true]);
+        scenarioCheck("an agent who can't work the client's tickets mails in as a stranger", $note ? [$note['ticket_reply_type'], intval($note['ticket_reply_by']), strpos($note['ticket_reply'], 'not a contact, CC or agent') !== false] : null, ['Internal', 0, true]);
     } else {
         echo "  note - no agent here who can't work the client's tickets (acct@test.test), the stranger check is left out\n";
     }

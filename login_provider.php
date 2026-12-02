@@ -92,6 +92,7 @@ if (isset($_GET['code']) || isset($_GET['error'])) {
     $email_sql = escapeSql($email);
 
     $accounts = identityProviderAccounts($row, $email);
+    if (function_exists('mitPortalEntraCheckAccounts')) { $accounts = mitPortalEntraCheckAccounts($row, $accounts); } // Mountaineer IT: a client's contacts sign in from that client's own Microsoft 365 organization
     if (!$accounts['agent'] && !$accounts['client']) {
         // Why, against the account when there is one - as a failed password is
         $why = signInFailureReason($email);
