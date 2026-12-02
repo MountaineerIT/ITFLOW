@@ -1834,6 +1834,21 @@ model: see DEPLOYMENT.md.
   `mitQboStatementOwn($statement)` (functions/mit_qbo_billing.php, one guarded line after the statement in nightly_tasks; totals / aging redone) and
   `mitQboNotRemindedSql` on billingReminderClientOldestDue (functions/billing_email.php - the invoice page's next-reminder line). Monthly statements keep
   every invoice. Scenario: second half of `scenario-qbo-nightly.php`.
+- ITFlow 26.12.3 + 26.12.4 (Dec 2, 26.12.4.1 - master, 57 commits; database 4.2.1 -> 4.4.1): mail review (one conversation per ticket -
+  ticket_mail_threads, [TCK-1] subjects, ticketMailSend($ticket_id, $email, $opts) with no subject; one email to the contact with CCs copied in;
+  ticketMailDecide; routing rules, ignored senders, Unprocessed Email; bounces; sender checks; undo send), watchers renamed CCs (4.2.8: `ticket_ccs`,
+  ticket_cc_id / _name / _email / _ticket_id, ticketCcEmails / ticketAddCcs), mail secrets sealed (4.3.1, functions/mail_secret.php - mailSecretSeal /
+  mailSecretOpen with the backup key), identity providers (functions/identity_provider.php, login_provider.php - client/login_microsoft.php now only
+  requires it), passkeys, Markdown documents, ticket pictures as files, work orders / spec sheets, autopay offers, card expiry, contact alternate email.
+  The user's choices: our portal Microsoft 365 organization check kept on ITFlow's providers - `$GLOBALS['mit_entra_tenant']` (one line in
+  identityProviderIdentity's microsoft branch) + `mitPortalEntraCheckAccounts($row, $accounts)` (functions/mit_common.php, one line in login_provider.php
+  after identityProviderAccounts; takes the portal account off, logs; agents untouched; scenario-portal-entra-tenant.php); ITFlow's timer fix (ours was
+  already retired in 26.12). Followed: booking emails (ticketMailSend 'to_ccs', the client's under the ticket's subject with CCs in email_cc), Outlook's
+  invite clean-up and our notification rows read ticket_ccs; the M365 certificate marker is written sealed and mitMicrosoftTokenFields opens a sealed
+  one; the portability check opens it too; the parser's agent check (mitAgentCanWorkTicket) sits on ITFlow's new `$who = 'agent'` branch of addReply.
+  ITFlow now cuts the email subject itself (our 500-character fix taken as theirs) and re-applies the SLA on an API priority change. Conflicts:
+  agent/asset.php, files.php, tickets.php, ticket.php (ours + theirs), inc_all_client.php / api tickets update / login_microsoft.php (theirs),
+  agent/post/client.php (our clientDeleteForGood), client footer, mail_queue (our inline images line on theirs), the parser, functions/ticket.php.
 - AI helper and ITFlow's Knowledge Base (Nov 22, 26.12.1 - the user's request: Ask Bob reads the new Knowledge Base; Write up can save to it,
   published or draft). Library: M070 `mit_ai_sources.kb_article_id` (UNIQUE, FK kb_articles CASCADE); `mitAiKbColumn` / `mitAiKbReady` (kbOn() + the
   column), `mitAiKbSource` - published (`kb_article_published_at` set), unarchived articles only (the user's choice), client 0 (any agent with Support view
