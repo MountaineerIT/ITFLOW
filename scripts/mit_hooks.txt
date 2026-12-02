@@ -460,8 +460,8 @@ hook	includes/header.php	mitThemeHead	2
 hook	includes/load_user_session.php	mitSessionCheck	2
 hook	includes/top_nav.php	mit_cron_nav	1
 hook	includes/top_nav.php	mit_timers_nav	1
-hook	js/app.js	mitDiagrams	1
-hook	js/app.js	mit_diagrams	1
+hook	js/app.js	mitDiagrams	2
+hook	js/app.js	mit_diagrams	2
 hook	js/billing_items.js	mitBillingRefresh	1
 hook	js/billing_items.js	mit_billing_add	1
 hook	js/quick_pick.js	mit_ticket_picks	1
