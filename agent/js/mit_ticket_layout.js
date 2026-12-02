@@ -176,7 +176,8 @@
     });
     // The conversation is a heading and a run of reply cards - wrap them so they move as one
     const loose = Array.prototype.filter.call(main.children, function (el) {
-        return !el.dataset.mitBox && !['SCRIPT', 'STYLE', 'TEMPLATE'].includes(el.tagName);
+        // ITFlow's "pictures from other sites are hidden" notice (26.12.3, ticketRemoteImagesNote()) stays where it is, above the boxes
+        return !el.dataset.mitBox && !['SCRIPT', 'STYLE', 'TEMPLATE'].includes(el.tagName) && !el.matches('[data-remote-images-note]');
     });
     if (loose.length) {
         const conversation = document.createElement('div');
