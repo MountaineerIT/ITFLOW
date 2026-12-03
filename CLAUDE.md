@@ -1862,6 +1862,10 @@ model: see DEPLOYMENT.md.
   Scrub: a closing quote isn't part of the word after "password". Portal tenant refusal logged once: `$GLOBALS['mit_entra_refused']` is the reason in
   ITFlow's failed sign-in line (one line in login_provider.php). `scripts/mit_test_copy.sh` drops the copy's database first (old tables stayed).
   Booking emails to site / primary / extra addresses go through ticketMailSend 'recipients' (the ticket's conversation) - the hook line in ticketMailSchedule.
+  Contract hours on renewal (Dec 3 - the user's month-to-month unlimited contracts, renewing on the 2nd, sent every ticket after Dec 1 to To Bill):
+  ITFlow's `contractHoursEnsureMonthly` made the month's block once, ending at the term's last day, and the next night's renewal never stretched it -
+  it now UPDATEs the month's block to the month's end / new last day when it already exists (plain fix in functions/contract_hours.php, no marker);
+  `agent/contract.php` says "Month over" for a past unlimited block (`mitContractHoursUnlimited`). Scenario `scenario-contract-renew-midmonth.php`.
   Calendar move dialog (the user's request, Dec 3): `mitWhat` in ITFlow's `agent/js/calendar.js` moved() (lines marked MountaineerIT) puts the ticket's
   client: title (`[data-mit-move-what]`, from the event title) above the text of the ticket / helper move and resize questions; smoke: last test of 08.
 - AI helper and ITFlow's Knowledge Base (Nov 22, 26.12.1 - the user's request: Ask Bob reads the new Knowledge Base; Write up can save to it,

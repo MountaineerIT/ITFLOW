@@ -76,7 +76,8 @@ hook	agent/client_overview.php	mitAlignReplacesAttention	1
 hook	agent/client_overview.php	mitCtClientCard	2
 hook	agent/client_overview.php	mitUsageClientCard	2
 hook	agent/client_overview.php	mit_align_card	3
-hook	agent/contract.php	MountaineerIT	1
+hook	agent/contract.php	MountaineerIT	2
+hook	agent/contract.php	mitContractHoursUnlimited	2
 hook	agent/contract.php	mitContractUnlimitedAgentFigures	2
 hook	agent/contract.php	mit_figures	2
 hook	agent/dashboard.php	mitAlignDashCard	2

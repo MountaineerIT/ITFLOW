@@ -25,6 +25,7 @@ CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to
   - The AI helper's password filter no longer removes a quoted title like "Clearing Outlook password prompts".
   - A portal sign-in refused by the Microsoft 365 organization check is logged once, with that reason, instead of twice (once as "wrong password").
   - A booking email to the site contact, the primary contact or an extra address is now part of the ticket's own email conversation ("[TCK-123] subject"), like the contact's.
+  - Contracts that renew month to month on a day other than the 1st (e.g. the 2nd) kept the month's prepaid / unlimited hours only up to the old term's last day: December's block ended Dec 1, so every ticket done after it went to To Bill. Each month's hours now run to the end of the month once the contract renews; existing December blocks are put right by the next nightly run, which then draws the tickets waiting in To Bill. Past months of an unlimited contract say "Month over" instead of "Ran out".
   - Moving a booking on the calendar: the "Move T-123 to ...?" question also shows the ticket's client and title, so you can check it is the right one.
   - Smaller: Dispatch's email ticks say "CCs"; the timesheet approval window's breakdown includes time not on a code and not clocked, so it adds up; board notice emails don't repeat the ticket number in the subject.
 

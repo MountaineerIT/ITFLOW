@@ -8,7 +8,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 | Feature | Our files | Tests | ITFlow functions | Tables | Columns | ITFlow files hooked |
 |---|---|---|---|---|---|---|
 | [Shared base (helpers, database updates, version, menus, module switches)](#platform) | 81 | 15 | 12 | 46 | 238 | 46 |
-| [Our checks (hooks, consistency, portability, AI wall, verify, feature map)](#checks) | 206 | 2 | 2 | 16 | 45 | 7 |
+| [Our checks (hooks, consistency, portability, AI wall, verify, feature map)](#checks) | 207 | 2 | 2 | 16 | 45 | 7 |
 | [Development mode (a production copy on a test server)](#dev_mode) | 1 | 2 | 2 | 0 | 0 | 6 |
 | [Restore from Admin > Backup](#backup_restore) | 1 | 1 | 2 | 0 | 0 | 4 |
 | [Cron health (warning, emails, /mit_health.php)](#cron_health) | 3 | 2 | 2 | 0 | 0 | 7 |
@@ -1290,7 +1290,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 **Hooks in ITFlow's files**
 
 - `admin/modals/contract_template/contract_template_form.php`: mitContractUnlimitedField
-- `agent/contract.php`: mitContractUnlimitedAgentFigures, MountaineerIT, mit_figures
+- `agent/contract.php`: mitContractHoursUnlimited, mitContractUnlimitedAgentFigures, MountaineerIT, mit_figures
 - `agent/modals/contract/contract_form.php`: mitContractUnlimitedField
 - `client/contract.php`: mitContractUnlimitedPortalFigures, MountaineerIT, mit_figures
 - `functions.php`: mit_contract_unlimited
