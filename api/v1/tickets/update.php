@@ -28,10 +28,8 @@ if (!empty($ticket_id)) {
         if ($update_sql) {
             $update_count = mysqli_affected_rows($mysqli);
 
-            // A new priority can mean a different SLA
-            if ($priority !== $ticket_row['ticket_priority']) {
-                applyTicketSla($ticket_id);
-            }
+            // Pictures in its details as data kept as its files, and any taken out deleted (functions/ticket_pictures.php)
+            ticketPicturesSaveTicket($ticket_id, ['prune' => true]);
 
             logTicketHistory($ticket_id, "Edited via the API ($api_key_name)");
 

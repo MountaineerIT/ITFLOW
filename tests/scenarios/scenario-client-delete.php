@@ -51,12 +51,12 @@ $other_ticket = scenarioMakeTicket($other, $other_contact);
 $made = [];
 try {
     // Hanging off the ticket
-    $made['ticket_watchers'] = $ins('ticket_watchers', ['watcher_ticket_id' => $ticket, 'watcher_email' => 'zz@example.invalid']);
+    $made['ticket_ccs'] = $ins('ticket_ccs', ['ticket_cc_ticket_id' => $ticket, 'ticket_cc_email' => 'zz@example.invalid']);
     $made['ticket_history'] = $ins('ticket_history', ['ticket_history_ticket_id' => $ticket, 'ticket_history_description' => 'zz']);
     $made['ticket_attachments'] = $ins('ticket_attachments', ['ticket_attachment_ticket_id' => $ticket, 'ticket_attachment_name' => 'zz.txt', 'ticket_attachment_reference_name' => 'zz.txt']);
     $made['tasks'] = $ins('tasks', ['task_ticket_id' => $ticket, 'task_name' => 'zz']);
     $made['ticket_replies'] = $ins('ticket_replies', ['ticket_reply_ticket_id' => $ticket, 'ticket_reply' => 'zz', 'ticket_reply_type' => 'Internal', 'ticket_reply_by' => 1]);
-    $other_watcher = $ins('ticket_watchers', ['watcher_ticket_id' => $other_ticket, 'watcher_email' => 'zz@example.invalid']);
+    $other_watcher = $ins('ticket_ccs', ['ticket_cc_ticket_id' => $other_ticket, 'ticket_cc_email' => 'zz@example.invalid']);
     // Money
     $invoice = $ins('invoices', ['invoice_client_id' => $client, 'invoice_number' => 900000 + intval($stamp), 'invoice_status' => 'Draft', 'invoice_date' => date('Y-m-d'), 'invoice_due' => date('Y-m-d')]);
     $made['invoice_items'] = $ins('invoice_items', ['item_invoice_id' => $invoice, 'item_name' => 'zz']);
@@ -92,7 +92,7 @@ try {
         + (SELECT COUNT(*) FROM recurring_invoices WHERE recurring_invoice_id = $recurring) + (SELECT COUNT(*) FROM documents WHERE document_id = $document)
         + (SELECT COUNT(*) FROM domains WHERE domain_id = $domain) + (SELECT COUNT(*) FROM assets WHERE asset_id = $asset)
         + (SELECT COUNT(*) FROM racks WHERE rack_id = $rack) + (SELECT COUNT(*) FROM services WHERE service_id = $service)"), 0);
-    $pk = ['ticket_watchers' => 'watcher_id', 'ticket_history' => 'ticket_history_id', 'ticket_attachments' => 'ticket_attachment_id', 'tasks' => 'task_id',
+    $pk = ['ticket_ccs' => 'ticket_cc_id', 'ticket_history' => 'ticket_history_id', 'ticket_attachments' => 'ticket_attachment_id', 'tasks' => 'task_id',
         'ticket_replies' => 'ticket_reply_id', 'invoice_items' => 'item_id', 'history' => 'history_id', 'document_versions' => 'document_version_id',
         'records' => 'record_id', 'rack_units' => 'unit_id'];
     foreach ($made as $table => $id) {
@@ -114,7 +114,7 @@ try {
     }
     scenarioCheck('the expense is kept, with no client', scenarioValue("SELECT expense_client_id FROM expenses WHERE expense_id = $expense"), '0');
     echo "another client\n";
-    scenarioCheck('their ticket and its watcher are untouched', $count("SELECT (SELECT COUNT(*) FROM tickets WHERE ticket_id = $other_ticket) + (SELECT COUNT(*) FROM ticket_watchers WHERE watcher_id = $other_watcher)"), 2);
+    scenarioCheck('their ticket and its watcher are untouched', $count("SELECT (SELECT COUNT(*) FROM tickets WHERE ticket_id = $other_ticket) + (SELECT COUNT(*) FROM ticket_ccs WHERE ticket_cc_id = $other_watcher)"), 2);
 } finally {
     if (!empty($domain_row)) {
         mysqli_query($mysqli, "DELETE FROM phone_domains WHERE phone_domain_id = " . intval($domain_row));

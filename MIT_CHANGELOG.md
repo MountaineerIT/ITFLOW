@@ -4,6 +4,19 @@ Version = ITFlow's release + our iteration (26.10.1, 26.10.2 ...). It goes up wi
 again at .1 when an ITFlow release is merged. Newest first. Shown under Admin > Update. (ITFlow's own release notes are
 CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to develop since 15 October 2026.
 
+## 26.12.4.1 - 2026-12-02
+- ITFlow 26.12.3 and 26.12.4 merged (database 4.2.1 -> 4.4.1). ITFlow's own changes include:
+  - Email: replies stay in one email conversation per ticket; one email goes to the contact with the CCs copied in; agents' names show in the From name; emailed replies can be undone for a few seconds; forwarded client emails become the client's tickets; routing rules, ignored senders and an Unprocessed Email list; bounces mark the contact; ITFlow's own mail no longer loops back.
+  - "Watchers" are now called "CCs" everywhere.
+  - Sign-in: passkeys, and Identity Providers (Microsoft 365, Google Workspace, Nextcloud) for agents and portal contacts.
+  - Mail passwords and the mail sign-in secret are stored encrypted.
+  - Documents in Markdown, a modernised document page and document PDFs; ticket pictures kept as files.
+  - Print a ticket as a work order and an asset as a spec sheet; lists shown as cards on a phone.
+  - Autopay can be offered on invoices; card expiry reminders; a second email address per contact.
+  - The ticket timer stays stopped after a reply (ITFlow's own fix).
+- Portal sign-in with Microsoft now goes through ITFlow's Identity Providers. Our per-client check carries over: a client's contacts can only sign in from that client's own Microsoft 365 organization.
+- Booking emails, Outlook sync and the email parser follow ITFlow's changes (CCs, one email conversation per ticket, the rewritten parser). An agent who can't work a client's tickets is still treated as a stranger when they email in.
+
 ## 26.12.2.2 - 2026-11-30
 - Outlook calendar sync: no more duplicate bookings. ITFlow's own emailed calendar invite could sit in a tech's Outlook beside the synced event - from before they connected Outlook, from while their sync had an error, or because they are the ticket's contact. When the booking moved, the synced event moved but the invite stayed at the old time. The sync now deletes ITFlow's invites for bookings it already keeps in that calendar, and leftover invites for bookings that were cancelled or given to someone else. An invite for a ticket you only watch, or are the contact on, is left alone. Existing duplicates clear up within about 5 minutes of the update.
 - The email a helper gets when they become a ticket's lead no longer carries a calendar invite when their Outlook is synced.

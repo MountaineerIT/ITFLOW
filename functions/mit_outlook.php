@@ -611,7 +611,7 @@ function mitOutlookInviteWanted($user_id, $ticket_id) {
         JOIN tickets ON ticket_id = $ticket_id
         WHERE user_id = $user_id AND (
             EXISTS (SELECT 1 FROM contacts WHERE contact_id = ticket_contact_id AND contact_email <> '' AND contact_email = user_email)
-            OR EXISTS (SELECT 1 FROM ticket_watchers WHERE watcher_ticket_id = ticket_id AND watcher_email <> '' AND watcher_email = user_email))"));
+            OR EXISTS (SELECT 1 FROM ticket_ccs WHERE ticket_cc_ticket_id = ticket_id AND ticket_cc_email <> '' AND ticket_cc_email = user_email))"));
     return intval($row[0] ?? 0) > 0;
 }
 

@@ -66,7 +66,7 @@ $config_invoice_late_fee_percent = floatval($row['config_invoice_late_fee_percen
 $config_smtp_provider = escapeSql($row['config_smtp_provider']);
 $config_smtp_host = $row['config_smtp_host'];
 $config_smtp_username = $row['config_smtp_username'];
-$config_smtp_password = $row['config_smtp_password'];
+$config_smtp_password = mailSecretOpen($row['config_smtp_password']);
 $config_smtp_port = intval($row['config_smtp_port']);
 $config_smtp_encryption = $row['config_smtp_encryption'];
 $config_mail_from_email = escapeSql($row['config_mail_from_email']);
@@ -182,6 +182,12 @@ mailQueueClearSensitive();
 mailQueueImageCleanup();
 mysqli_query($mysqli, "DELETE FROM email_queue WHERE email_queued_at < CURDATE() - INTERVAL " . MAIL_QUEUE_KEEP_DAYS . " DAY");
 
+// Mail passwords and tokens still saved as typed - while config.php had no backup key - encrypted once it has one (functions/mail_secret.php)
+mailSecretsSealAll();
+
+// Unprocessed email (Tickets > Unprocessed Email) sorted or dismissed a month ago, and ones nobody sorted in three - their copies too (functions/mail_unprocessed.php)
+mailUnprocessedCleanup();
+
 // Clean-up the PDFs made to go with billing emails - sent or given up on by now
 billingEmailPdfCleanup(7);
 
@@ -239,7 +245,7 @@ while ($row = mysqli_fetch_assoc($sql)) {
 // Whitelabel - Disable if expired/invalid
 if ($config_whitelabel_enabled && !validateWhitelabelKey($config_whitelabel_key)) {
     mysqli_query($mysqli, "UPDATE settings SET config_whitelabel_enabled = 0, config_whitelabel_key = '' WHERE company_id = 1");
-    appNotify("Settings", "White-labelling was disabled due to expired/invalid key", "/admin/settings_modules.php");
+    appNotify("Settings", "White-labelling was disabled due to expired/invalid key", "/admin/settings_module.php");
 }
 
 
@@ -521,7 +527,7 @@ if ($reminder_rules['enabled']) {
         if ($reminder_rules['attach_pdf'] && ($file = billingEmailPdf(billingPdf('invoice', $invoice)))) {
             $attach[] = $file;
         }
-        $sent = billingEmailQueue($recipients, $subject, $email, ['attach' => $attach]);
+        $sent = billingEmailQueue($recipients, $subject, $email, ['attach' => $attach, 'about' => 'invoice:' . intval($invoice['invoice_id'])]);
         // Texted too, in the morning, to those of them who agreed to texts (functions/sms.php)
         $texted = smsInvoiceNotify($invoice, 'reminder', $recipients);
         billingLog('invoice', intval($invoice['invoice_id']), $invoice['invoice_status'], 'Reminder emailed to ' . implode(', ', $sent) . ' - ' . billingReminderWhen($days) . ($texted ? ' - and texted to ' . implode(', ', $texted) : ''));
@@ -631,7 +637,7 @@ if ($reminder_rules['enabled']) {
         if ($reminder_rules['attach_pdf'] && ($file = billingEmailPdf(billingStatementPdf($statement)))) {
             $attach[] = $file;
         }
-        $sent = billingEmailQueue($recipients, $subject, $email, ['attach' => $attach]);
+        $sent = billingEmailQueue($recipients, $subject, $email, ['attach' => $attach, 'about' => 'invoice:' . intval($invoices[0]['invoice']['invoice_id'])]);
         $texted = smsClientOverdueNotify($statement, $recipients);
         $others = count($invoices) - 1;
         foreach ($invoices as $late) {
@@ -740,6 +746,12 @@ while ($row = mysqli_fetch_assoc($sql_quotes_expiring)) {
 
 
 
+// Saved cards running out - read back from Stripe, and the client and the team told about the ones on autopay (functions/card_expiry.php)
+$card_expiry = cardExpiryNightly();
+if ($card_expiry['checked'] || $card_expiry['notified']) {
+    echo "Saved cards: {$card_expiry['checked']} checked with Stripe ({$card_expiry['updated']} updated), {$card_expiry['notified']} running out on autopay, {$card_expiry['emailed']} client(s) emailed\n";
+}
+
 // Start Recurring Payments
 
 // Not loaded with the company settings at the top of this script, so the internal "paid"
@@ -821,6 +833,7 @@ while ($row = mysqli_fetch_assoc($sql_recurring_payments)) {
 
         if (!$saved_payment) {
             logAudit("Invoice", "Payment", "Failed auto Payment for invoice $invoice_prefix$invoice_number: Saved payment method not found or provider inactive", $client_id, $invoice_id);
+            autopayFailedNotify($invoice_id, "$invoice_prefix$invoice_number", $client_id, $row['client_name'], "its saved card isn't there any more, or its payment provider is turned off");
             continue;
         }
 
@@ -894,6 +907,7 @@ while ($row = mysqli_fetch_assoc($sql_recurring_payments)) {
                     logApp("Stripe", "error", "Exception during PI for invoice ID $invoice_id: $error");
                     mysqli_query($mysqli, "INSERT INTO history SET history_status = 'Payment failed', history_description = 'Stripe autopay failed due to payment error', history_invoice_id = $invoice_id");
                     logAudit("Invoice", "Payment", "Failed auto Payment amount of invoice $invoice_prefix$invoice_number due to Stripe payment error: $error", $client_id, $invoice_id);
+                    autopayFailedNotify($invoice_id, "$invoice_prefix$invoice_number", $client_id, $row['client_name'], $e instanceof \Stripe\Exception\CardException ? 'Stripe declined it: ' . rtrim($e->getMessage(), '.') : "Stripe couldn't take it: " . rtrim($e->getMessage(), '.'));
                     continue;
                 }
 
@@ -924,6 +938,7 @@ while ($row = mysqli_fetch_assoc($sql_recurring_payments)) {
                 } else {
                     mysqli_query($mysqli, "INSERT INTO history SET history_status = 'Payment failed', history_description = 'Stripe autopay failed: Status {$payment_intent->status}', history_invoice_id = $invoice_id");
                     logAudit("Invoice", "Payment", "Failed auto Payment for invoice $invoice_prefix$invoice_number. Stripe PI status: {$payment_intent->status}", $client_id, $invoice_id);
+                    autopayFailedNotify($invoice_id, "$invoice_prefix$invoice_number", $client_id, $row['client_name'], $payment_intent->status === 'requires_action' ? 'the bank wants the client to approve it' : "Stripe left it {$payment_intent->status}");
                 }
             } // End if Stripe creds and IDs
         } // End if Stripe provider

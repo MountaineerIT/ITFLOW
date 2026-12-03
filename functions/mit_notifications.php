@@ -113,7 +113,7 @@ function mitNotificationsSave(array $post) {
  * but the tech also needs ITFlow's "Email clients about their tickets". Cancellations follow the booking's kind.
  */
 
-const MIT_SCHEDULE_WHO = ['tech' => 'Assigned tech', 'contact' => 'Ticket contact', 'watchers' => 'Watchers', 'site' => "The site's contact",
+const MIT_SCHEDULE_WHO = ['tech' => 'Assigned tech', 'contact' => 'Ticket contact', 'watchers' => 'CCs', 'site' => "The site's contact",
     'primary' => "Client's primary contact"];
 const MIT_SCHEDULE_DEFAULT_ON = ['tech', 'contact', 'watchers'];
 
@@ -246,7 +246,7 @@ function mitScheduleExtraRecipients(array $row, $contact_sent, $watchers_sent) {
         $have[strtolower(trim((string) $row['contact_email']))] = true;
     }
     if ($watchers_sent) {
-        $result = mysqli_query($mysqli, "SELECT watcher_email FROM ticket_watchers WHERE watcher_ticket_id = $ticket_id");
+        $result = mysqli_query($mysqli, "SELECT ticket_cc_email FROM ticket_ccs WHERE ticket_cc_ticket_id = $ticket_id");
         while ($watcher = mysqli_fetch_row($result)) {
             $have[strtolower(trim((string) $watcher[0]))] = true;
         }
@@ -309,8 +309,8 @@ function mitScheduleNotifyField(array $row) {
     foreach (mitScheduleOtherContacts($ticket_id) as $who => [$email, $name]) {
         $names[$who] = $name;
     }
-    $watchers = count(ticketWatcherEmails(array_column(mysqli_fetch_all(mysqli_query($GLOBALS['mysqli'],
-        "SELECT watcher_email FROM ticket_watchers WHERE watcher_ticket_id = $ticket_id"), MYSQLI_ASSOC), 'watcher_email')));
+    $watchers = count(ticketCcEmails(array_column(mysqli_fetch_all(mysqli_query($GLOBALS['mysqli'],
+        "SELECT ticket_cc_email FROM ticket_ccs WHERE ticket_cc_ticket_id = $ticket_id"), MYSQLI_ASSOC), 'ticket_cc_email')));
     $defaults = ['0' => mitScheduleDefaults(false), '1' => mitScheduleDefaults(true)];
     $current = $defaults[intval($row['ticket_onsite']) ? '1' : '0'];
     $html = '<div class="mb-3" data-mit-schedule-notify data-defaults="' . escapeHtml(json_encode($defaults)) . '">'

@@ -334,6 +334,9 @@ if (mysqli_num_rows($sql) == 0) {
                 </button>
                 <?= function_exists('mitNinjaAssetButton') ? mitNinjaAssetButton($asset_id) : '' // Mountaineer IT: open in NinjaOne ?>
                 <?= function_exists('mitAlignAssetPanel') ? mitAlignAssetPanel($asset_id) : '' // Mountaineer IT: MSP Align ?>
+                <button type="button" class="btn btn-outline-secondary" data-print-page title="Print a spec sheet: its hardware, network, where it is, interfaces, licenses and services, with a QR code to open it here - no credentials">
+                    <i class="fas fa-print"></i><span class="visually-hidden">Print</span>
+                </button>
                 <?php if ($can_edit) { ?>
                     <div class="dropdown">
                         <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown"><i class="fas fa-plus me-2"></i>New</button>
@@ -1391,6 +1394,18 @@ if (mysqli_num_rows($sql) == 0) {
         </div>
 
     </div>
+
+    <!-- What prints - the spec sheet, in place of the page (functions/print_sheet.php) -->
+    <?= assetSpecSheetHtml($asset_row, [
+        'spec_rows' => $asset_spec_rows,
+        'guests' => $asset_guests,
+        'rack' => $asset_rack,
+        'holds' => $asset_holds ?: [],
+        'interfaces' => $interfaces,
+        'interface_links' => $interface_links,
+        'software' => $held_software,
+        'services' => $linked_services,
+    ]) ?>
 
 
     <script>

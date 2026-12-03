@@ -182,7 +182,12 @@ if ($pending = array_diff($mit_files, $mit_done)) {
 // What stops working after a move (works again on moving back) - see DEPLOYMENT.md
 $settings = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_mail_oauth_client_secret, config_smtp_provider, config_imap_provider FROM settings WHERE company_id = 1"));
 $after = [];
-if (($settings['config_mail_oauth_client_secret'] ?? '') === 'mit-m365-certificate') {
+$mit_secret = (string) ($settings['config_mail_oauth_client_secret'] ?? '');
+if (str_starts_with($mit_secret, 'enc1:')) { // sealed since ITFlow 26.12.3 (functions/mail_secret.php) - opened with the backup key
+    require_once "../functions.php";
+    $mit_secret = mailSecretOpen($mit_secret);
+}
+if ($mit_secret === 'mit-m365-certificate') {
     $warnings[] = "Mail signs in to Microsoft 365 with our certificate: on stock ITFlow mail stops until a client secret is set (see the list below).";
     $after[] = "Microsoft 365 email: signs in with our certificate and sends/receives through Graph. On stock ITFlow add a client secret to the app in Entra and paste it under Settings > Mail > OAuth (and SMTP AUTH / IMAP must be enabled for the mailbox).";
 }

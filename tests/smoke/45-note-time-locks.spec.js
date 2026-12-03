@@ -51,7 +51,12 @@ test('note time locks: setup - a ticket, and a submitted timesheet for an earlie
     const prevStart = prevEnd.slice(0, 8) + (Number(prevEnd.slice(8)) > 15 ? '16' : '01');
     const there = db.rows(`SELECT sheet_id, status FROM mit_timesheets WHERE user_id = 1 AND period_start = '${prevStart}'`)[0];
     if (there) {
-        test.skip(!['submitted', 'approved'].includes(there.status), 'the admin has an open sheet there');
+        if (!['submitted', 'approved'].includes(there.status)) {
+            // An open sheet left there by earlier runs: submitted for the test, put back after (afterAll)
+            made.reopenSheet = { id: Number(there.sheet_id), status: there.status };
+            db.run(`UPDATE mit_timesheets SET status = 'submitted', submitted_at = NOW() WHERE sheet_id = ${made.reopenSheet.id}`);
+            there.status = 'submitted';
+        }
         made.lockedStatus = there.status; // use it as it is
     } else {
         db.run(`INSERT INTO mit_timesheets SET user_id = 1, period_start = '${prevStart}', period_end = '${prevEnd}', status = 'submitted', submitted_at = NOW()`);
@@ -159,6 +164,9 @@ test('note time locks: a client with time on a submitted timesheet is not delete
 test.afterAll(async () => {
     if (made.current) {
         db.run(`UPDATE mit_timesheets SET status = ${db.q(made.current.status)} WHERE sheet_id = ${made.current.sheet_id}`);
+    }
+    if (made.reopenSheet) {
+        db.run(`UPDATE mit_timesheets SET status = ${db.q(made.reopenSheet.status)}, submitted_at = NULL WHERE sheet_id = ${made.reopenSheet.id}`);
     }
     if (made.sheetId) {
         db.run(`DELETE FROM mit_timesheets WHERE sheet_id = ${made.sheetId}`);

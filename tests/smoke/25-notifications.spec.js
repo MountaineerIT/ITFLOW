@@ -7,6 +7,7 @@
 
 const { test, expect } = require('@playwright/test');
 const { smokeName, watch, visit, openModal, fillForm, submit, flash, action, expectClean } = require('./helpers');
+const db = require('./db');
 
 const made = { clientName: smokeName('Notify client'), clientId: 0, ticketId: 0, ref: '', was: null };
 const ticketPage = () => `agent/ticket.php?client_id=${made.clientId}&ticket_id=${made.ticketId}`;
@@ -58,10 +59,12 @@ async function schedule(page, when, onsite, ticks = null) {
     return state;
 }
 
-const queued = async (page) => {
-    await visit(page, 'admin/mail_queue.php');
-    return page.locator('tr', { hasText: `Ticket Scheduled - [${made.ref}]` });
-};
+// Who the booking emails went to, one entry per address (To and copied in). Since ITFlow 26.12.3 the client's booking email goes under the
+// ticket's own subject ([TCK-1] ...) in its email conversation, the CCs copied in - told from the ticket's other emails by its title
+const queued = async () => db.rows(`SELECT email_recipient, email_cc, email_subject, email_content FROM email_queue WHERE email_subject LIKE ${db.q(`%[${made.ref}]%`)}`)
+    .filter((r) => r.email_subject.startsWith('Ticket Scheduled') || /<title>[^<]*booked[^<]*<\/title>/i.test(r.email_content || ''))
+    .flatMap((r) => [r.email_recipient, ...(r.email_cc ? JSON.parse(r.email_cc).map((c) => c.email) : [])].map((e) => e.toLowerCase()));
+const sentTo = (list, email) => list.filter((e) => e === email.toLowerCase()).length;
 
 test('notifications: who is emailed for remote and onsite bookings, and per booking', async ({ page }) => {
     test.setTimeout(150000);
@@ -95,20 +98,20 @@ test('notifications: who is emailed for remote and onsite bookings, and per book
     // A remote booking: nothing queued
     let state = await schedule(page, day(2, 10), false);
     expect(state, 'the window starts on the remote defaults').toEqual({ tech: false, contact: false, watchers: false, extra: '' });
-    await expect(await queued(page), 'nothing queued for a remote booking').toHaveCount(0);
+    expect(await queued(), 'nothing queued for a remote booking').toEqual([]);
 
     // Onsite: switching the visit ticks the onsite defaults; the contact and the extra address are emailed
     state = await schedule(page, day(3, 11), true);
     expect(state, 'the onsite defaults').toEqual({ tech: false, contact: true, watchers: true, extra: EXTRA });
-    let mails = await queued(page);
-    await expect(mails.filter({ hasText: 'smoke-notify@example.invalid' }), 'the contact').toHaveCount(1);
-    await expect(mails.filter({ hasText: EXTRA }), 'the extra address').toHaveCount(1);
+    let mails = await queued();
+    expect(sentTo(mails, 'smoke-notify@example.invalid'), 'the contact').toBe(1);
+    expect(sentTo(mails, EXTRA), 'the extra address').toBe(1);
 
     // Remote again, the contact ticked by hand for this booking
     await schedule(page, day(4, 9), false, { contact: true });
-    mails = await queued(page);
-    await expect(mails.filter({ hasText: 'smoke-notify@example.invalid' }), 'the contact again, ticked by hand').toHaveCount(2);
-    await expect(mails.filter({ hasText: EXTRA }), 'the extra address only for the onsite one').toHaveCount(1);
+    mails = await queued();
+    expect(sentTo(mails, 'smoke-notify@example.invalid'), 'the contact again, ticked by hand').toBe(2);
+    expect(sentTo(mails, EXTRA), 'the extra address only for the onsite one').toBe(1);
     await expectClean(page, errors);
 });
 

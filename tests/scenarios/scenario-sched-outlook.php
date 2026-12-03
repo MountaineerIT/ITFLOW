@@ -209,7 +209,7 @@ try {
     scenarioCheck('... the summary says so', strpos($res, 'duplicates removed') !== false, true);
     $t6 = $new_ticket("$tag watched", $tech ?: $session_user_id);
     $email = mysqli_fetch_row(mysqli_query($mysqli, "SELECT user_email FROM users WHERE user_id = $user"))[0];
-    mysqli_query($mysqli, "INSERT INTO ticket_watchers SET watcher_name = 'me', watcher_email = '" . escapeSql($email) . "', watcher_ticket_id = $t6");
+    mysqli_query($mysqli, "INSERT INTO ticket_ccs SET ticket_cc_name = 'me', ticket_cc_email = '" . escapeSql($email) . "', ticket_cc_ticket_id = $t6");
     [$st, $inv6] = $graph('POST', '/me/events', ['subject' => "$tag watched invite", 'showAs' => 'busy', 'iCalUId' => getTicketCalendarUid($t6),
         'start' => ['dateTime' => $utc("$soon 15:00:00"), 'timeZone' => 'UTC'], 'end' => ['dateTime' => $utc("$soon 16:00:00"), 'timeZone' => 'UTC']]);
     $made_events[] = $inv6['id'] ?? '';
@@ -227,7 +227,7 @@ try {
     scenarioCheck('cancelled: our event and the left-over invite both gone', [$st_ours, $st8], [404, 404]);
     scenarioCheck('an invite for a ticket the person watches stays', $st6, 200);
     scenarioCheck('a helper invite (26.12 UID) is not busy time', intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM mit_outlook_busy WHERE user_id = $user AND subject = '$tag helper invite'"))[0]), 0);
-    mysqli_query($mysqli, "DELETE FROM ticket_watchers WHERE watcher_ticket_id = $t6");
+    mysqli_query($mysqli, "DELETE FROM ticket_ccs WHERE ticket_cc_ticket_id = $t6");
 
     // 10. The cron job runs clean as the web server user
     exec('cd ' . escapeshellarg(getcwd() . '/cron') . ' && sudo -u www-data php mit_outlook_sync.php 2>&1', $out, $code);
