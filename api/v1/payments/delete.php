@@ -28,6 +28,7 @@ $row = $payment_id ? mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT payment_am
 
 if ($row) {
 
+    if (function_exists('mitQboApiCheck')) { mitQboApiCheck('payment_edit', $payment_id); } // Mountaineer IT: QuickBooks batch rules
     $invoice_id = intval($row['invoice_id']);
     $client_id = intval($row['invoice_client_id']);
     $reference_text = $row['invoice_prefix'] . $row['invoice_number'];

@@ -193,6 +193,19 @@ function mitScheduleKeptReady() {
     return $ready;
 }
 
+/** The email choice kept for a booked ticket (mit_ticket_schedule_notify), or null - none kept, or the ticket isn't booked. */
+function mitScheduleKeptChoice($ticket_id) {
+    global $mysqli;
+    $ticket_id = intval($ticket_id);
+    if (!$ticket_id || !mitScheduleKeptReady()) {
+        return null;
+    }
+    $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT choice FROM mit_ticket_schedule_notify JOIN tickets ON tickets.ticket_id = mit_ticket_schedule_notify.ticket_id
+        WHERE mit_ticket_schedule_notify.ticket_id = $ticket_id AND ticket_schedule IS NOT NULL"));
+    $choice = $row ? json_decode((string) $row[0], true) : null;
+    return is_array($choice) ? $choice : null;
+}
+
 /** Is $who (tech | contact | watchers | site | primary) emailed for this ticket's booking? $row: a ticket row (ticket_id). */
 function mitScheduleNotify($row, $who) {
     $ticket_id = is_array($row) ? intval($row['ticket_id'] ?? 0) : intval($row);
@@ -313,7 +326,13 @@ function mitScheduleNotifyField(array $row) {
         "SELECT ticket_cc_email FROM ticket_ccs WHERE ticket_cc_ticket_id = $ticket_id"), MYSQLI_ASSOC), 'ticket_cc_email')));
     $defaults = ['0' => mitScheduleDefaults(false), '1' => mitScheduleDefaults(true)];
     $current = $defaults[intval($row['ticket_onsite']) ? '1' : '0'];
-    $html = '<div class="mb-3" data-mit-schedule-notify data-defaults="' . escapeHtml(json_encode($defaults)) . '">'
+    // A booked ticket opens on the choice kept for it (as a calendar drag and Dispatch use it), not the company's defaults
+    $kept = mitScheduleKeptChoice($ticket_id);
+    if ($kept) {
+        $current = $kept + $current;
+        $current['extra'] = array_values(array_filter((array) ($current['extra'] ?? []), 'is_string'));
+    }
+    $html = '<div class="mb-3" data-mit-schedule-notify' . ($kept ? ' data-mit-kept="1"' : '') . ' data-defaults="' . escapeHtml(json_encode($defaults)) . '">'
         . '<input type="hidden" name="mit_schedule_notify_present" value="1"><label>Email</label><div class="d-flex flex-wrap gap-3 small">';
     foreach (MIT_SCHEDULE_WHO as $who => $label) {
         $detail = $who === 'watchers' ? ($watchers ? " ($watchers)" : ' (none)') : (($names[$who] ?? '') !== '' ? ' (' . $names[$who] . ')' : ' (none)');

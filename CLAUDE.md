@@ -1849,6 +1849,21 @@ model: see DEPLOYMENT.md.
   ITFlow now cuts the email subject itself (our 500-character fix taken as theirs) and re-applies the SLA on an API priority change. Conflicts:
   agent/asset.php, files.php, tickets.php, ticket.php (ours + theirs), inc_all_client.php / api tickets update / login_microsoft.php (theirs),
   agent/post/client.php (our clientDeleteForGood), client footer, mail_queue (our inline images line on theirs), the parser, functions/ticket.php.
+- 26.12.4.1 functional pass (Dec 3, 4 testers on t1-t4) - fixes: ITFlow's REST API keeps our QuickBooks rules - `mitQboApiCheck($kind, $id)`
+  (functions/mit_qbo_billing.php: 'invoice' = mitQboInvoiceLock, 'email', 'payment', 'payment_edit' = `mitQboPaymentFromQbo`; a 400 JSON answer), one
+  guarded line each in api/v1/invoices/update / cancel / delete / mark_sent / send, payments/create / update / delete, `api/v1/billing_lines.php` (invoice
+  lines' update / delete) and invoice_items/create.php (replaces its old mitQboInvoiceLock line); scenario `scenario-qbo-api.php`. ITFlow's autopay offer
+  is off while QuickBooks is connected (the user's choice) - `mitQboAutopayBlocked`, one line in autopayOfferBlocked (functions/billing_pay.php). The
+  Schedule window opens on a booked ticket's kept email choice (`mitScheduleKeptChoice`, `data-mit-kept`; a visit change still brings that kind's
+  defaults until a tick is touched). Helpers in the To line: their own name, "Helping on this ticket" as the picker's description (first data-description wins over ITFlow's),
+  footnote "you are helping" (`mitReplyRecipientsHelperFootnotes`, one line at the end of ticketReplyRecipientsPick). Diagrams: also found by alt text
+  "draw.io diagram" / "Diagram" (`MIT_DIAGRAM_ALTS`, ITFlow's Markdown keeps no class; new ones inserted with alt "draw.io diagram"), and
+  `mitDiagramDocumentSave` on a Markdown document changes `document_markdown` (markdownSaveImages + markdownToHtml) and keeps the version's Markdown.
+  Scrub: a closing quote isn't part of the word after "password". Portal tenant refusal logged once: `$GLOBALS['mit_entra_refused']` is the reason in
+  ITFlow's failed sign-in line (one line in login_provider.php). `scripts/mit_test_copy.sh` drops the copy's database first (old tables stayed).
+  Booking emails to site / primary / extra addresses go through ticketMailSend 'recipients' (the ticket's conversation) - the hook line in ticketMailSchedule.
+  Calendar move dialog (the user's request, Dec 3): `mitWhat` in ITFlow's `agent/js/calendar.js` moved() (lines marked MountaineerIT) puts the ticket's
+  client: title (`[data-mit-move-what]`, from the event title) above the text of the ticket / helper move and resize questions; smoke: last test of 08.
 - AI helper and ITFlow's Knowledge Base (Nov 22, 26.12.1 - the user's request: Ask Bob reads the new Knowledge Base; Write up can save to it,
   published or draft). Library: M070 `mit_ai_sources.kb_article_id` (UNIQUE, FK kb_articles CASCADE); `mitAiKbColumn` / `mitAiKbReady` (kbOn() + the
   column), `mitAiKbSource` - published (`kb_article_published_at` set), unarchived articles only (the user's choice), client 0 (any agent with Support view

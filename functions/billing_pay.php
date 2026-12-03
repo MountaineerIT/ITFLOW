@@ -505,6 +505,7 @@ function autopayOfferBlocked(array $recurring) {
     if (intval($recurring['recurring_payment_id'] ?? 0) > 0) {
         return 'Autopay is on';
     }
+    if (function_exists('mitQboAutopayBlocked') && ($mit_why = mitQboAutopayBlocked()) !== '') { return $mit_why; } // Mountaineer IT: QuickBooks Online takes the payments
     if (!billingStripeProvider()) {
         return "Card payments are off - Stripe isn't set up in Payment Providers";
     }

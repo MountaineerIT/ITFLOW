@@ -357,12 +357,48 @@ function mitQboGuardPaymentEdit($payment_id) {
     if (!mitQboReady()) {
         return;
     }
-    $payment_id = intval($payment_id);
-    if (mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM mit_qbo_batch_invoices e WHERE e.entry_status = 'sent' AND (e.payment_id = $payment_id
-        OR EXISTS (SELECT 1 FROM payments p WHERE p.payment_id = $payment_id AND p.payment_invoice_id = e.invoice_id AND p.payment_method = 'QuickBooks Online'
-            AND p.payment_reference = CONCAT('QuickBooks invoice ', e.qbo_doc_number))) LIMIT 1"))) {
+    if (mitQboPaymentFromQbo($payment_id)) {
         flashAlert('That payment comes from QuickBooks Online and follows it - change it in QuickBooks.', 'error');
         redirect();
+    }
+}
+
+/** Is this a payment the QuickBooks sync keeps (it follows QuickBooks)? */
+function mitQboPaymentFromQbo($payment_id) {
+    global $mysqli;
+    if (!mitQboReady()) {
+        return false;
+    }
+    $payment_id = intval($payment_id);
+    return (bool) mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM mit_qbo_batch_invoices e WHERE e.entry_status = 'sent' AND (e.payment_id = $payment_id
+        OR EXISTS (SELECT 1 FROM payments p WHERE p.payment_id = $payment_id AND p.payment_invoice_id = e.invoice_id AND p.payment_method = 'QuickBooks Online'
+            AND p.payment_reference = CONCAT('QuickBooks invoice ', e.qbo_doc_number))) LIMIT 1"));
+}
+
+/**
+ * ITFlow's REST API (api/v1/invoices, invoice_items, payments): the same QuickBooks rules as the pages - one guarded line in each
+ * endpoint. $kind: 'invoice' (change / cancel / delete / mark sent / its lines - refused while in a batch), 'email' (send - QuickBooks
+ * emails invoices while connected or while it holds the invoice), 'payment' (a new payment - refused while in a batch, QuickBooks
+ * records them), 'payment_edit' ($id = a payment: one the sync keeps follows QuickBooks). Refused = a 400 JSON answer and exit.
+ */
+function mitQboApiCheck($kind, $id) {
+    if (!mitQboReady()) {
+        return;
+    }
+    $why = '';
+    if ($kind === 'invoice') {
+        $why = mitQboInvoiceLock($id);
+    } elseif ($kind === 'email' && (mitQboConnected() || mitQboTakesPayments($id))) {
+        $why = 'QuickBooks Online emails invoices - approve the invoice and send it in a QuickBooks batch (Billing > QuickBooks Batches).';
+    } elseif ($kind === 'payment' && mitQboTakesPayments($id)) {
+        $why = 'This invoice is in a QuickBooks batch - its payments are recorded in QuickBooks Online and come back to ITFlow on their own.';
+    } elseif ($kind === 'payment_edit' && mitQboPaymentFromQbo($id)) {
+        $why = 'That payment comes from QuickBooks Online and follows it - change it in QuickBooks.';
+    }
+    if ($why !== '') {
+        http_response_code(400);
+        echo json_encode(['success' => 'False', 'message' => $why]);
+        exit();
     }
 }
 
@@ -383,6 +419,15 @@ function mitQboGuardClientDelete($client_id) {
         flashAlert(escapeHtml($why), 'error');
         redirect();
     }
+}
+
+/**
+ * ITFlow's autopay offer (autopayOfferBlocked, functions/billing_pay.php - one guarded line): none while QuickBooks Online is connected - its
+ * invoices are held for QuickBooks batches and the nightly autopay leaves batched invoices alone, so the offer would promise charges that
+ * never come (the user's choice, Dec 3, 26.12.4.1). Clients pay through QuickBooks.
+ */
+function mitQboAutopayBlocked() {
+    return mitQboConnected() ? 'QuickBooks Online takes the payments on these invoices' : '';
 }
 
 /** For the nightly job: does QuickBooks handle invoice emails and reminders? */

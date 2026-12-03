@@ -83,7 +83,7 @@
     let modal = null;
     let fields = null;
     let form = null;
-    const notifyWho = {tech: 'Agent', contact: 'Contact', watchers: 'Watchers', site: 'Site contact', primary: 'Primary contact'};
+    const notifyWho = {tech: 'Agent', contact: 'Contact', watchers: 'CCs', site: 'Site contact', primary: 'Primary contact'};
     let details = null;
     let notifyTouched = false;
 

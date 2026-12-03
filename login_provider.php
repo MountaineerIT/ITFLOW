@@ -97,6 +97,7 @@ if (isset($_GET['code']) || isset($_GET['error'])) {
         // Why, against the account when there is one - as a failed password is
         $why = signInFailureReason($email);
         $reason = !identityProviderCovers($row, $email) ? "$email isn't on a domain it signs in" : $why['reason'];
+        if (!empty($GLOBALS['mit_entra_refused'])) { $reason = $GLOBALS['mit_entra_refused']; } // Mountaineer IT: refused by the client's Microsoft 365 organization check
         signInLogFailure($why['type'], 'Failed', "Failed sign in as $email_sql with $provider_name_sql - " . escapeSql($reason), $why['user_id'], $why['client_id']);
         identityProviderBack("$provider_name signed you in as $email, but there's no account here it can sign in for that address.");
     }

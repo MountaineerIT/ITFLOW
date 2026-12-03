@@ -130,9 +130,16 @@ try {
     $since = $last_mail();
     ticketSetSchedule(ticketRow($t1), "$day 09:00:00", 1, "$day 10:00:00");
     unset($GLOBALS['mit_schedule_notify']);
+    // The Schedule window opened again starts from what was kept for the ticket, not the company's defaults (26.12.4.1)
+    $field = mitScheduleNotifyField(ticketRow($t1));
+    scenarioCheck('the Schedule window opens on the kept choice', [strpos($field, 'data-mit-kept="1"') !== false, stripos($field, "$tag-typed@example.invalid") !== false,
+        (bool) preg_match('/name="mit_schedule_notify\[contact\]"[^>]*checked/', $field)], [true, true, false]);
     $want_ticks = [strtolower("$tag-typed@example.invalid"), strtolower($tech_email)];
     sort($want_ticks);
     scenarioCheck('per-booking ticks: tech + typed address only', array_map('strtolower', $who($mails($t1, $since), 'Ticket Scheduled')), $want_ticks);
+    // The typed address's email is in the ticket's own conversation ("[TCK-n] subject"), not a separate "Ticket Scheduled - ..." one (26.12.4.1)
+    $typed = array_values(array_filter($mails($t1, $since), function ($m) use ($tag) { return stripos($m['email_recipient'], "$tag-typed@") === 0; }));
+    scenarioCheck('... the typed address gets the ticket\'s own conversation email', $typed ? strpos($typed[0]['email_subject'], '[') === 0 : null, true);
     $since = $last_mail();
     ticketSetSchedule(ticketRow($t1), "$day 13:00:00", 1, "$day 14:00:00");
     scenarioCheck('moved later with no ticks posted: the same people (kept for the ticket)', array_map('strtolower', $who($mails($t1, $since), 'Ticket Scheduled')), $want_ticks);

@@ -41,7 +41,7 @@ ob_start();
         <p class="mb-2"><?= escapeHtml($period['label']) ?> · <?= mitTsBadge($sheet['status']) ?></p>
         <p class="small text-muted">
             <?= mitTsHours($t['total'], false) ?> hours: <?= mitTsHours($t['billable'], false) ?> billable, <?= mitTsHours($t['other'], false) ?> other ticket time,
-            <?= mitTsHours($t['work'], false) ?> admin &amp; other work, <?= mitTsHours($t['lost'], false) ?> lost, <?= mitTsHours($t['leave_paid'], false) ?> paid leave<?= $t['unpaid'] ? ', ' . mitTsHours($t['unpaid']) . ' unpaid (leave and codes' . ($t['auto_lost'] && !mitTsSettings()['auto_lost_paid'] ? ', unaccounted time' : '') . ')' : '' ?><?= $t['break_paid'] ? ', ' . mitTsHours($t['break_paid']) . ' paid breaks' : '' ?><?= $t['overtime'] ? ', ' . mitTsHours($t['overtime']) . ' overtime' : '' ?>.
+            <?= mitTsHours($t['work'], false) ?> admin &amp; other work, <?= mitTsHours($t['lost'], false) ?> lost, <?= mitTsHours($t['leave_paid'], false) ?> paid leave<?= $t['unpaid'] ? ', ' . mitTsHours($t['unpaid']) . ' unpaid (leave and codes' . ($t['auto_lost'] && !mitTsSettings()['auto_lost_paid'] ? ', unaccounted time' : '') . ')' : '' ?><?= $t['break_paid'] ? ', ' . mitTsHours($t['break_paid']) . ' paid breaks' : '' ?><?= !empty($t['unallocated']) ? ', ' . mitTsHours($t['unallocated']) . ' not on a code' : '' ?><?= !empty($t['not_clocked']) ? ', ' . mitTsHours($t['not_clocked']) . ' not clocked' : '' ?><?= $t['overtime'] ? ', ' . mitTsHours($t['overtime']) . ' overtime' : '' ?>.
         </p>
         <?= mitTsCaApproverNote($user_id, $period, $sheet) // Mountaineer IT: California non-exempt - signature, premiums ?>
         <?php if ($decision === 'approve' && $sheet['status'] !== 'submitted') { ?>

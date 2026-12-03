@@ -15,7 +15,8 @@ for N in "$@"; do
     case "$N" in *[!0-9]*|'') echo "Copy number must be a number: $N"; exit 1 ;; esac
     DB="itflow_t$N"; ROOT="/var/www/itflow_t$N"; HOST="itflow-t$N.test"
     echo "== $HOST"
-    mysql -e "CREATE DATABASE IF NOT EXISTS \`$DB\` CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci; GRANT ALL ON \`$DB\`.* TO 'itflow'@'localhost'"
+    # Made afresh: a dump imported over the old copy left its tables that the source no longer has (ticket_watchers after 4.2.8's rename)
+    mysql -e "DROP DATABASE IF EXISTS \`$DB\`; CREATE DATABASE \`$DB\` CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci; GRANT ALL ON \`$DB\`.* TO 'itflow'@'localhost'"
     mysqldump --single-transaction --routines --triggers "$SRC_DB" | mysql "$DB"
     mkdir -p "$ROOT"
     rsync -a --delete --exclude config.php "$SRC_ROOT/" "$ROOT/"

@@ -198,6 +198,7 @@ function ticketReplyRecipientsPick($ticket_id, array $posted, $remember = true) 
             'group' => $person['group'],
         ];
     }
+    if (function_exists('mitReplyRecipientsHelperFootnotes')) { $recipients = mitReplyRecipientsHelperFootnotes($ticket_id, $recipients, $reference); } // Mountaineer IT - helpers' footnote
     return $recipients;
 }
 

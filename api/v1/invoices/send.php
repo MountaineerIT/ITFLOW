@@ -37,6 +37,7 @@ if ($invoice && $client_id != 0 && intval($invoice['invoice_client_id']) !== $cl
 
 if ($invoice) {
 
+    if (function_exists('mitQboApiCheck')) { mitQboApiCheck('email', $invoice_id); } // Mountaineer IT: QuickBooks batch rules
     $client_id = intval($invoice['invoice_client_id']);
     $reference = billingNumber('invoice', $invoice);
 

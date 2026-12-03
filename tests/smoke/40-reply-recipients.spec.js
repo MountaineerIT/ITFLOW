@@ -37,7 +37,9 @@ test('reply recipients: the helper is offered in To, not ticked, and emailed whe
     test.skip(await page.locator('#replyToSelect').count() === 0, 'mail is not set up on this install');
     const option = page.locator(`#replyToSelect option[value="${techEmail}"]`);
     await expect(option, 'the helper in To').toHaveCount(1);
-    await expect(option).toContainText('(helping)');
+    // Under their own name (it is what the email's Cc shows), described as helping - 26.12.4.1
+    await expect(option).not.toContainText('(helping)');
+    expect(await option.getAttribute('data-description'), 'described as helping').toContain('Helping on this ticket');
     expect(await option.evaluate((o) => o.selected), 'offered, not ticked').toBe(false);
     expect(await page.locator(`#replyToSelect option[value="${cara}"]`).evaluate((o) => o.selected), 'the contact starts in To').toBe(true);
 

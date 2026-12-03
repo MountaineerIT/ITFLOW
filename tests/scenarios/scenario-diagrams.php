@@ -100,6 +100,24 @@ try {
     [$error, $src2] = mitDiagramDocumentSave($document_id, 0, $src, $png('F'));
     scenarioCheck('a second save from the same editor names the new address', [$error, $src2 !== $src], ['', true]);
 
+    // A Markdown document (ITFlow 26.12.3): its picture keeps no class - found by its alt text - and the save changes the Markdown too (26.12.4.1)
+    if (function_exists('documentMarkdownReady') && documentMarkdownReady()) {
+        $rich = '<p>Plan</p><p><img class="mit-drawio" alt="draw.io diagram" src="/uploads/documents/0/md.png"></p>';
+        $md = htmlToMarkdown($rich);
+        scenarioCheck('ITFlow\'s switch to Markdown keeps the alt text', strpos($md, '![draw.io diagram](/uploads/documents/0/md.png)') !== false, true);
+        $html = markdownToHtml($md);
+        mysqli_query($mysqli, "INSERT INTO documents SET document_name = 'ZZ md map', document_content = '" . mysqli_real_escape_string($mysqli, $html) . "', document_markdown = '" . mysqli_real_escape_string($mysqli, $md) . "',
+            document_content_raw = 'ZZ md map', document_client_id = $client_id, document_created_by = $session_user_id");
+        $md_id = $made['documents'][] = intval(mysqli_insert_id($mysqli));
+        [$error, $md_src] = mitDiagramDocumentSave($md_id, 0, '/uploads/documents/0/md.png', $png('M'));
+        scenarioCheck("a Markdown document's diagram saved ($error)", $error, '');
+        $after = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT document_content, document_markdown FROM documents WHERE document_id = $md_id"));
+        scenarioCheck('... the Markdown and the HTML both point at the new picture', [strpos((string) $after['document_markdown'], "]($md_src)") !== false,
+            strpos((string) $after['document_content'], $md_src) !== false, strpos((string) $after['document_markdown'], 'md.png') !== false, strpos((string) $after['document_markdown'], 'Plan') !== false],
+            [true, true, false, true]);
+        scenarioCheck('... the version kept is the Markdown of before', scenarioValue("SELECT COUNT(*) FROM document_versions WHERE document_version_document_id = $md_id AND document_version_markdown LIKE '%md.png%'"), '1');
+    }
+
     // A client-limited agent can't reach this client's diagrams
     $GLOBALS['session_is_admin'] = false;
     $GLOBALS['client_deny_array'] = [$client_id];

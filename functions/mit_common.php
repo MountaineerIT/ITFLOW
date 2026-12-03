@@ -303,7 +303,8 @@ function mitPortalEntraCheckAccounts(array $row, array $accounts) {
     $client_id = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT contact_client_id FROM contacts WHERE contact_user_id = $user_id AND contact_archived_at IS NULL LIMIT 1"))[0] ?? 0);
     $tenant = (string) ($GLOBALS['mit_entra_tenant'] ?? '');
     if (!mitPortalEntraTenantOk($client_id, $tenant)) {
-        logAudit('Login', 'Failed', escapeSql('Portal sign-in with Microsoft refused for user ' . $user_id . ': not from the Microsoft 365 organization this client signs in from' . ($tenant === '' ? ' (none read)' : '')), $client_id);
+        // Logged once, by login_provider.php's failed sign-in line (as Client Login), with this as its reason
+        $GLOBALS['mit_entra_refused'] = 'not from the Microsoft 365 organization this client signs in from' . ($tenant === '' ? ' (none read)' : '');
         $accounts['client'] = 0;
     }
     return $accounts;

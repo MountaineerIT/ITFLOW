@@ -57,6 +57,9 @@ $kept = [
     'PIN reset in Windows Hello after the TPM was cleared.',
     'The password was wrong, so we reset it.',
     'Copied 16GB of files from \\\\fileserver\\share to OneDrive.',
+    // A title in quotes, the word after "password" ending at the closing quote (26.12.4.1 - a Knowledge Base article's head line went)
+    'Knowledge Base article "Clearing Outlook password prompts"',
+    'The "Outlook password prompt" keeps coming back.',
 ];
 
 echo "taken out\n";

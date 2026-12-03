@@ -78,3 +78,37 @@ test('calendar: service bookings in the service colour, the agent\'s colour as a
     expect(await plain.getAttribute('data-mit-agent'), 'no bar when nobody is on it').toBeNull();
     await expectClean(page, errors);
 });
+
+// Moving a booking: the "Move T-n to ...?" dialog names the ticket's client and title under it, to check it is the right one (Dec 3 -
+// agent/js/calendar.js mitWhat, [data-mit-move-what]). Cancelled - the booking stays where it was.
+test('calendar: the move dialog names the ticket', async ({ page }) => {
+    const errors = watch(page);
+    const date = ymd(1);
+    const t = makeTicket({ subject: `${tag} move me`, client: 1, assigned: 1 });
+    made.tickets.push(t);
+    sql(`UPDATE tickets SET ticket_schedule = '${date} 10:00:00', ticket_schedule_end = '${date} 11:00:00' WHERE ticket_id = ${t}`);
+    if (made.state === undefined) {
+        made.state = one('SELECT user_config_calendar_state FROM user_settings WHERE user_id = 1');
+    }
+    await visit(page, `agent/calendar.php?date=${date}`, errors);
+    await page.evaluate(() => {
+        const select = document.getElementById('calendarAgent');
+        select.value = '0';
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await page.locator('#itflowCalendar button', { hasText: /^Week$/ }).first().click();
+    const block = page.locator('[data-kind="ticket"]', { hasText: `${tag} move me` }).first();
+    await expect(block).toBeVisible();
+    const box = await block.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + 8);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2, box.y + 30, { steps: 5 });
+    await page.mouse.move(box.x + box.width / 2, box.y + 90, { steps: 15 });
+    await page.mouse.up();
+    const what = page.locator('.swal2-popup [data-mit-move-what]');
+    await expect(what, 'the ticket\'s title in the move dialog').toContainText(`${tag} move me`);
+    await expect(page.locator('.swal2-title')).toContainText(/^Move \S+ to /);
+    await page.locator('.swal2-popup button', { hasText: 'Cancel' }).click();
+    expect(one(`SELECT ticket_schedule FROM tickets WHERE ticket_id = ${t}`), 'cancelled: not moved').toContain('10:00:00');
+    await expectClean(page, errors);
+});

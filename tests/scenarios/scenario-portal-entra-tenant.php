@@ -35,7 +35,9 @@ try {
     $GLOBALS['mit_entra_tenant'] = $tenant_b;
     scenarioCheck('another organization: the portal account is taken off', mitPortalEntraCheckAccounts($ms, ['agent' => 0, 'client' => $user_id])['client'], 0);
     scenarioCheck('... an agent account at the same address is left', mitPortalEntraCheckAccounts($ms, ['agent' => 7, 'client' => $user_id]), ['agent' => 7, 'client' => 0]);
-    scenarioCheck('... and it is logged', intval(scenarioValue("SELECT COUNT(*) FROM logs WHERE log_client_id = $client_id AND log_description LIKE 'Portal sign-in with Microsoft refused%'")) > 0, true);
+    // Logged once, by ITFlow's failed sign-in line with our reason - not twice, and not as "wrong password" (26.12.4.1)
+    scenarioCheck('... the reason is kept for ITFlow\'s failed sign-in line', strpos((string) ($GLOBALS['mit_entra_refused'] ?? ''), 'Microsoft 365 organization') !== false, true);
+    scenarioCheck('... and nothing logged of our own', intval(scenarioValue("SELECT COUNT(*) FROM logs WHERE log_client_id = $client_id AND log_description LIKE 'Portal sign-in with Microsoft refused%'")), 0);
 
     $GLOBALS['mit_entra_tenant'] = '';
     scenarioCheck('no organization read: refused', mitPortalEntraCheckAccounts($ms, ['agent' => 0, 'client' => $user_id])['client'], 0);
@@ -44,9 +46,10 @@ try {
 
     $src = file_get_contents(dirname(__DIR__, 2) . '/login_provider.php') . file_get_contents(dirname(__DIR__, 2) . '/functions/identity_provider.php');
     scenarioCheck('hooked into ITFlow\'s sign-in (login_provider.php, identityProviderIdentity)',
-        [strpos($src, 'mitPortalEntraCheckAccounts($row, $accounts)') !== false, strpos($src, "\$GLOBALS['mit_entra_tenant'] = mitPortalEntraTenant(") !== false], [true, true]);
+        [strpos($src, 'mitPortalEntraCheckAccounts($row, $accounts)') !== false, strpos($src, "\$GLOBALS['mit_entra_tenant'] = mitPortalEntraTenant(") !== false,
+            strpos($src, "\$reason = \$GLOBALS['mit_entra_refused'];") !== false], [true, true, true]);
 } finally {
-    unset($GLOBALS['mit_entra_tenant']);
+    unset($GLOBALS['mit_entra_tenant'], $GLOBALS['mit_entra_refused']);
     mitDeleteSetting("portal_entra_tenant_$client_id");
     mysqli_query($mysqli, "DELETE FROM logs WHERE log_client_id = $client_id");
     mysqli_query($mysqli, "UPDATE contacts SET contact_user_id = 0 WHERE contact_id = $contact_id");

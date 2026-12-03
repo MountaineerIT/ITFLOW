@@ -16,6 +16,17 @@ CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to
   - The ticket timer stays stopped after a reply (ITFlow's own fix).
 - Portal sign-in with Microsoft now goes through ITFlow's Identity Providers. Our per-client check carries over: a client's contacts can only sign in from that client's own Microsoft 365 organization.
 - Booking emails, Outlook sync and the email parser follow ITFlow's changes (CCs, one email conversation per ticket, the rewritten parser). An agent who can't work a client's tickets is still treated as a stranger when they email in.
+- Fixes from the full functional test:
+  - ITFlow's REST API now follows our QuickBooks Online rules: an invoice sent in a QuickBooks batch can't be changed, have its lines changed, be emailed, paid, marked sent, cancelled or deleted through the API, and a payment brought back from QuickBooks can't be changed or deleted there.
+  - While QuickBooks Online is connected, invoices no longer offer ITFlow's new "Set up autopay" - QuickBooks takes those payments, so the offer would promise charges that never came.
+  - Opening a booked ticket's Schedule window again starts from the email choices made for that ticket (site contact, primary contact, extra addresses), not the company's defaults - moving it in the window used to leave those people with an invite at the old time.
+  - A helper picked in an email reply's To line is emailed under their own name (not "Name (helping)") and told they are helping on the ticket, not that it is assigned to them.
+  - Diagrams in Markdown documents: a diagram is still found and editable after switching a document to Markdown, and "Edit diagram" on a Markdown document saves the Markdown too (and keeps the earlier Markdown as a version).
+  - The AI helper's password filter no longer removes a quoted title like "Clearing Outlook password prompts".
+  - A portal sign-in refused by the Microsoft 365 organization check is logged once, with that reason, instead of twice (once as "wrong password").
+  - A booking email to the site contact, the primary contact or an extra address is now part of the ticket's own email conversation ("[TCK-123] subject"), like the contact's.
+  - Moving a booking on the calendar: the "Move T-123 to ...?" question also shows the ticket's client and title, so you can check it is the right one.
+  - Smaller: Dispatch's email ticks say "CCs"; the timesheet approval window's breakdown includes time not on a code and not clocked, so it adds up; board notice emails don't repeat the ticket number in the subject.
 
 ## 26.12.2.2 - 2026-11-30
 - Outlook calendar sync: no more duplicate bookings. ITFlow's own emailed calendar invite could sit in a tech's Outlook beside the synced event - from before they connected Outlook, from while their sync had an error, or because they are the ticket's contact. When the booking moved, the synced event moved but the invite stayed at the old time. The sync now deletes ITFlow's invites for bookings it already keeps in that calendar, and leftover invites for bookings that were cancelled or given to someone else. An invite for a ticket you only watch, or are the contact on, is left alone. Existing duplicates clear up within about 5 minutes of the update.

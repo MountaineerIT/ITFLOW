@@ -2691,7 +2691,7 @@ function ticketMailSchedule($row, $cal_str, $cancelled, $when_text, $start = nul
         }
         $mit_extra = function_exists('mitScheduleExtraRecipients') ? mitScheduleExtraRecipients($row, $mit_contact, $mit_watchers) : [];
         if ($mit_extra) {
-            emailQueue($mit_extra, $subject, ticketEmailContent($ticket, 'scheduled', $opts), ['from' => ticketEmailFrom(), 'cal_str' => $cal_str]);
+            ticketMailSend($ticket['ticket_id'], ticketEmailContent($ticket, 'scheduled', $opts), ['cal_str' => $cal_str, 'recipients' => $mit_extra]); // in the ticket's conversation
         }
     }
 }

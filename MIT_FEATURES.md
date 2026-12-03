@@ -7,16 +7,16 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 
 | Feature | Our files | Tests | ITFlow functions | Tables | Columns | ITFlow files hooked |
 |---|---|---|---|---|---|---|
-| [Shared base (helpers, database updates, version, menus, module switches)](#platform) | 81 | 15 | 13 | 46 | 238 | 46 |
-| [Our checks (hooks, consistency, portability, AI wall, verify, feature map)](#checks) | 205 | 2 | 2 | 16 | 45 | 7 |
+| [Shared base (helpers, database updates, version, menus, module switches)](#platform) | 81 | 15 | 12 | 46 | 238 | 46 |
+| [Our checks (hooks, consistency, portability, AI wall, verify, feature map)](#checks) | 206 | 2 | 2 | 16 | 45 | 7 |
 | [Development mode (a production copy on a test server)](#dev_mode) | 1 | 2 | 2 | 0 | 0 | 6 |
 | [Restore from Admin > Backup](#backup_restore) | 1 | 1 | 2 | 0 | 0 | 4 |
 | [Cron health (warning, emails, /mit_health.php)](#cron_health) | 3 | 2 | 2 | 0 | 0 | 7 |
 | [Modern look, logo options, sign-in screen, client tiles, time fields, portal tables](#theme) | 13 | 7 | 12 | 13 | 23 | 15 |
-| [Email look: logo inside the message, resolved wording, notification switches](#emails) | 2 | 4 | 8 | 7 | 18 | 6 |
+| [Email look: logo inside the message, resolved wording, notification switches](#emails) | 2 | 4 | 8 | 7 | 19 | 6 |
 | [Calendar (agent colours, booking ends, conflicts, Left behind, 7 days, weekday repeats, event agents, holidays, own time zone)](#calendar) | 4 | 11 | 12 | 2 | 3 | 11 |
 | [Microsoft 365 app, Graph mail, Outlook calendar per tech](#outlook_m365) | 12 | 7 | 16 | 10 | 46 | 14 |
-| [Additional techs (helpers) on tickets](#ticket_techs) | 1 | 3 | 7 | 9 | 38 | 10 |
+| [Additional techs (helpers) on tickets](#ticket_techs) | 1 | 3 | 8 | 9 | 38 | 10 |
 | [Dispatch board, Workload, This week](#dispatch) | 4 | 7 | 30 | 12 | 47 | 11 |
 | [Service boards (routing, escalation, round-robin, by role, pickers, report)](#boards) | 10 | 10 | 51 | 12 | 51 | 28 |
 | [Project tickets kept apart](#projects) | 1 | 2 | 3 | 1 | 1 | 3 |
@@ -28,7 +28,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 | [Quick ticket (top-bar window: client, contact, issue; the contact's open tickets; timer started)](#quick_ticket) | 0 | 1 | 0 | 0 | 0 | 0 |
 | [More bulk actions on the invoices list (mark sent / paid, send by email, cancel, delete)](#invoice_bulk) | 0 | 1 | 0 | 0 | 0 | 0 |
 | [Timesheets, payroll, leave, California rules, holidays, reimbursements](#timesheets) | 28 | 27 | 57 | 21 | 92 | 21 |
-| [QuickBooks Online (approvals, batches, locks, payments back)](#qbo) | 14 | 13 | 16 | 15 | 72 | 28 |
+| [QuickBooks Online (approvals, batches, locks, payments back)](#qbo) | 14 | 14 | 16 | 15 | 72 | 37 |
 | [Usage billing (counts on recurring lines, connectors, API)](#usage) | 13 | 4 | 18 | 15 | 53 | 8 |
 | [NinjaOne RMM sync and live status](#ninjaone) | 10 | 1 | 11 | 8 | 26 | 4 |
 | [Customer Thermometer surveys](#customer_thermometer) | 7 | 2 | 16 | 7 | 25 | 4 |
@@ -38,7 +38,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 | [API / service accounts (logins API keys act as - out of every agent list, no browser sign-in)](#service_users) | 1 | 2 | 2 | 1 | 2 | 0 |
 | [Unlimited support hours on contracts: a switch beside Hours each month, every billable ticket drawn in full by ITFlow's prepaid hours, read as "Unlimited"](#contract_unlimited) | 1 | 3 | 2 | 2 | 4 | 8 |
 | [Percentage discounts: ITFlow's Discount as a % of discountable lines, products "Never discounted", kept up on recurring invoices, posted as a product in QuickBooks](#discount_percent) | 2 | 3 | 5 | 1 | 10 | 11 |
-| [Diagrams with draw.io: network and site maps edited inside ITFlow - in Files (editable PNGs, earlier versions kept) and in documents; new ones from the client's assets or drawn by AI](#diagrams) | 61 | 3 | 16 | 14 | 82 | 7 |
+| [Diagrams with draw.io: network and site maps edited inside ITFlow - in Files (editable PNGs, earlier versions kept) and in documents; new ones from the client's assets or drawn by AI](#diagrams) | 61 | 3 | 20 | 14 | 84 | 7 |
 | [Minimum commits: a line that tops an invoice / quote / recurring invoice up to a minimum, 0.00 once the other lines pass it, carried to invoices made from it](#minimum_commit) | 2 | 2 | 9 | 0 | 11 | 6 |
 | [Our features through the REST API: service boards, timesheets / payroll, ticket parts, and our fields on ITFlow's ticket / invoice / quote / recurring / contract reads](#api) | 13 | 1 | 6 | 6 | 26 | 11 |
 | [Client profitability: labor cost per agent (with history), parts cost, profit and margin, invoiced / paid basis in ITFlow's report](#client_profit) | 1 | 2 | 2 | 3 | 11 | 4 |
@@ -92,12 +92,12 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `includes/footer.php`: mitVersion
 - `includes/load_user_session.php`: mitSessionCheck
 - `js/unbilled_time.js`: mit_to_bill, MountaineerIT
-- `login_provider.php`: mitPortalEntraCheckAccounts
+- `login_provider.php`: mitPortalEntraCheckAccounts, mit_entra_refused
 - `scripts/restore_cli.php`: mitRestoreItflowUpdates, mit_itflow_error, mit_updates_applied, mit_updates_error
 - `setup/index.php`: mitRestoreItflowUpdates, mit_itflow_error, MountaineerIT, mit_message, mit_updates_error
 - `admin/database_updates/3.8.7.php`: MountaineerIT
 - `admin/database_updates/3.8.8.php`: MountaineerIT
-- `agent/js/calendar.js`: mitAgent
+- `agent/js/calendar.js`: data-mit-move-what, mitAgent, mitWhat
 - `functions/app.php`: MountaineerIT
 - `functions/quote_images.php`: MountaineerIT
 - `functions/quote_pricing.php`: MountaineerIT
@@ -110,7 +110,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `functions/auth.php`: clientScopeSql
 - `functions/database_collation.php`: databaseCollationRepair
 - `functions/dev_mode.php`: devModeConfigSet
-- `functions/logging.php`: logApp, logAudit
+- `functions/logging.php`: logApp
 - `functions/offices.php`: offices
 - `functions/products.php`: productStockMove
 - `functions/request.php`: flashAlert, redirect
@@ -328,7 +328,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 
 **ITFlow tables** clients, contacts, locations, notifications, settings, ticket_ccs, tickets
 
-**ITFlow columns** company_name, contact_archived_at, contact_client_id, contact_email, contact_id, contact_location_id, contact_name, contact_primary, location_contact_id, location_id, ticket_cc_email, ticket_cc_ticket_id, ticket_client_id, ticket_contact_id, ticket_id, ticket_location_id, ticket_onsite, user_name
+**ITFlow columns** company_name, contact_archived_at, contact_client_id, contact_email, contact_id, contact_location_id, contact_name, contact_primary, location_contact_id, location_id, ticket_cc_email, ticket_cc_ticket_id, ticket_client_id, ticket_contact_id, ticket_id, ticket_location_id, ticket_onsite, ticket_schedule, user_name
 
 **Watched in ITFlow's code** `/uploads/settings/` `addToMailQueue` `ticketMailSchedule` `ticketMailAssigned` `ticketEmailContent`
 
@@ -353,7 +353,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 
 - `admin/settings_ticket.php`: mitServiceTicketColor, mit_calendar_card
 - `agent/calendar.php`: data-mit-agent, mit_calendar, mit_outlook
-- `agent/js/calendar.js`: data-mit-agent, mitStriped
+- `agent/js/calendar.js`: MountaineerIT, data-mit-agent, mitStriped
 - `agent/user/includes/user_side_nav.php`: mit_outlook
 - `cron/ticket_email_parser.php`: mit_ticket_techs
 - `functions.php`: mit_calendar, mit_projects
@@ -453,12 +453,12 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `functions/calendar.php`: mit_outlook
 - `functions/ticket.php`: mit_outlook
 - `functions/ticket_helpers.php`: mitAgentCanWorkTicket, mitTicketHelperUid, mit_outlook, mit_ticket_techs, mit_uid
-- `functions/ticket_reply_recipients.php`: mitReplyRecipientsHelpers, mit_ticket_techs
+- `functions/ticket_reply_recipients.php`: mitReplyRecipientsHelperFootnotes, mitReplyRecipientsHelpers, mit_ticket_techs
 - `includes/cron_jobs.php`: mit_outlook
 
 **ITFlow functions it calls**
 
-- `functions/format.php`: selectOptionUser
+- `functions/format.php`: selectOptionData, selectOptionUser
 - `functions/ticket.php`: ticketRow
 - `functions/ticket_helpers.php`: ticketAssignedSql, ticketHelperRemove, ticketHelpers, ticketHelpersReady
 - `functions/user.php`: userClientAccess
@@ -943,7 +943,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - Recurring invoices by recurringInvoiceGenerate (auto-send condition).
 - Income accounts: products / invoices carry an Income category (product_category_id, invoice_category_id); ticket time is billed by billingTimeInvoice, its lines named by its item_name; the Edit Line window is agent/modals/billing/billing_item.php, saved by billing_item_save.
 
-**Tests** `tests/smoke/10-qbo.spec.js`, `tests/smoke/61-qbo-guards.spec.js`, `tests/smoke/66-qbo-more-doors.spec.js`, `tests/smoke/91-qbo-accounts.spec.js`, `tests/scenarios/scenario-qbo-accounts.php`, `tests/scenarios/scenario-qbo-billing-email.php`, `tests/scenarios/scenario-qbo-discount-account.php`, `tests/scenarios/scenario-qbo-flow.php`, `tests/scenarios/scenario-qbo-nightly.php`, `tests/scenarios/scenario-qbo-payments.php`, `tests/scenarios/scenario-qbo-terms.php`, `tests/scenarios/scenario-invoice-bulk.php`, `tests/scenarios/scenario-billing-chain.php`
+**Tests** `tests/smoke/10-qbo.spec.js`, `tests/smoke/61-qbo-guards.spec.js`, `tests/smoke/66-qbo-more-doors.spec.js`, `tests/smoke/91-qbo-accounts.spec.js`, `tests/scenarios/scenario-qbo-accounts.php`, `tests/scenarios/scenario-qbo-api.php`, `tests/scenarios/scenario-qbo-billing-email.php`, `tests/scenarios/scenario-qbo-discount-account.php`, `tests/scenarios/scenario-qbo-flow.php`, `tests/scenarios/scenario-qbo-nightly.php`, `tests/scenarios/scenario-qbo-payments.php`, `tests/scenarios/scenario-qbo-terms.php`, `tests/scenarios/scenario-invoice-bulk.php`, `tests/scenarios/scenario-billing-chain.php`
 
 **Hooks in ITFlow's files**
 
@@ -959,16 +959,25 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `agent/post/product.php`: mit_discount
 - `agent/post/ticket.php`: mitQboGuardInvoice
 - `agent/post/trip.php`: mitQboGuardInvoice
+- `api/v1/billing_lines.php`: mitQboApiCheck
 - `api/v1/clients/delete.php`: mitQboClientLock
 - `api/v1/enforce_api_rbac.php`: mit_ticket_parts
-- `api/v1/invoice_items/create.php`: mitQboInvoiceLock
+- `api/v1/invoice_items/create.php`: mitQboApiCheck
+- `api/v1/invoices/cancel.php`: mitQboApiCheck
+- `api/v1/invoices/delete.php`: mitQboApiCheck
+- `api/v1/invoices/mark_sent.php`: mitQboApiCheck
+- `api/v1/invoices/send.php`: mitQboApiCheck
+- `api/v1/invoices/update.php`: mitQboApiCheck
+- `api/v1/payments/create.php`: mitQboApiCheck
+- `api/v1/payments/delete.php`: mitQboApiCheck
+- `api/v1/payments/update.php`: mitQboApiCheck
 - `client/pay.php`: mitQboTakesPayments
 - `client/post.php`: mitQboGuardPayment, mit_invoice_id
 - `cron/nightly_tasks.php`: mitQboSendsReminders, mitQboStatementOwn, mitQboTakesPayments
 - `functions.php`: mit_discount, mit_qbo
 - `functions/billing.php`: mitQboHandlesInvoiceMail, mitQboTagTimeLines, MountaineerIT, mit_hold
 - `functions/billing_email.php`: mitQboNotRemindedSql
-- `functions/billing_pay.php`: mitQboCardPaymentBooked
+- `functions/billing_pay.php`: mitQboAutopayBlocked, mitQboCardPaymentBooked, mit_why
 - `functions/income_import.php`: mitQboTakesPayments
 - `functions/invoice_actions.php`: mitQboConnected, mitQboInvoiceLock, mit_qbo, mit_qbo_billing
 - `functions/products.php`: mitQboInvoiceLock
@@ -1375,12 +1384,13 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `functions/auth.php`: clientScopeSql, enforceClientAccess, enforceUserPermission, lookupUserPermission
 - `functions/files.php`: documentContentRaw, folderOwnedId, saveBase64Images
 - `functions/logging.php`: logAudit
+- `functions/markdown.php`: documentMarkdownSet, documentMarkdownSql, markdownSaveImages, markdownToHtml
 - `functions/sanitize.php`: escapeHtml, escapeSql
 - `functions/security.php`: randomString, validateCSRFToken
 
 **ITFlow tables** asset_interface_links, asset_interfaces, assets, clients, credentials, document_versions, documents, files, history, locations, networks, rack_units, racks, users
 
-**ITFlow columns** ai_provider_redact, asset_archived_at, asset_client_id, asset_id, asset_location_id, asset_make, asset_model, asset_name, asset_type, client_id, document_archived_at, document_client_id, document_content, document_content_raw, document_created_at, document_created_by, document_description, document_id, document_name, document_updated_at, document_updated_by, document_version_content, document_version_created_at, document_version_created_by, document_version_description, document_version_document_id, document_version_name, file_archived_at, file_client_id, file_created_at, file_created_by, file_description, file_ext, file_folder_id, file_id, file_mime_type, file_name, file_reference_name, file_size, file_updated_at, folder_id, interface_a_id, interface_archived_at, interface_asset_id, interface_b_id, interface_id, interface_ip, interface_link_id, interface_name, interface_network_id, interface_primary, location_archived_at, location_client_id, location_id, location_name, network_archived_at, network_client_id, network_gateway, network_id, network_name, network_subnet, network_vlan, rack_archived_at, rack_client_id, rack_id, rack_location_id, rack_name, rack_units, rack_units_descending, unit_archived_at, unit_asset_id, unit_device, unit_end_number, unit_face, unit_id, unit_parent_id, unit_position, unit_rack_id, unit_start_number, unit_type, user_id, user_name
+**ITFlow columns** ai_provider_redact, asset_archived_at, asset_client_id, asset_id, asset_location_id, asset_make, asset_model, asset_name, asset_type, client_id, document_archived_at, document_client_id, document_content, document_content_raw, document_created_at, document_created_by, document_description, document_id, document_markdown, document_name, document_updated_at, document_updated_by, document_version_content, document_version_created_at, document_version_created_by, document_version_description, document_version_document_id, document_version_markdown, document_version_name, file_archived_at, file_client_id, file_created_at, file_created_by, file_description, file_ext, file_folder_id, file_id, file_mime_type, file_name, file_reference_name, file_size, file_updated_at, folder_id, interface_a_id, interface_archived_at, interface_asset_id, interface_b_id, interface_id, interface_ip, interface_link_id, interface_name, interface_network_id, interface_primary, location_archived_at, location_client_id, location_id, location_name, network_archived_at, network_client_id, network_gateway, network_id, network_name, network_subnet, network_vlan, rack_archived_at, rack_client_id, rack_id, rack_location_id, rack_name, rack_units, rack_units_descending, unit_archived_at, unit_asset_id, unit_device, unit_end_number, unit_face, unit_id, unit_parent_id, unit_position, unit_rack_id, unit_start_number, unit_type, user_id, user_name
 
 **ITFlow page ids / classes its scripts and styles use** `#mitDiagrams` `.itflow-document-body`
 

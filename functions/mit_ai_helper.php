@@ -253,7 +253,9 @@ function mitAiSecretSentence($sentence) {
     preg_match_all("/$word/iu", $sentence, $hits, PREG_OFFSET_CAPTURE);
     foreach ($hits[0] as $hit) {
         $after = mb_substr(substr($sentence, $hit[1] + strlen($hit[0])), 0, 200);
-        if (preg_match('/^\s+([^\s,;.!?()]+)/u', $after, $next) && !in_array(mb_strtolower($next[1]), MIT_AI_PLAIN_FOLLOWERS, true)
+        // A closing quote is not part of the word: '"Outlook password prompts"' is a title, not a value
+        if (preg_match('/^\s+([^\s,;.!?()]+)/u', $after, $next) && ($next[1] = trim($next[1], "\"'\u{201C}\u{201D}\u{2018}\u{2019}")) !== ''
+            && !in_array(mb_strtolower($next[1]), MIT_AI_PLAIN_FOLLOWERS, true)
             && !preg_match("/^$word$/iu", $next[1]) && !mitAiTechWord($next[1], true) && !preg_match('/^\d{1,2}$/', $next[1])) {
             return true;
         }
