@@ -1868,6 +1868,11 @@ model: see DEPLOYMENT.md.
   `agent/contract.php` says "Month over" for a past unlimited block (`mitContractHoursUnlimited`). Scenario `scenario-contract-renew-midmonth.php`.
   Calendar move dialog (the user's request, Dec 3): `mitWhat` in ITFlow's `agent/js/calendar.js` moved() (lines marked MountaineerIT) puts the ticket's
   client: title (`[data-mit-move-what]`, from the event title) above the text of the ticket / helper move and resize questions; smoke: last test of 08.
+- ITFlow 26.12.5 (Dec 4, 26.12.5.1 - master, 9 commits; database 4.4.1 -> 4.4.3): Knowledge Base in Markdown (`kb_article_markdown` - kb_article_content
+  stays the HTML, so the AI helper's library reads it unchanged) and a KB API, passkeys opening the vault, cron jobs "not in use" (`not_in_use` in
+  includes/cron_jobs.php) and stray crontab lines, API / service accounts off the agent seats. Clean merge; the impact report's three "act on" were a
+  word match (cron's dispatch beat), ITFlow's own service accounts and markdownSaveImages' new optional `$folder` (ours passes the default). 26.12.4.1 was
+  never promoted, so its notes go out under 26.12.5.1.
 - AI helper and ITFlow's Knowledge Base (Nov 22, 26.12.1 - the user's request: Ask Bob reads the new Knowledge Base; Write up can save to it,
   published or draft). Library: M070 `mit_ai_sources.kb_article_id` (UNIQUE, FK kb_articles CASCADE); `mitAiKbColumn` / `mitAiKbReady` (kbOn() + the
   column), `mitAiKbSource` - published (`kb_article_published_at` set), unarchived articles only (the user's choice), client 0 (any agent with Support view

@@ -4,6 +4,14 @@ Version = ITFlow's release + our iteration (26.10.1, 26.10.2 ...). It goes up wi
 again at .1 when an ITFlow release is merged. Newest first. Shown under Admin > Update. (ITFlow's own release notes are
 CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to develop since 15 October 2026.
 
+## 26.12.5.1 - 2026-12-04
+- ITFlow 26.12.5 merged (database 4.4.1 -> 4.4.3). ITFlow's own changes include:
+  - Knowledge Base articles in Markdown (with import, export and PDF), and a Knowledge Base API.
+  - Passkeys can open the credential vault; the Unlock window works with password managers.
+  - Cron leaves out jobs with nothing to do on an install (shown as "Not in use") and lists old crontab lines that run job scripts on their own.
+  - API / service accounts no longer take an agent seat.
+- Everything from 26.12.4.1 below (ITFlow 26.12.3 and 26.12.4, the functional-test fixes, the calendar move question and contract hours on renewal) - not yet on production, so it goes out with this version.
+
 ## 26.12.4.1 - 2026-12-02
 - ITFlow 26.12.3 and 26.12.4 merged (database 4.2.1 -> 4.4.1). ITFlow's own changes include:
   - Email: replies stay in one email conversation per ticket; one email goes to the contact with the CCs copied in; agents' names show in the From name; emailed replies can be undone for a few seconds; forwarded client emails become the client's tickets; routing rules, ignored senders and an Unprocessed Email list; bounces mark the contact; ITFlow's own mail no longer loops back.
