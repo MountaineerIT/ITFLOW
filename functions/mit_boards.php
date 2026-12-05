@@ -339,6 +339,10 @@ function mitBoardNotify($ticket_id, $board_id, $why, $reason, $by_user_id) {
     $line = $why === 'new'
         ? "New ticket on $board[board_name]: $reference - $ticket[ticket_subject]"
         : ($who ?: 'Someone') . ($why === 'escalated' ? ' escalated ' : ' moved ') . "$reference to $board[board_name] - $ticket[ticket_subject]";
+    // The email's subject starts with [<ref>] (a reply finds the ticket) - the number isn't said twice
+    $subject = "[$reference] " . ($why === 'new'
+        ? "New ticket on $board[board_name]: $ticket[ticket_subject]"
+        : ($who ?: 'Someone') . ($why === 'escalated' ? ' escalated it' : ' moved it') . " to $board[board_name] - $ticket[ticket_subject]");
     $mail_ok = mitBoardMailReady();
     $from = mitMailFrom();
     $base = (string) ($config_base_url ?: mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_base_url FROM settings WHERE company_id = 1"))[0] ?? '');
@@ -358,7 +362,7 @@ function mitBoardNotify($ticket_id, $board_id, $why, $reason, $by_user_id) {
                 . '<br><br><a href="' . escapeHtml("https://$base$url") . '">Open the ticket</a>'
                 . '<br><br><i style="color:#808080">You get this because you are on the ' . escapeHtml($board['board_name']) . ' board - change it under Admin &gt; Settings &gt; Boards.</i>';
             $mail[] = ['from' => escapeSql($from['email']), 'from_name' => escapeSql($from['name']), 'recipient' => escapeSql($member['user_email']),
-                'recipient_name' => escapeSql($member['user_name']), 'subject' => escapeSql("[$reference] $line"), 'body' => mitMailBody($body)];
+                'recipient_name' => escapeSql($member['user_name']), 'subject' => escapeSql($subject), 'body' => mitMailBody($body)];
         }
         $told[] = $member['user_name'];
     }

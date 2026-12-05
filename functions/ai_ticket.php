@@ -99,7 +99,7 @@ function aiTicketContext($ticket_id, $internal = true) {
 
     // The conversation - who each reply is from, and whether the client saw it
     $replies = [];
-    $sql = mysqli_query($mysqli, "SELECT ticket_reply, ticket_reply_type, ticket_reply_created_at, user_name, contact_name
+    $sql = mysqli_query($mysqli, "SELECT ticket_reply, ticket_reply_type, ticket_reply_created_at, user_name, " . ticketReplyAuthorSql() . "
         FROM ticket_replies
         LEFT JOIN users ON ticket_reply_type <> 'Client' AND user_id = ticket_reply_by
         LEFT JOIN contacts ON ticket_reply_type = 'Client' AND contact_id = ticket_reply_by
@@ -333,6 +333,21 @@ function aiTriageMode() {
     }
     $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_ticket_ai_triage FROM settings WHERE company_id = 1"));
     return max(0, min(2, intval($row[0] ?? 0)));
+}
+
+/*
+ * Why AI Triage has nothing to do here - it is off, or there is no AI model it could ask - or '' when it
+ * has. The cron job stops on it, and the dispatcher doesn't run the job at all while it says so
+ * (includes/cron_jobs.php).
+ */
+function aiTriageNotInUse() {
+    if (aiTriageMode() === 0) {
+        return 'AI triage is off in Settings > Tickets';
+    }
+    if (getAiModel('Tickets') === null) {
+        return 'No AI model to ask - add one in Admin > AI Models';
+    }
+    return '';
 }
 
 /* The ways new tickets can be triaged, for Settings > Tickets. */

@@ -7,16 +7,16 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 
 | Feature | Our files | Tests | ITFlow functions | Tables | Columns | ITFlow files hooked |
 |---|---|---|---|---|---|---|
-| [Shared base (helpers, database updates, version, menus, module switches)](#platform) | 81 | 14 | 12 | 46 | 234 | 45 |
-| [Our checks (hooks, consistency, portability, AI wall, verify, feature map)](#checks) | 204 | 2 | 2 | 16 | 45 | 7 |
-| [Development mode (a production copy on a test server)](#dev_mode) | 1 | 2 | 2 | 0 | 0 | 5 |
-| [Restore from Admin > Backup](#backup_restore) | 1 | 1 | 2 | 0 | 0 | 3 |
+| [Shared base (helpers, database updates, version, menus, module switches)](#platform) | 81 | 15 | 12 | 46 | 238 | 46 |
+| [Our checks (hooks, consistency, portability, AI wall, verify, feature map)](#checks) | 207 | 2 | 2 | 16 | 45 | 7 |
+| [Development mode (a production copy on a test server)](#dev_mode) | 1 | 2 | 2 | 0 | 0 | 6 |
+| [Restore from Admin > Backup](#backup_restore) | 1 | 1 | 2 | 0 | 0 | 4 |
 | [Cron health (warning, emails, /mit_health.php)](#cron_health) | 3 | 2 | 2 | 0 | 0 | 7 |
 | [Modern look, logo options, sign-in screen, client tiles, time fields, portal tables](#theme) | 13 | 7 | 12 | 13 | 23 | 15 |
-| [Email look: logo inside the message, resolved wording, notification switches](#emails) | 2 | 4 | 8 | 7 | 18 | 6 |
+| [Email look: logo inside the message, resolved wording, notification switches](#emails) | 2 | 4 | 8 | 7 | 19 | 6 |
 | [Calendar (agent colours, booking ends, conflicts, Left behind, 7 days, weekday repeats, event agents, holidays, own time zone)](#calendar) | 4 | 11 | 12 | 2 | 3 | 11 |
-| [Microsoft 365 app, Graph mail, Outlook calendar per tech](#outlook_m365) | 12 | 7 | 13 | 10 | 46 | 14 |
-| [Additional techs (helpers) on tickets](#ticket_techs) | 1 | 3 | 7 | 9 | 38 | 10 |
+| [Microsoft 365 app, Graph mail, Outlook calendar per tech](#outlook_m365) | 12 | 7 | 16 | 10 | 46 | 14 |
+| [Additional techs (helpers) on tickets](#ticket_techs) | 1 | 3 | 8 | 9 | 38 | 10 |
 | [Dispatch board, Workload, This week](#dispatch) | 4 | 7 | 30 | 12 | 47 | 11 |
 | [Service boards (routing, escalation, round-robin, by role, pickers, report)](#boards) | 10 | 10 | 51 | 12 | 51 | 28 |
 | [Project tickets kept apart](#projects) | 1 | 2 | 3 | 1 | 1 | 3 |
@@ -28,17 +28,17 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 | [Quick ticket (top-bar window: client, contact, issue; the contact's open tickets; timer started)](#quick_ticket) | 0 | 1 | 0 | 0 | 0 | 0 |
 | [More bulk actions on the invoices list (mark sent / paid, send by email, cancel, delete)](#invoice_bulk) | 0 | 1 | 0 | 0 | 0 | 0 |
 | [Timesheets, payroll, leave, California rules, holidays, reimbursements](#timesheets) | 28 | 27 | 57 | 21 | 92 | 21 |
-| [QuickBooks Online (approvals, batches, locks, payments back)](#qbo) | 14 | 13 | 16 | 15 | 72 | 28 |
+| [QuickBooks Online (approvals, batches, locks, payments back)](#qbo) | 14 | 14 | 16 | 15 | 72 | 37 |
 | [Usage billing (counts on recurring lines, connectors, API)](#usage) | 13 | 4 | 18 | 15 | 53 | 8 |
 | [NinjaOne RMM sync and live status](#ninjaone) | 10 | 1 | 11 | 8 | 26 | 4 |
 | [Customer Thermometer surveys](#customer_thermometer) | 7 | 2 | 16 | 7 | 25 | 4 |
 | [MSP Align (read only)](#align) | 5 | 1 | 10 | 7 | 11 | 9 |
 | [AI helper (library, Ask panel, write-up, local embeddings) - behind the password wall](#ai_helper) | 16 | 14 | 26 | 14 | 53 | 3 |
-| [Bugs & ideas (bug reports and feature requests in the top bar)](#feedback) | 5 | 1 | 5 | 4 | 12 | 5 |
+| [Bugs & ideas (bug reports and feature requests in the top bar)](#feedback) | 5 | 1 | 5 | 4 | 12 | 6 |
 | [API / service accounts (logins API keys act as - out of every agent list, no browser sign-in)](#service_users) | 1 | 2 | 2 | 1 | 2 | 0 |
 | [Unlimited support hours on contracts: a switch beside Hours each month, every billable ticket drawn in full by ITFlow's prepaid hours, read as "Unlimited"](#contract_unlimited) | 1 | 3 | 2 | 2 | 4 | 8 |
 | [Percentage discounts: ITFlow's Discount as a % of discountable lines, products "Never discounted", kept up on recurring invoices, posted as a product in QuickBooks](#discount_percent) | 2 | 3 | 5 | 1 | 10 | 11 |
-| [Diagrams with draw.io: network and site maps edited inside ITFlow - in Files (editable PNGs, earlier versions kept) and in documents; new ones from the client's assets or drawn by AI](#diagrams) | 61 | 3 | 16 | 14 | 82 | 7 |
+| [Diagrams with draw.io: network and site maps edited inside ITFlow - in Files (editable PNGs, earlier versions kept) and in documents; new ones from the client's assets or drawn by AI](#diagrams) | 61 | 3 | 20 | 14 | 84 | 7 |
 | [Minimum commits: a line that tops an invoice / quote / recurring invoice up to a minimum, 0.00 once the other lines pass it, carried to invoices made from it](#minimum_commit) | 2 | 2 | 9 | 0 | 11 | 6 |
 | [Our features through the REST API: service boards, timesheets / payroll, ticket parts, and our fields on ITFlow's ticket / invoice / quote / recurring / contract reads](#api) | 13 | 1 | 6 | 6 | 26 | 11 |
 | [Client profitability: labor cost per agent (with history), parts cost, profit and margin, invoiced / paid basis in ITFlow's report](#client_profit) | 1 | 2 | 2 | 3 | 11 | 4 |
@@ -53,7 +53,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - Module rows (module_*) and roleModuleInfo() are how permissions work; Admin > Settings > Modules form posts to settings_module.php.
 - Our menus hang off ITFlow's side_nav.php sections (INTEGRATIONS, BILLING, SUPPORT); our settings pages join settingsPages() / settingsFields() / the overview's $summaries (functions/settings.php, admin/settings.php), which feed the Settings menu, overview and Find a setting.
 
-**Tests** `tests/scenarios/scenario-collation-columns.php`, `tests/smoke/01-pages.spec.js`, `tests/smoke/90-asset-stamps.spec.js`, `tests/smoke/72-module-switches.spec.js`, `tests/smoke/30-checks.spec.js`, `tests/smoke/77-sign-in-security.spec.js`, `tests/smoke/78-portal-sessions.spec.js`, `tests/smoke/79-platform-pages.spec.js`, `tests/smoke/88-settings-overview.spec.js`, `tests/scenarios/scenario-mail-logo.php`, `tests/scenarios/scenario-api-key-ways.php`, `tests/scenarios/scenario-api-paging-end.php`, `tests/smoke/83-contracts.spec.js`, `tests/smoke/99-php-log.spec.js`
+**Tests** `tests/scenarios/scenario-collation-columns.php`, `tests/smoke/01-pages.spec.js`, `tests/smoke/90-asset-stamps.spec.js`, `tests/smoke/72-module-switches.spec.js`, `tests/smoke/30-checks.spec.js`, `tests/smoke/77-sign-in-security.spec.js`, `tests/smoke/78-portal-sessions.spec.js`, `tests/smoke/79-platform-pages.spec.js`, `tests/smoke/88-settings-overview.spec.js`, `tests/scenarios/scenario-mail-logo.php`, `tests/scenarios/scenario-api-key-ways.php`, `tests/scenarios/scenario-api-paging-end.php`, `tests/scenarios/scenario-portal-entra-tenant.php`, `tests/smoke/83-contracts.spec.js`, `tests/smoke/99-php-log.spec.js`
 
 **Hooks in ITFlow's files**
 
@@ -75,13 +75,13 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `api/v1/read_output.php`: mit_api
 - `api/v1/recurring_invoices/read.php`: mit_api
 - `client/includes/check_login.php`: mitSessionCheck
-- `client/login_microsoft.php`: mitPortalEntraTenant, mitPortalEntraTenantOk
 - `client/post.php`: mitSessionRestamp
 - `cron/mail_queue.php`: mitMailInlineImages, mit_common
 - `functions.php`: mit_ai_helper, mit_align, mit_boards, mit_common, mit_ninjaone, mit_qbo, mit_timesheets, mit_usage
 - `functions/backup.php`: mit_feedback
 - `functions/backup_restore.php`: mit_backup_restore
 - `functions/contract_hours.php`: mit_label
+- `functions/identity_provider.php`: mitPortalEntraTenant, mit_common, mit_entra_tenant
 - `functions/invoice_actions.php`: mit_qbo, mit_qbo_billing
 - `functions/reports.php`: mit_boards, mit_timesheets
 - `functions/roles.php`: mitRoleModuleInfo
@@ -92,11 +92,12 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `includes/footer.php`: mitVersion
 - `includes/load_user_session.php`: mitSessionCheck
 - `js/unbilled_time.js`: mit_to_bill, MountaineerIT
+- `login_provider.php`: mitPortalEntraCheckAccounts, mit_entra_refused
 - `scripts/restore_cli.php`: mitRestoreItflowUpdates, mit_itflow_error, mit_updates_applied, mit_updates_error
 - `setup/index.php`: mitRestoreItflowUpdates, mit_itflow_error, MountaineerIT, mit_message, mit_updates_error
 - `admin/database_updates/3.8.7.php`: MountaineerIT
 - `admin/database_updates/3.8.8.php`: MountaineerIT
-- `agent/js/calendar.js`: mitAgent
+- `agent/js/calendar.js`: data-mit-move-what, mitAgent, mitWhat
 - `functions/app.php`: MountaineerIT
 - `functions/quote_images.php`: MountaineerIT
 - `functions/quote_pricing.php`: MountaineerIT
@@ -118,7 +119,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 
 **ITFlow tables** assets, calendar_events, categories, clients, companies, contacts, contract_templates, cron_jobs, documents, files, history, invoice_items, invoices, kb_articles, logs, modules, networks, offices, order_items, payments, po_items, po_receipts, po_tracking, product_stock, products, purchase_orders, quote_items, recurring_invoice_items, recurring_invoices, recurring_tickets, settings, software, taxes, ticket_attachments, ticket_helpers, ticket_history, ticket_mail_choices, ticket_replies, ticket_statuses, tickets, user_cost_rates, user_invites, user_role_permissions, user_roles, user_settings, users
 
-**ITFlow columns** account_name, added_at, added_by, asset_id, category_id, client_id, company_currency, company_id, config_api_key_in_address, config_cron_alert_email, config_cron_alert_state, config_cron_alert_to, config_cron_health_key, config_current_database_version, config_labor_cost_default, config_mail_from_email, config_mail_from_name, config_module_enable_dispatch, config_module_enable_purchasing, config_notify_assigned_app, config_notify_assigned_email, config_notify_helper_replies, config_po_approval, config_po_approval_over, config_po_next_number, config_po_prefix, config_project_ticket_color, config_project_tickets_apart, config_quick_ticket_billable, config_quick_ticket_on, config_quote_price_method, config_quote_price_percent, config_quote_price_presets, config_quote_show_images, config_ticket_assigned_message, config_ticket_no_response_message, config_timezone, contact_id, cron_job_name, document_id, event_id, event_repeat_by_day, event_repeat_interval, expense_id, file_id, file_name, file_size, follows_lead, history_id, invite_id, invite_office_id, invoice_archived_at, invoice_client_id, invoice_id, invoice_status, item_cost, item_id, item_image, item_price, item_price_method, item_price_percent, item_seat_filter, item_seat_minimum, item_seat_source, kb_article_id, log_action, log_client_id, log_created_at, log_description, log_entity_id, log_id, log_ip, log_type, log_user_agent, log_user_id, mail_choice_by, mail_choice_email, mail_choice_send, mail_choice_ticket_id, mail_choice_updated_at, module_description, module_id, module_name, office_address, office_archived_at, office_city, office_country, office_created_at, office_email, office_id, office_name, office_phone, office_phone_country_code, office_state, office_updated_at, office_zip, order_item_client_id, order_item_cost, order_item_created_at, order_item_created_by, order_item_description, order_item_id, order_item_name, order_item_note, order_item_product_id, order_item_quantity, order_item_source, order_item_status, order_item_updated_at, order_item_vendor_id, payment_id, po_approval_note, po_approved_at, po_approved_by, po_cancelled_at, po_created_at, po_created_by, po_currency_code, po_expense_id, po_id, po_item_client_id, po_item_cost, po_item_description, po_item_id, po_item_name, po_item_order, po_item_order_item_id, po_item_po_id, po_item_product_id, po_item_quantity, po_item_received, po_note, po_number, po_order_date, po_ordered_at, po_ordered_by, po_prefix, po_receipt_asset_ids, po_receipt_at, po_receipt_by, po_receipt_id, po_receipt_item_id, po_receipt_po_id, po_receipt_quantity, po_receipt_serials, po_receipt_stock_id, po_received_at, po_ship_to, po_ship_to_office_id, po_shipping, po_status, po_submitted_at, po_total, po_tracking_carrier, po_tracking_created_at, po_tracking_eta, po_tracking_id, po_tracking_number, po_tracking_po_id, po_updated_at, po_vendor_id, po_vendor_reference, product_cost, product_id, product_image, product_price, product_track_stock, product_type, product_vendor_id, project_id, recurring_invoice_due_mode, recurring_invoice_id, recurring_invoice_lead_days, recurring_ticket_by_day, recurring_ticket_frequency, recurring_ticket_id, recurring_ticket_lead_days, recurring_ticket_lead_mode, recurring_ticket_schedule_minutes, recurring_ticket_schedule_onsite, recurring_ticket_schedule_time, role_id, round_trip, schedule_end, schedule_start, software_id, stock_created_at, stock_id, stock_note, stock_product_id, stock_qty, stock_type, tax_id, ticket_archived_at, ticket_attachment_ticket_id, ticket_billable, ticket_category, ticket_closed_at, ticket_created_at, ticket_history_created_at, ticket_id, ticket_invoice_id, ticket_no_response_at, ticket_number, ticket_project_id, ticket_reply_by, ticket_reply_created_at, ticket_reply_id, ticket_reply_time_worked, ticket_reply_work_end, ticket_reply_work_start, ticket_resolved_at, ticket_schedule, ticket_schedule_end, ticket_sla_from, ticket_status_first_response, ticket_status_id, ticket_status_reply_status_id, trip_id, user_config_calendar_color, user_config_calendar_state, user_config_timezone, user_cost_rate_created_at, user_cost_rate_created_by, user_cost_rate_from, user_cost_rate_hourly, user_cost_rate_user_id, user_id, user_office_id, user_role_id, user_role_permission_level, user_service_account, user_token, vendor_id
+**ITFlow columns** account_name, added_at, added_by, asset_id, category_id, client_id, company_currency, company_id, config_api_key_in_address, config_cron_alert_email, config_cron_alert_state, config_cron_alert_to, config_cron_health_key, config_current_database_version, config_labor_cost_default, config_mail_from_email, config_mail_from_name, config_module_enable_dispatch, config_module_enable_purchasing, config_notify_assigned_app, config_notify_assigned_email, config_notify_helper_replies, config_po_approval, config_po_approval_over, config_po_next_number, config_po_prefix, config_project_ticket_color, config_project_tickets_apart, config_quick_ticket_billable, config_quick_ticket_on, config_quote_price_method, config_quote_price_percent, config_quote_price_presets, config_quote_show_images, config_ticket_assigned_message, config_ticket_no_response_message, config_timezone, contact_archived_at, contact_client_id, contact_id, contact_user_id, cron_job_name, document_id, event_id, event_repeat_by_day, event_repeat_interval, expense_id, file_id, file_name, file_size, follows_lead, history_id, identity_provider_kind, invite_id, invite_office_id, invoice_archived_at, invoice_client_id, invoice_id, invoice_status, item_cost, item_id, item_image, item_price, item_price_method, item_price_percent, item_seat_filter, item_seat_minimum, item_seat_source, kb_article_id, log_action, log_client_id, log_created_at, log_description, log_entity_id, log_id, log_ip, log_type, log_user_agent, log_user_id, mail_choice_by, mail_choice_email, mail_choice_send, mail_choice_ticket_id, mail_choice_updated_at, module_description, module_id, module_name, office_address, office_archived_at, office_city, office_country, office_created_at, office_email, office_id, office_name, office_phone, office_phone_country_code, office_state, office_updated_at, office_zip, order_item_client_id, order_item_cost, order_item_created_at, order_item_created_by, order_item_description, order_item_id, order_item_name, order_item_note, order_item_product_id, order_item_quantity, order_item_source, order_item_status, order_item_updated_at, order_item_vendor_id, payment_id, po_approval_note, po_approved_at, po_approved_by, po_cancelled_at, po_created_at, po_created_by, po_currency_code, po_expense_id, po_id, po_item_client_id, po_item_cost, po_item_description, po_item_id, po_item_name, po_item_order, po_item_order_item_id, po_item_po_id, po_item_product_id, po_item_quantity, po_item_received, po_note, po_number, po_order_date, po_ordered_at, po_ordered_by, po_prefix, po_receipt_asset_ids, po_receipt_at, po_receipt_by, po_receipt_id, po_receipt_item_id, po_receipt_po_id, po_receipt_quantity, po_receipt_serials, po_receipt_stock_id, po_received_at, po_ship_to, po_ship_to_office_id, po_shipping, po_status, po_submitted_at, po_total, po_tracking_carrier, po_tracking_created_at, po_tracking_eta, po_tracking_id, po_tracking_number, po_tracking_po_id, po_updated_at, po_vendor_id, po_vendor_reference, product_cost, product_id, product_image, product_price, product_track_stock, product_type, product_vendor_id, project_id, recurring_invoice_due_mode, recurring_invoice_id, recurring_invoice_lead_days, recurring_ticket_by_day, recurring_ticket_frequency, recurring_ticket_id, recurring_ticket_lead_days, recurring_ticket_lead_mode, recurring_ticket_schedule_minutes, recurring_ticket_schedule_onsite, recurring_ticket_schedule_time, role_id, round_trip, schedule_end, schedule_start, software_id, stock_created_at, stock_id, stock_note, stock_product_id, stock_qty, stock_type, tax_id, ticket_archived_at, ticket_attachment_ticket_id, ticket_billable, ticket_category, ticket_closed_at, ticket_created_at, ticket_history_created_at, ticket_id, ticket_invoice_id, ticket_no_response_at, ticket_number, ticket_project_id, ticket_reply_by, ticket_reply_created_at, ticket_reply_id, ticket_reply_time_worked, ticket_reply_work_end, ticket_reply_work_start, ticket_resolved_at, ticket_schedule, ticket_schedule_end, ticket_sla_from, ticket_status_first_response, ticket_status_id, ticket_status_reply_status_id, trip_id, user_config_calendar_color, user_config_calendar_state, user_config_timezone, user_cost_rate_created_at, user_cost_rate_created_by, user_cost_rate_from, user_cost_rate_hourly, user_cost_rate_user_id, user_id, user_office_id, user_role_id, user_role_permission_level, user_service_account, user_token, vendor_id
 
 **Watched in ITFlow's code** `FROM_DB_UPDATER` `CURRENT_DATABASE_VERSION` `roleModuleInfo` `settingsSave` `settingsPages` `settingsFields` `settingsSearchIndex` `data-settings-tile`
 
@@ -172,6 +173,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `cron/mail_queue.php`: mit_common
 - `functions.php`: mit_common, mit_ct
 - `functions/dev_mode.php`: mitDevRetireOldLines
+- `functions/identity_provider.php`: mit_common
 - `functions/logging.php`: mitDevMode
 - `includes/cron_jobs.php`: mit_ct
 
@@ -200,6 +202,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `cron/mail_queue.php`: mit_common
 - `functions.php`: mit_common
 - `functions/backup_restore.php`: mitRestoreUseTempDir, mit_backup_restore
+- `functions/identity_provider.php`: mit_common
 
 **ITFlow functions it calls**
 
@@ -321,11 +324,11 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `functions/email.php`: emailCapturing
 - `functions/sanitize.php`: escapeHtml, escapeSql
 - `functions/settings.php`: settingsSectionEnd, settingsSectionStart
-- `functions/ticket.php`: ticketColleagueRecipients, ticketWatcherEmails
+- `functions/ticket.php`: ticketCcEmails, ticketColleagueRecipients
 
-**ITFlow tables** clients, contacts, locations, notifications, settings, ticket_watchers, tickets
+**ITFlow tables** clients, contacts, locations, notifications, settings, ticket_ccs, tickets
 
-**ITFlow columns** company_name, contact_archived_at, contact_client_id, contact_email, contact_id, contact_location_id, contact_name, contact_primary, location_contact_id, location_id, ticket_client_id, ticket_contact_id, ticket_id, ticket_location_id, ticket_onsite, user_name, watcher_email, watcher_ticket_id
+**ITFlow columns** company_name, contact_archived_at, contact_client_id, contact_email, contact_id, contact_location_id, contact_name, contact_primary, location_contact_id, location_id, ticket_cc_email, ticket_cc_ticket_id, ticket_client_id, ticket_contact_id, ticket_id, ticket_location_id, ticket_onsite, ticket_schedule, user_name
 
 **Watched in ITFlow's code** `/uploads/settings/` `addToMailQueue` `ticketMailSchedule` `ticketMailAssigned` `ticketEmailContent`
 
@@ -350,7 +353,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 
 - `admin/settings_ticket.php`: mitServiceTicketColor, mit_calendar_card
 - `agent/calendar.php`: data-mit-agent, mit_calendar, mit_outlook
-- `agent/js/calendar.js`: data-mit-agent, mitStriped
+- `agent/js/calendar.js`: MountaineerIT, data-mit-agent, mitStriped
 - `agent/user/includes/user_side_nav.php`: mit_outlook
 - `cron/ticket_email_parser.php`: mit_ticket_techs
 - `functions.php`: mit_calendar, mit_projects
@@ -414,14 +417,15 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `functions/format.php`: timeAgo
 - `functions/logging.php`: logApp, logAudit
 - `functions/mail_graph.php`: mailGraphForget, mailGraphScopesOf
+- `functions/mail_secret.php`: mailSecretOpen, mailSecretSeal, mailSecretSealed
 - `functions/request.php`: flashAlert, redirect
 - `functions/sanitize.php`: escapeHtml, escapeSql
 - `functions/security.php`: randomString, validateCSRFToken
 - `functions/ticket.php`: ticketReference
 
-**ITFlow tables** calendars, categories, clients, contacts, credentials, locations, settings, ticket_watchers, tickets, users
+**ITFlow tables** calendars, categories, clients, contacts, credentials, locations, settings, ticket_ccs, tickets, users
 
-**ITFlow columns** account_name, client_id, client_name, company_id, config_enable_cron, config_mail_graph_scopes, config_mail_oauth_access_token, config_mail_oauth_access_token_expires_at, config_mail_oauth_client_id, config_mail_oauth_client_secret, config_mail_oauth_refresh_token, config_mail_oauth_tenant_id, contact_email, contact_id, contact_location_id, contact_mobile, contact_name, contact_phone, event_id, location_address, location_city, location_id, location_name, location_state, location_zip, ticket_archived_at, ticket_assigned_to, ticket_client_id, ticket_closed_at, ticket_contact_id, ticket_id, ticket_location_id, ticket_number, ticket_onsite, ticket_prefix, ticket_resolved_at, ticket_schedule, ticket_schedule_end, ticket_subject, user_archived_at, user_email, user_id, user_name, user_status, watcher_email, watcher_ticket_id
+**ITFlow columns** account_name, client_id, client_name, company_id, config_enable_cron, config_mail_graph_scopes, config_mail_oauth_access_token, config_mail_oauth_access_token_expires_at, config_mail_oauth_client_id, config_mail_oauth_client_secret, config_mail_oauth_refresh_token, config_mail_oauth_tenant_id, contact_email, contact_id, contact_location_id, contact_mobile, contact_name, contact_phone, event_id, location_address, location_city, location_id, location_name, location_state, location_zip, ticket_archived_at, ticket_assigned_to, ticket_cc_email, ticket_cc_ticket_id, ticket_client_id, ticket_closed_at, ticket_contact_id, ticket_id, ticket_location_id, ticket_number, ticket_onsite, ticket_prefix, ticket_resolved_at, ticket_schedule, ticket_schedule_end, ticket_subject, user_archived_at, user_email, user_id, user_name, user_status
 
 **Watched in ITFlow's code** `httpFormPost` `XOAUTH2` `new Mailbox(` `createiCalStr` `config_mail_oauth_client_secret` `'oauth-app'` `ms_connect_group` `mailOauthRedirect` `tab-oauth` `oauth_connect_microsoft_mail` `settings:reset`
 
@@ -449,12 +453,12 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `functions/calendar.php`: mit_outlook
 - `functions/ticket.php`: mit_outlook
 - `functions/ticket_helpers.php`: mitAgentCanWorkTicket, mitTicketHelperUid, mit_outlook, mit_ticket_techs, mit_uid
-- `functions/ticket_reply_recipients.php`: mitReplyRecipientsHelpers, mit_ticket_techs
+- `functions/ticket_reply_recipients.php`: mitReplyRecipientsHelperFootnotes, mitReplyRecipientsHelpers, mit_ticket_techs
 - `includes/cron_jobs.php`: mit_outlook
 
 **ITFlow functions it calls**
 
-- `functions/format.php`: selectOptionUser
+- `functions/format.php`: selectOptionData, selectOptionUser
 - `functions/ticket.php`: ticketRow
 - `functions/ticket_helpers.php`: ticketAssignedSql, ticketHelperRemove, ticketHelpers, ticketHelpersReady
 - `functions/user.php`: userClientAccess
@@ -939,7 +943,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - Recurring invoices by recurringInvoiceGenerate (auto-send condition).
 - Income accounts: products / invoices carry an Income category (product_category_id, invoice_category_id); ticket time is billed by billingTimeInvoice, its lines named by its item_name; the Edit Line window is agent/modals/billing/billing_item.php, saved by billing_item_save.
 
-**Tests** `tests/smoke/10-qbo.spec.js`, `tests/smoke/61-qbo-guards.spec.js`, `tests/smoke/66-qbo-more-doors.spec.js`, `tests/smoke/91-qbo-accounts.spec.js`, `tests/scenarios/scenario-qbo-accounts.php`, `tests/scenarios/scenario-qbo-billing-email.php`, `tests/scenarios/scenario-qbo-discount-account.php`, `tests/scenarios/scenario-qbo-flow.php`, `tests/scenarios/scenario-qbo-nightly.php`, `tests/scenarios/scenario-qbo-payments.php`, `tests/scenarios/scenario-qbo-terms.php`, `tests/scenarios/scenario-invoice-bulk.php`, `tests/scenarios/scenario-billing-chain.php`
+**Tests** `tests/smoke/10-qbo.spec.js`, `tests/smoke/61-qbo-guards.spec.js`, `tests/smoke/66-qbo-more-doors.spec.js`, `tests/smoke/91-qbo-accounts.spec.js`, `tests/scenarios/scenario-qbo-accounts.php`, `tests/scenarios/scenario-qbo-api.php`, `tests/scenarios/scenario-qbo-billing-email.php`, `tests/scenarios/scenario-qbo-discount-account.php`, `tests/scenarios/scenario-qbo-flow.php`, `tests/scenarios/scenario-qbo-nightly.php`, `tests/scenarios/scenario-qbo-payments.php`, `tests/scenarios/scenario-qbo-terms.php`, `tests/scenarios/scenario-invoice-bulk.php`, `tests/scenarios/scenario-billing-chain.php`
 
 **Hooks in ITFlow's files**
 
@@ -955,16 +959,25 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `agent/post/product.php`: mit_discount
 - `agent/post/ticket.php`: mitQboGuardInvoice
 - `agent/post/trip.php`: mitQboGuardInvoice
+- `api/v1/billing_lines.php`: mitQboApiCheck
 - `api/v1/clients/delete.php`: mitQboClientLock
 - `api/v1/enforce_api_rbac.php`: mit_ticket_parts
-- `api/v1/invoice_items/create.php`: mitQboInvoiceLock
+- `api/v1/invoice_items/create.php`: mitQboApiCheck
+- `api/v1/invoices/cancel.php`: mitQboApiCheck
+- `api/v1/invoices/delete.php`: mitQboApiCheck
+- `api/v1/invoices/mark_sent.php`: mitQboApiCheck
+- `api/v1/invoices/send.php`: mitQboApiCheck
+- `api/v1/invoices/update.php`: mitQboApiCheck
+- `api/v1/payments/create.php`: mitQboApiCheck
+- `api/v1/payments/delete.php`: mitQboApiCheck
+- `api/v1/payments/update.php`: mitQboApiCheck
 - `client/pay.php`: mitQboTakesPayments
 - `client/post.php`: mitQboGuardPayment, mit_invoice_id
 - `cron/nightly_tasks.php`: mitQboSendsReminders, mitQboStatementOwn, mitQboTakesPayments
 - `functions.php`: mit_discount, mit_qbo
 - `functions/billing.php`: mitQboHandlesInvoiceMail, mitQboTagTimeLines, MountaineerIT, mit_hold
 - `functions/billing_email.php`: mitQboNotRemindedSql
-- `functions/billing_pay.php`: mitQboCardPaymentBooked
+- `functions/billing_pay.php`: mitQboAutopayBlocked, mitQboCardPaymentBooked, mit_why
 - `functions/income_import.php`: mitQboTakesPayments
 - `functions/invoice_actions.php`: mitQboConnected, mitQboInvoiceLock, mit_qbo, mit_qbo_billing
 - `functions/products.php`: mitQboInvoiceLock
@@ -1218,6 +1231,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `cron/mail_queue.php`: mit_common
 - `functions.php`: mit_common
 - `functions/backup.php`: mit_feedback
+- `functions/identity_provider.php`: mit_common
 - `includes/top_nav.php`: mit_timers_nav
 
 **ITFlow functions it calls**
@@ -1276,7 +1290,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 **Hooks in ITFlow's files**
 
 - `admin/modals/contract_template/contract_template_form.php`: mitContractUnlimitedField
-- `agent/contract.php`: mitContractUnlimitedAgentFigures, MountaineerIT, mit_figures
+- `agent/contract.php`: mitContractHoursUnlimited, mitContractUnlimitedAgentFigures, MountaineerIT, mit_figures
 - `agent/modals/contract/contract_form.php`: mitContractUnlimitedField
 - `client/contract.php`: mitContractUnlimitedPortalFigures, MountaineerIT, mit_figures
 - `functions.php`: mit_contract_unlimited
@@ -1370,12 +1384,13 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `functions/auth.php`: clientScopeSql, enforceClientAccess, enforceUserPermission, lookupUserPermission
 - `functions/files.php`: documentContentRaw, folderOwnedId, saveBase64Images
 - `functions/logging.php`: logAudit
+- `functions/markdown.php`: documentMarkdownSet, documentMarkdownSql, markdownSaveImages, markdownToHtml
 - `functions/sanitize.php`: escapeHtml, escapeSql
 - `functions/security.php`: randomString, validateCSRFToken
 
 **ITFlow tables** asset_interface_links, asset_interfaces, assets, clients, credentials, document_versions, documents, files, history, locations, networks, rack_units, racks, users
 
-**ITFlow columns** ai_provider_redact, asset_archived_at, asset_client_id, asset_id, asset_location_id, asset_make, asset_model, asset_name, asset_type, client_id, document_archived_at, document_client_id, document_content, document_content_raw, document_created_at, document_created_by, document_description, document_id, document_name, document_updated_at, document_updated_by, document_version_content, document_version_created_at, document_version_created_by, document_version_description, document_version_document_id, document_version_name, file_archived_at, file_client_id, file_created_at, file_created_by, file_description, file_ext, file_folder_id, file_id, file_mime_type, file_name, file_reference_name, file_size, file_updated_at, folder_id, interface_a_id, interface_archived_at, interface_asset_id, interface_b_id, interface_id, interface_ip, interface_link_id, interface_name, interface_network_id, interface_primary, location_archived_at, location_client_id, location_id, location_name, network_archived_at, network_client_id, network_gateway, network_id, network_name, network_subnet, network_vlan, rack_archived_at, rack_client_id, rack_id, rack_location_id, rack_name, rack_units, rack_units_descending, unit_archived_at, unit_asset_id, unit_device, unit_end_number, unit_face, unit_id, unit_parent_id, unit_position, unit_rack_id, unit_start_number, unit_type, user_id, user_name
+**ITFlow columns** ai_provider_redact, asset_archived_at, asset_client_id, asset_id, asset_location_id, asset_make, asset_model, asset_name, asset_type, client_id, document_archived_at, document_client_id, document_content, document_content_raw, document_created_at, document_created_by, document_description, document_id, document_markdown, document_name, document_updated_at, document_updated_by, document_version_content, document_version_created_at, document_version_created_by, document_version_description, document_version_document_id, document_version_markdown, document_version_name, file_archived_at, file_client_id, file_created_at, file_created_by, file_description, file_ext, file_folder_id, file_id, file_mime_type, file_name, file_reference_name, file_size, file_updated_at, folder_id, interface_a_id, interface_archived_at, interface_asset_id, interface_b_id, interface_id, interface_ip, interface_link_id, interface_name, interface_network_id, interface_primary, location_archived_at, location_client_id, location_id, location_name, network_archived_at, network_client_id, network_gateway, network_id, network_name, network_subnet, network_vlan, rack_archived_at, rack_client_id, rack_id, rack_location_id, rack_name, rack_units, rack_units_descending, unit_archived_at, unit_asset_id, unit_device, unit_end_number, unit_face, unit_id, unit_parent_id, unit_position, unit_rack_id, unit_start_number, unit_type, user_id, user_name
 
 **ITFlow page ids / classes its scripts and styles use** `#mitDiagrams` `.itflow-document-body`
 

@@ -28,6 +28,75 @@ if (isset($_POST['invoice_bulk_set'])) {
 }
 
 /*
+ * Adding a passkey in Your account > Security (js/passkey.js, functions/passkey.php): their password
+ * checked first, so a typo doesn't leave a passkey on their device that doesn't work here - then
+ * what to ask the browser for. The passkey itself comes back with the form, to add_your_passkey.
+ */
+if (isset($_POST['passkey_create_options'])) {
+    validateCSRFToken();
+    header('Content-Type: application/json');
+    if (!passkeysOn()) {
+        http_response_code(403);
+        exit(json_encode(['error' => 'Passkeys are turned off.']));
+    }
+    [$password_ok, $password_message, $me] = passkeyPasswordCheck($session_user_id, (string) ($_POST['current_password'] ?? ''), 'add a passkey');
+    if (!$password_ok) {
+        exit(json_encode(['error' => $password_message]));
+    }
+    echo json_encode(passkeyCreateOptions($session_user_id, $me['user_email'], $me['user_name']));
+    exit;
+}
+
+/*
+ * Unlocking the credentials with your password - after a passkey sign-in that couldn't open the
+ * vault (vaultUnlock()). The vault session's cookie comes back with the answer.
+ */
+if (isset($_POST['vault_unlock'])) {
+    validateCSRFToken();
+    header('Content-Type: application/json');
+    [$unlocked, $unlock_message] = vaultUnlock($session_user_id, (string) ($_POST['password'] ?? ''));
+    echo json_encode($unlocked ? ['unlocked' => true] : ['error' => $unlock_message]);
+    exit;
+}
+
+/*
+ * Or with a passkey of theirs that opens the vault (vaultUnlockPasskey(), js/passkey.js):
+ * vault_unlock_passkey_options is what to ask the browser for, vault_unlock_passkey checks its answer.
+ */
+if (isset($_POST['vault_unlock_passkey_options']) || isset($_POST['vault_unlock_passkey'])) {
+    validateCSRFToken();
+    header('Content-Type: application/json');
+    if (!passkeyVaultCount($session_user_id)) {
+        exit(json_encode(['error' => 'None of your passkeys opens your credentials here - type your password.']));
+    }
+    if (isset($_POST['vault_unlock_passkey_options'])) {
+        exit(json_encode(passkeyUnlockOptions($session_user_id)));
+    }
+    [$unlocked, $unlock_message] = vaultUnlockPasskey($session_user_id, $_POST);
+    echo json_encode($unlocked ? ['unlocked' => true] : ['error' => $unlock_message]);
+    exit;
+}
+
+/*
+ * Markdown for a document's editors (js/document_markdown.js, functions/markdown.php): Markdown as
+ * the HTML it shows as - its Preview, switching it to the rich text editor, and Markdown pasted
+ * into that editor - and the rich text editor's HTML as Markdown, switching the other way.
+ * Changes nothing; answers {html}, or {markdown, kept, dropped}.
+ */
+if (isset($_GET['markdown_to_html']) || isset($_GET['html_to_markdown'])) {
+    header('Content-Type: application/json');
+    $text = (string) ($_POST[isset($_GET['markdown_to_html']) ? 'markdown' : 'html'] ?? '');
+    if (strlen($text) > 16 * 1024 * 1024) {
+        exit(json_encode(['error' => 'That is too long to convert - over 16 MB.']));
+    }
+    if (isset($_GET['markdown_to_html'])) {
+        exit(json_encode(['html' => markdownToHtml($text)]));
+    }
+    $markdown = htmlToMarkdown($text, $markdown_notes);
+    exit(json_encode(['markdown' => $markdown, 'kept' => $markdown_notes['kept'], 'dropped' => $markdown_notes['dropped']]));
+}
+
+/*
  * The host in a New / Edit Certificate form, checked when asked: connect,
  * take the certificate it serves and say what it is - OK, for another name,
  * untrusted, expired, or nothing answering - with what will be saved, the
@@ -1031,7 +1100,7 @@ if (isset($_GET['ticket_reply_peek'])) {
         exit;
     }
 
-    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_reply, ticket_reply_type, ticket_reply_created_at, user_name, contact_name
+    $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_reply, ticket_reply_type, ticket_reply_created_at, user_name, " . ticketReplyAuthorSql() . "
         FROM ticket_replies
         LEFT JOIN users ON ticket_reply_type <> 'Client' AND ticket_reply_by = user_id
         LEFT JOIN contacts ON ticket_reply_type = 'Client' AND ticket_reply_by = contact_id
@@ -1132,7 +1201,7 @@ if (isset($_GET['ticket_pulse'])) {
         $pulse['replies'] = [];
         $since_reply = intval($_GET['since_reply'] ?? 0);
         if ($since_reply > 0 && $pulse_ids) {
-            $sql = mysqli_query($mysqli, "SELECT ticket_reply_id, ticket_reply, tickets.ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_client_id, contact_name
+            $sql = mysqli_query($mysqli, "SELECT ticket_reply_id, ticket_reply, tickets.ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_client_id, " . ticketReplyAuthorSql() . "
                 FROM ticket_replies
                 JOIN tickets ON ticket_reply_ticket_id = tickets.ticket_id
                 LEFT JOIN contacts ON ticket_reply_by = contact_id
@@ -1526,7 +1595,7 @@ if (isset($_GET['kb_picker']) || isset($_GET['kb_article_reply'])) {
 
 /*
  * The reply an agent is writing on a ticket, kept as they type (agent/js/ticket_reply_extras.js;
- * functions/ticket_reply_draft.php). POST ticket_id and html - empty drops it; answers whether one
+ * functions/ticket_reply_draft.php). POST ticket_id, html - empty drops it - and type, how it was to go; answers whether one
  * is kept now, and the time on the agent's clock.
  */
 if (isset($_POST['ticket_reply_draft'])) {
@@ -1544,7 +1613,7 @@ if (isset($_POST['ticket_reply_draft'])) {
         echo json_encode(['ok' => false]);
         exit;
     }
-    ticketReplyDraftSave($draft_ticket['ticket_id'], $session_user_id, (string) ($_POST['html'] ?? ''));
+    ticketReplyDraftSave($draft_ticket['ticket_id'], $session_user_id, (string) ($_POST['html'] ?? ''), $_POST['type'] ?? null);
     $kept = ticketReplyDraft($draft_ticket['ticket_id'], $session_user_id) !== null;
     echo json_encode(['ok' => true, 'kept' => $kept, 'time' => date('g:i A', strtotime(timezoneToView(date('Y-m-d H:i:s'))))]);
     exit;
@@ -1932,6 +2001,11 @@ if (isset($_GET['get_totp_token_via_id'])) {
     header('Content-Type: application/json');
 
     enforceUserPermission('module_credential');
+
+    // Signed in with a passkey that couldn't open the vault - their password unlocks it (js/credentials.js)
+    if (vaultLocked()) {
+        exit(json_encode(['locked' => true]));
+    }
 
     $credential_id = intval($_GET['credential_id']);
 
@@ -2555,13 +2629,15 @@ if (isset($_GET['contact_email_check'])) {
 
         // 1. Duplicate check - who has it, where the agent may see them; not the contact being edited
         $exclude_contact = intval($_GET['exclude'] ?? 0);
-        $sql_contacts = mysqli_query($mysqli, "SELECT contact_id, contact_name, contact_client_id, contact_archived_at, client_name FROM contacts
+        // Their email, or their alternate one (contactEmailSql(), functions/contact.php)
+        $sql_contacts = mysqli_query($mysqli, "SELECT contact_id, contact_name, contact_client_id, contact_archived_at, client_name,
+            " . (contactEmailAltReady() ? "contact_email_alt = '$email' AND contact_email <> '$email'" : '0') . " AS as_alt FROM contacts
             LEFT JOIN clients ON client_id = contact_client_id
-            WHERE contact_email = '$email' AND contact_id != $exclude_contact ORDER BY contact_archived_at IS NOT NULL, contact_id DESC LIMIT 1");
+            WHERE " . contactEmailSql(stripslashes($email)) . " AND contact_id != $exclude_contact ORDER BY contact_archived_at IS NOT NULL, contact_id DESC LIMIT 1");
         if ($row = mysqli_fetch_assoc($sql_contacts)) {
             $response['message'] = hasClientAccess($row['contact_client_id'])
                 ? "<i class='far fa-fw fa-copy me-2'></i>Already on file: <a href='contact.php?client_id=" . intval($row['contact_client_id']) . "&contact_id=" . intval($row['contact_id']) . "' target='_blank' rel='noopener'>" . escapeHtml($row['contact_name']) . "</a>"
-                    . " at " . escapeHtml($row['client_name']) . ($row['contact_archived_at'] ? ' (archived)' : '')
+                    . " at " . escapeHtml($row['client_name']) . (intval($row['as_alt']) ? ', as their alternate email' : '') . ($row['contact_archived_at'] ? ' (archived)' : '')
                 : "<i class='far fa-fw fa-copy me-2'></i>Already on file for a client you cannot open.";
         }
 
@@ -2604,7 +2680,7 @@ if (isset($_GET['ai_reword'])) {
         exit;
     }
 
-    $input = json_decode(file_get_contents('php://input'), true);
+    $input = requestJson();   // JSON, or as a file when it holds HTML (functions/request_fields.php)
     $text = is_array($input) ? (string) ($input['text'] ?? '') : '';
     if (trim(str_replace("\xC2\xA0", ' ', html_entity_decode(strip_tags($text), ENT_QUOTES, 'UTF-8'))) === '') {
         echo json_encode(['error' => 'There is nothing to reword yet - write something first.']);
@@ -2731,7 +2807,7 @@ if (isset($_GET['ai_ticket_summary'])) {
 
 // The next reply, drafted - from what the agent has typed so far, for who will read it
 if (isset($_GET['ai_ticket_draft'])) {
-    $input = json_decode(file_get_contents('php://input'), true);
+    $input = requestJson();   // JSON, or as a file when it holds HTML (functions/request_fields.php)
     $input = is_array($input) ? $input : [];
     $row = $aiTicket($input['ticket_id'] ?? 0, 2);
     if (!empty($row['ticket_closed_at'])) {
@@ -3011,6 +3087,11 @@ if (isset($_GET['get_credential_via_id'])) {
 
     enforceUserPermission('module_credential');
 
+    // Signed in with a passkey that couldn't open the vault - their password unlocks it (js/credentials.js)
+    if (vaultLocked()) {
+        exit(json_encode(['locked' => true]));
+    }
+
     $credential_id = intval($_GET['credential_id']);
 
     $sql = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT credential_name, credential_username, credential_password, credential_client_id FROM credentials WHERE credential_id = $credential_id"));
@@ -3114,7 +3195,7 @@ if (isset($_GET['calendar_items'])) {
  * Something dragged on the calendar: a scheduled ticket to a new time, a
  * ticket from To schedule onto the calendar, or an event that does not repeat
  * to a new day or length. A ticket is booked exactly as from the ticket - the
- * agent, contact and watchers are emailed - and an event moved with notify
+ * agent, contact and CCs are emailed - and an event moved with notify
  * sends the update to the people who have it in their calendar.
  */
 if (isset($_POST['calendar_move'])) {

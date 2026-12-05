@@ -409,8 +409,10 @@
 
     /* The document editor -------------------------------------------------------------------------------------------------------------- */
 
+    // A diagram's picture: class mit-drawio, or (a Markdown document keeps no class) its alt text - as mitDiagramImages() in functions/mit_diagrams.php
     function isDiagram(node) {
-        return !!(node && node.nodeName === 'IMG' && /(^|\s)mit-drawio(\s|$)/.test(node.className || ''));
+        return !!(node && node.nodeName === 'IMG' && (/(^|\s)mit-drawio(\s|$)/.test(node.className || '')
+            || ['draw.io diagram', 'diagram'].indexOf(String(node.getAttribute('alt') || '').trim().toLowerCase()) !== -1));
     }
 
     function editInEditor(editor) {
@@ -444,7 +446,7 @@
                             editor.dom.setAttrib(existing, 'data-mce-src', png);
                         });
                     } else {
-                        editor.insertContent('<img class="mit-drawio" alt="Diagram" src="' + png + '">');
+                        editor.insertContent('<img class="mit-drawio" alt="draw.io diagram" src="' + png + '">');
                         var imgs = editor.dom.select('img.mit-drawio');
                         existing = imgs.length ? imgs[imgs.length - 1] : null;
                     }
@@ -499,7 +501,7 @@
             return;
         }
         var documentId = match[1];
-        body.querySelectorAll('img.mit-drawio').forEach(function (img, index) {
+        Array.prototype.filter.call(body.querySelectorAll('img'), isDiagram).forEach(function (img, index) {
             var button = document.createElement('button');
             button.type = 'button';
             button.className = 'btn btn-sm btn-outline-primary d-print-none mt-1 mb-2';

@@ -56,7 +56,7 @@ $new_ticket = function ($subject, $assigned, $client_id = null, $contact_id = nu
 $mails = function ($ticket_id, $since) use ($mysqli) {
     $ref = mysqli_fetch_row(mysqli_query($mysqli, "SELECT CONCAT(ticket_prefix, ticket_number) FROM tickets WHERE ticket_id = $ticket_id"))[0];
     $out = [];
-    $r = mysqli_query($mysqli, "SELECT email_recipient, email_subject, email_cal_str FROM email_queue WHERE email_id > $since AND email_subject LIKE '%[$ref]%' ORDER BY email_id");
+    $r = mysqli_query($mysqli, "SELECT email_recipient, email_cc, email_subject, email_cal_str, email_content FROM email_queue WHERE email_id > $since AND email_subject LIKE '%[$ref]%' ORDER BY email_id");
     while ($row = mysqli_fetch_assoc($r)) {
         $out[] = $row;
     }
@@ -65,11 +65,21 @@ $mails = function ($ticket_id, $since) use ($mysqli) {
 $last_mail = function () use ($one) {
     return intval($one("SELECT COALESCE(MAX(email_id), 0) FROM email_queue"));
 };
+// Who was emailed about a booking ($subject_start 'Ticket Scheduled' / 'Ticket Schedule Cancelled'). The agent's email has that subject;
+// since ITFlow 26.12.3 the client's goes under the ticket's own subject ([TCK-1] ...) to keep one conversation, to the contact with the
+// CCs copied in (email_cc) - told apart by its title (booked / cancelled)
 $who = function (array $mails, $subject_start) {
+    $cancel = stripos($subject_start, 'Cancelled') !== false;
     $list = [];
     foreach ($mails as $m) {
-        if (strpos($m['email_subject'], $subject_start) === 0) {
+        $title = preg_match('~<title>(.*?)</title>~is', (string) ($m['email_content'] ?? ''), $t) ? $t[1] : '';
+        $is = strpos($m['email_subject'], $subject_start) === 0
+            || (strpos($m['email_subject'], 'Ticket Schedul') !== 0 && $title !== '' && (stripos($title, 'cancel') !== false) === $cancel && preg_match('/book|schedul|cancel/i', $title));
+        if ($is) {
             $list[] = strtolower($m['email_recipient']);
+            foreach ((array) json_decode((string) ($m['email_cc'] ?? ''), true) as $cc) {
+                $list[] = strtolower((string) ($cc['email'] ?? ''));
+            }
         }
     }
     sort($list);
@@ -92,7 +102,7 @@ try {
 
     // 1. A remote booking: tech, contact, watcher emailed (not the site / primary contacts)
     $t1 = $new_ticket("$tag remote", $tech);
-    $q("INSERT INTO ticket_watchers SET watcher_ticket_id = $t1, watcher_email = '$tag-watcher@example.invalid'");
+    $q("INSERT INTO ticket_ccs SET ticket_cc_ticket_id = $t1, ticket_cc_email = '$tag-watcher@example.invalid'");
     $since = $last_mail();
     ticketSetSchedule(ticketRow($t1), "$day 10:00:00", 0, "$day 11:30:00");
     $want = [strtolower("$tag-contact@example.invalid"), strtolower("$tag-watcher@example.invalid"), $tech_email];
@@ -120,9 +130,16 @@ try {
     $since = $last_mail();
     ticketSetSchedule(ticketRow($t1), "$day 09:00:00", 1, "$day 10:00:00");
     unset($GLOBALS['mit_schedule_notify']);
+    // The Schedule window opened again starts from what was kept for the ticket, not the company's defaults (26.12.4.1)
+    $field = mitScheduleNotifyField(ticketRow($t1));
+    scenarioCheck('the Schedule window opens on the kept choice', [strpos($field, 'data-mit-kept="1"') !== false, stripos($field, "$tag-typed@example.invalid") !== false,
+        (bool) preg_match('/name="mit_schedule_notify\[contact\]"[^>]*checked/', $field)], [true, true, false]);
     $want_ticks = [strtolower("$tag-typed@example.invalid"), strtolower($tech_email)];
     sort($want_ticks);
     scenarioCheck('per-booking ticks: tech + typed address only', array_map('strtolower', $who($mails($t1, $since), 'Ticket Scheduled')), $want_ticks);
+    // The typed address's email is in the ticket's own conversation ("[TCK-n] subject"), not a separate "Ticket Scheduled - ..." one (26.12.4.1)
+    $typed = array_values(array_filter($mails($t1, $since), function ($m) use ($tag) { return stripos($m['email_recipient'], "$tag-typed@") === 0; }));
+    scenarioCheck('... the typed address gets the ticket\'s own conversation email', $typed ? strpos($typed[0]['email_subject'], '[') === 0 : null, true);
     $since = $last_mail();
     ticketSetSchedule(ticketRow($t1), "$day 13:00:00", 1, "$day 14:00:00");
     scenarioCheck('moved later with no ticks posted: the same people (kept for the ticket)', array_map('strtolower', $who($mails($t1, $since), 'Ticket Scheduled')), $want_ticks);
@@ -132,7 +149,7 @@ try {
 
     // 4. A watchers tick left off: no watcher email, the contact still emailed
     $t2 = $new_ticket("$tag watchers", $tech);
-    $q("INSERT INTO ticket_watchers SET watcher_ticket_id = $t2, watcher_email = '$tag-watch2@example.invalid'");
+    $q("INSERT INTO ticket_ccs SET ticket_cc_ticket_id = $t2, ticket_cc_email = '$tag-watch2@example.invalid'");
     $GLOBALS['mit_schedule_notify'] = ['tech' => true, 'contact' => true, 'watchers' => false, 'site' => false, 'primary' => false, 'extra' => []];
     $since = $last_mail();
     ticketSetSchedule(ticketRow($t2), "$day 15:00:00", 0, "$day 16:00:00");

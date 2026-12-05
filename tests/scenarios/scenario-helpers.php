@@ -66,7 +66,12 @@ try {
     echo "the email reply's To line\n";
     $to = ticketReplyRecipients($t);
     $tech_email = 'tech@test.test';
-    scenarioCheck('a helper is offered', isset($to[$tech_email]) ? [$to[$tech_email]['group'], $to[$tech_email]['default'], strpos($to[$tech_email]['name'], '(helping)') !== false] : null, ['agent', false, true]);
+    scenarioCheck('a helper is offered, under their own name, described as helping', isset($to[$tech_email]) ? [$to[$tech_email]['group'], $to[$tech_email]['default'],
+        strpos($to[$tech_email]['name'], '(') !== false, strpos($to[$tech_email]['look'], 'data-description="Helping on this ticket') !== false] : null, ['agent', false, false, true]);
+    // Picked: emailed under their name, told they are helping - not that the ticket is assigned to them (26.12.4.1)
+    $picked = array_column(ticketReplyRecipientsPick($t, [$tech_email], false), null, 'email');
+    scenarioCheck('a helper picked in To is told they are helping', isset($picked[$tech_email]) ? [$picked[$tech_email]['name'] === $to[$tech_email]['name'],
+        strpos($picked[$tech_email]['footnote'], 'helping on ticket') !== false, strpos($picked[$tech_email]['footnote'], 'assigned to you') !== false] : null, [true, true, false]);
 
     echo "moved to another client\n";
     scenarioCheck('the limited technician can\'t see the other client', mitAgentCanSeeClient($lim, $other_client), false);

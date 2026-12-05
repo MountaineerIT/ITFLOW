@@ -289,15 +289,24 @@ function mitDiagramRestore($version_id) {
 function mitDiagramDocumentRow($document_id) {
     global $mysqli;
     $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT document_id, document_name, document_description, document_content, document_client_id, document_archived_at,
-        document_created_at, document_created_by, document_updated_at, document_updated_by FROM documents WHERE document_id = " . intval($document_id)));
+        document_created_at, document_created_by, document_updated_at, document_updated_by, "
+        . (function_exists('documentMarkdownSql') ? documentMarkdownSql('document_markdown') : 'NULL AS document_markdown') . " FROM documents WHERE document_id = " . intval($document_id)));
     return $row && mitDiagramClientOk($row['document_client_id']) ? $row : null;
 }
 
-/** The diagrams in a document's HTML, in order - DOMElement list (img with the mit-drawio class). */
+/*
+ * A diagram's picture in a document: <img class="mit-drawio">, or - in a Markdown document, whose ![alt](src) keeps no class (ITFlow's
+ * htmlToMarkdown / markdownToHtml) - an image whose alt text is one of these (inserted as "draw.io diagram"; "Diagram" before 26.12.4.1).
+ * agent/js/mit_diagrams.js picks the same pictures.
+ */
+const MIT_DIAGRAM_ALTS = ['draw.io diagram', 'diagram'];
+
+/** The diagrams in a document's HTML, in order - DOMElement list. */
 function mitDiagramImages(DOMDocument $dom) {
     $found = [];
     foreach ($dom->getElementsByTagName('img') as $img) {
-        if (preg_match('/(^|\s)mit-drawio(\s|$)/', (string) $img->getAttribute('class'))) {
+        if (preg_match('/(^|\s)mit-drawio(\s|$)/', (string) $img->getAttribute('class'))
+            || in_array(strtolower(trim((string) $img->getAttribute('alt'))), MIT_DIAGRAM_ALTS, true)) {
             $found[] = $img;
         }
     }
@@ -339,13 +348,31 @@ function mitDiagramDocumentSave($document_id, $index, $src, $data) {
         if (!$img || ($src !== '' && $img->getAttribute('src') !== $src)) {
             return ['The document changed since this page was opened - reload it and edit the diagram again.', ''];
         }
-        $img->setAttribute('src', 'data:image/png;base64,' . base64_encode($bytes));
-        $root = $dom->getElementById('mit-diagram-root');
-        $html = '';
-        foreach ($root->childNodes as $child) {
-            $html .= $dom->saveHTML($child);
+        $old_src = (string) $img->getAttribute('src');
+        $data_url = 'data:image/png;base64,' . base64_encode($bytes);
+        $markdown = null;
+        if ($row['document_markdown'] !== null && function_exists('markdownSaveImages')) {
+            // A Markdown document: the Markdown is what is edited and kept - its picture is changed there, the HTML made from it as ITFlow does
+            $markdown = str_replace(["\r\n", "\r"], "\n", (string) $row['document_markdown']);
+            $pos = $old_src !== '' ? strpos($markdown, '](' . $old_src) : false;
+            if ($pos === false) {
+                return ['That diagram isn\'t in the document\'s Markdown as it is shown - edit the document instead.', ''];
+            }
+            $markdown = substr_replace($markdown, '](' . $data_url, $pos, strlen('](' . $old_src));
+            $markdown = markdownSaveImages($markdown, $document_id);
+            $html = markdownToHtml($markdown);
+        } else {
+            $img->setAttribute('src', $data_url);
+            $root = $dom->getElementById('mit-diagram-root');
+            $html = '';
+            foreach ($root->childNodes as $child) {
+                $html .= $dom->saveHTML($child);
+            }
+            $html = saveBase64Images($html, dirname(__DIR__) . '/uploads/documents/', 'uploads/documents/', $document_id);
         }
-        $html = saveBase64Images($html, dirname(__DIR__) . '/uploads/documents/', 'uploads/documents/', $document_id);
+        $md_set = function ($value, $column) {
+            return function_exists('documentMarkdownSet') ? documentMarkdownSet($value, $column) : '';
+        };
 
         // What it said before, kept as a version (ITFlow's documentKeepVersion, in agent/post/document.php)
         $by = intval($row['document_updated_by']) ?: intval($row['document_created_by']);
@@ -353,10 +380,11 @@ function mitDiagramDocumentSave($document_id, $index, $src, $data) {
         mysqli_query($mysqli, "INSERT INTO document_versions SET document_version_name = '" . escapeSql($row['document_name']) . "',
             document_version_description = '" . escapeSql((string) $row['document_description']) . "',
             document_version_content = '" . mysqli_real_escape_string($mysqli, (string) $row['document_content']) . "',
-            document_version_created_by = $by, document_version_created_at = '$at', document_version_document_id = $document_id");
+            document_version_created_by = $by, document_version_created_at = '$at', document_version_document_id = $document_id"
+            . $md_set($row['document_markdown'], 'document_version_markdown'));
         mysqli_query($mysqli, "UPDATE documents SET document_content = '" . mysqli_real_escape_string($mysqli, $html) . "',
-            document_content_raw = '" . escapeSql(documentContentRaw($row['document_name'], $html)) . "', document_updated_by = " . intval($session_user_id) . "
-            WHERE document_id = $document_id");
+            document_content_raw = '" . escapeSql(documentContentRaw($row['document_name'], $html)) . "', document_updated_by = " . intval($session_user_id)
+            . ($markdown !== null ? $md_set($markdown, 'document_markdown') : '') . " WHERE document_id = $document_id");
         logAudit('Document', 'Edit', escapeSql(stripslashes((string) $session_name) . ' edited a diagram in document ' . $row['document_name'] . ', previous version kept'), intval($row['document_client_id']), $document_id);
         // Its new address, for the next save from the same editor
         $after = new DOMDocument();

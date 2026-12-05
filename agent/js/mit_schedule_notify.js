@@ -14,6 +14,7 @@
         } catch (e) {
             return;
         }
+        // A booked ticket's window opens on the choice kept for it (data-mit-kept); switching the visit still brings that kind's defaults
         let touched = false;
         box.addEventListener('input', function () {
             touched = true;

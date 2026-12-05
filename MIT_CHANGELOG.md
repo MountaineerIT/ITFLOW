@@ -4,6 +4,39 @@ Version = ITFlow's release + our iteration (26.10.1, 26.10.2 ...). It goes up wi
 again at .1 when an ITFlow release is merged. Newest first. Shown under Admin > Update. (ITFlow's own release notes are
 CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to develop since 15 October 2026.
 
+## 26.12.5.1 - 2026-12-04
+- ITFlow 26.12.5 merged (database 4.4.1 -> 4.4.3). ITFlow's own changes include:
+  - Knowledge Base articles in Markdown (with import, export and PDF), and a Knowledge Base API.
+  - Passkeys can open the credential vault; the Unlock window works with password managers.
+  - Cron leaves out jobs with nothing to do on an install (shown as "Not in use") and lists old crontab lines that run job scripts on their own.
+  - API / service accounts no longer take an agent seat.
+- Everything from 26.12.4.1 below (ITFlow 26.12.3 and 26.12.4, the functional-test fixes, the calendar move question and contract hours on renewal) - not yet on production, so it goes out with this version.
+
+## 26.12.4.1 - 2026-12-02
+- ITFlow 26.12.3 and 26.12.4 merged (database 4.2.1 -> 4.4.1). ITFlow's own changes include:
+  - Email: replies stay in one email conversation per ticket; one email goes to the contact with the CCs copied in; agents' names show in the From name; emailed replies can be undone for a few seconds; forwarded client emails become the client's tickets; routing rules, ignored senders and an Unprocessed Email list; bounces mark the contact; ITFlow's own mail no longer loops back.
+  - "Watchers" are now called "CCs" everywhere.
+  - Sign-in: passkeys, and Identity Providers (Microsoft 365, Google Workspace, Nextcloud) for agents and portal contacts.
+  - Mail passwords and the mail sign-in secret are stored encrypted.
+  - Documents in Markdown, a modernised document page and document PDFs; ticket pictures kept as files.
+  - Print a ticket as a work order and an asset as a spec sheet; lists shown as cards on a phone.
+  - Autopay can be offered on invoices; card expiry reminders; a second email address per contact.
+  - The ticket timer stays stopped after a reply (ITFlow's own fix).
+- Portal sign-in with Microsoft now goes through ITFlow's Identity Providers. Our per-client check carries over: a client's contacts can only sign in from that client's own Microsoft 365 organization.
+- Booking emails, Outlook sync and the email parser follow ITFlow's changes (CCs, one email conversation per ticket, the rewritten parser). An agent who can't work a client's tickets is still treated as a stranger when they email in.
+- Fixes from the full functional test:
+  - ITFlow's REST API now follows our QuickBooks Online rules: an invoice sent in a QuickBooks batch can't be changed, have its lines changed, be emailed, paid, marked sent, cancelled or deleted through the API, and a payment brought back from QuickBooks can't be changed or deleted there.
+  - While QuickBooks Online is connected, invoices no longer offer ITFlow's new "Set up autopay" - QuickBooks takes those payments, so the offer would promise charges that never came.
+  - Opening a booked ticket's Schedule window again starts from the email choices made for that ticket (site contact, primary contact, extra addresses), not the company's defaults - moving it in the window used to leave those people with an invite at the old time.
+  - A helper picked in an email reply's To line is emailed under their own name (not "Name (helping)") and told they are helping on the ticket, not that it is assigned to them.
+  - Diagrams in Markdown documents: a diagram is still found and editable after switching a document to Markdown, and "Edit diagram" on a Markdown document saves the Markdown too (and keeps the earlier Markdown as a version).
+  - The AI helper's password filter no longer removes a quoted title like "Clearing Outlook password prompts".
+  - A portal sign-in refused by the Microsoft 365 organization check is logged once, with that reason, instead of twice (once as "wrong password").
+  - A booking email to the site contact, the primary contact or an extra address is now part of the ticket's own email conversation ("[TCK-123] subject"), like the contact's.
+  - Contracts that renew month to month on a day other than the 1st (e.g. the 2nd) kept the month's prepaid / unlimited hours only up to the old term's last day: December's block ended Dec 1, so every ticket done after it went to To Bill. Each month's hours now run to the end of the month once the contract renews; existing December blocks are put right by the next nightly run, which then draws the tickets waiting in To Bill. Past months of an unlimited contract say "Month over" instead of "Ran out".
+  - Moving a booking on the calendar: the "Move T-123 to ...?" question also shows the ticket's client and title, so you can check it is the right one.
+  - Smaller: Dispatch's email ticks say "CCs"; the timesheet approval window's breakdown includes time not on a code and not clocked, so it adds up; board notice emails don't repeat the ticket number in the subject.
+
 ## 26.12.2.2 - 2026-11-30
 - Outlook calendar sync: no more duplicate bookings. ITFlow's own emailed calendar invite could sit in a tech's Outlook beside the synced event - from before they connected Outlook, from while their sync had an error, or because they are the ticket's contact. When the booking moved, the synced event moved but the invite stayed at the old time. The sync now deletes ITFlow's invites for bookings it already keeps in that calendar, and leftover invites for bookings that were cancelled or given to someone else. An invite for a ticket you only watch, or are the contact on, is left alone. Existing duplicates clear up within about 5 minutes of the update.
 - The email a helper gets when they become a ticket's lead no longer carries a calendar invite when their Outlook is synced.

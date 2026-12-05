@@ -76,7 +76,8 @@ hook	agent/client_overview.php	mitAlignReplacesAttention	1
 hook	agent/client_overview.php	mitCtClientCard	2
 hook	agent/client_overview.php	mitUsageClientCard	2
 hook	agent/client_overview.php	mit_align_card	3
-hook	agent/contract.php	MountaineerIT	1
+hook	agent/contract.php	MountaineerIT	2
+hook	agent/contract.php	mitContractHoursUnlimited	2
 hook	agent/contract.php	mitContractUnlimitedAgentFigures	2
 hook	agent/contract.php	mit_figures	2
 hook	agent/dashboard.php	mitAlignDashCard	2
@@ -121,9 +122,12 @@ hook	agent/invoice.php	mit_quotes	1
 hook	agent/invoice.php	mit_staff	1
 hook	agent/invoices.php	mitQboListBadge	3
 hook	agent/invoices.php	mit_qbo_ids	2
+hook	agent/js/calendar.js	MountaineerIT	7
 hook	agent/js/calendar.js	data-mit-agent	1
+hook	agent/js/calendar.js	data-mit-move-what	1
 hook	agent/js/calendar.js	mitAgent	1
 hook	agent/js/calendar.js	mitStriped	2
+hook	agent/js/calendar.js	mitWhat	3
 hook	agent/js/dispatch.js	mit_dispatch	3
 hook	agent/modals/asset/asset.php	mitAlignAssetPanel	2
 hook	agent/modals/asset/asset.php	mitNinjaAssetButton	2
@@ -241,6 +245,7 @@ hook	agent/user/post/profile.php	mitThemeSavePreference	1
 hook	agent/user/post/profile.php	mitTsSavePreferences	1
 hook	agent/user/user_preferences.php	mitThemePreferenceField	1
 hook	agent/user/user_preferences.php	mitTsPreferenceFields	1
+hook	api/v1/billing_lines.php	mitQboApiCheck	2
 hook	api/v1/clients/delete.php	mitQboClientLock	2
 hook	api/v1/clients/delete.php	mitTsDeleteBlocked	2
 hook	api/v1/contracts/read.php	mitApiExtras	2
@@ -255,9 +260,17 @@ hook	api/v1/enforce_api_rbac.php	mit_reimbursements	1
 hook	api/v1/enforce_api_rbac.php	mit_ticket_parts	2
 hook	api/v1/enforce_api_rbac.php	mit_timesheets	1
 hook	api/v1/enforce_api_rbac.php	mit_usage	2
-hook	api/v1/invoice_items/create.php	mitQboInvoiceLock	2
+hook	api/v1/invoice_items/create.php	mitQboApiCheck	2
+hook	api/v1/invoices/cancel.php	mitQboApiCheck	2
+hook	api/v1/invoices/delete.php	mitQboApiCheck	2
+hook	api/v1/invoices/mark_sent.php	mitQboApiCheck	2
 hook	api/v1/invoices/read.php	mitApiExtras	2
 hook	api/v1/invoices/read.php	mit_api	1
+hook	api/v1/invoices/send.php	mitQboApiCheck	2
+hook	api/v1/invoices/update.php	mitQboApiCheck	2
+hook	api/v1/payments/create.php	mitQboApiCheck	2
+hook	api/v1/payments/delete.php	mitQboApiCheck	2
+hook	api/v1/payments/update.php	mitQboApiCheck	2
 hook	api/v1/products/read.php	mitProductApiColumns	2
 hook	api/v1/quotes/read.php	mitApiExtras	2
 hook	api/v1/quotes/read.php	mit_api	1
@@ -272,8 +285,6 @@ hook	client/contract.php	mitContractUnlimitedPortalFigures	2
 hook	client/contract.php	mit_figures	2
 hook	client/includes/check_login.php	mitSessionCheck	2
 hook	client/includes/footer.php	mit_portal_tables	1
-hook	client/login_microsoft.php	mitPortalEntraTenant	1
-hook	client/login_microsoft.php	mitPortalEntraTenantOk	1
 hook	client/login_reset.php	mitLoginHead	2
 hook	client/pay.php	mitQboTakesPayments	2
 hook	client/post.php	mitQboGuardPayment	2
@@ -340,7 +351,9 @@ hook	functions/billing.php	mitUsageSeatSources	2
 hook	functions/billing.php	mit_hold	2
 hook	functions/billing.php	mit_not	2
 hook	functions/billing_email.php	mitQboNotRemindedSql	2
+hook	functions/billing_pay.php	mitQboAutopayBlocked	2
 hook	functions/billing_pay.php	mitQboCardPaymentBooked	2
+hook	functions/billing_pay.php	mit_why	2
 hook	functions/billing_pdf.php	mitDiscountLabel	4
 hook	functions/calendar.php	mitCalendarTicketItems	2
 hook	functions/calendar.php	mitOutlookBusyItems	2
@@ -370,6 +383,9 @@ hook	functions/dispatch.php	mitDispatchQueueBoards	2
 hook	functions/dispatch.php	mit_dispatch	2
 hook	functions/expenses.php	mitReimbExpenseWhyLocked	4
 hook	functions/expenses.php	mitReimbReimbursementWhyLocked	2
+hook	functions/identity_provider.php	mitPortalEntraTenant	2
+hook	functions/identity_provider.php	mit_common	1
+hook	functions/identity_provider.php	mit_entra_tenant	1
 hook	functions/income_import.php	mitQboTakesPayments	4
 hook	functions/invoice_actions.php	mitQboConnected	2
 hook	functions/invoice_actions.php	mitQboInvoiceLock	2
@@ -423,6 +439,7 @@ hook	functions/ticket_helpers.php	mitTicketHelperUid	2
 hook	functions/ticket_helpers.php	mit_outlook	1
 hook	functions/ticket_helpers.php	mit_ticket_techs	2
 hook	functions/ticket_helpers.php	mit_uid	2
+hook	functions/ticket_reply_recipients.php	mitReplyRecipientsHelperFootnotes	2
 hook	functions/ticket_reply_recipients.php	mitReplyRecipientsHelpers	2
 hook	functions/ticket_reply_recipients.php	mit_ticket_techs	1
 hook	functions/user.php	mitSessionRestamp	1
@@ -459,8 +476,8 @@ hook	includes/header.php	mitThemeHead	2
 hook	includes/load_user_session.php	mitSessionCheck	2
 hook	includes/top_nav.php	mit_cron_nav	1
 hook	includes/top_nav.php	mit_timers_nav	1
-hook	js/app.js	mitDiagrams	1
-hook	js/app.js	mit_diagrams	1
+hook	js/app.js	mitDiagrams	2
+hook	js/app.js	mit_diagrams	2
 hook	js/billing_items.js	mitBillingRefresh	1
 hook	js/billing_items.js	mit_billing_add	1
 hook	js/quick_pick.js	mit_ticket_picks	1
@@ -469,6 +486,8 @@ hook	js/unbilled_time.js	mitToBillParts	2
 hook	js/unbilled_time.js	mit_to_bill	1
 hook	login.php	mitBrandScreenLogo	2
 hook	login.php	mitLoginHead	2
+hook	login_provider.php	mitPortalEntraCheckAccounts	2
+hook	login_provider.php	mit_entra_refused	2
 hook	scripts/restore_cli.php	mitRestoreItflowUpdates	1
 hook	scripts/restore_cli.php	mit_itflow_error	3
 hook	scripts/restore_cli.php	mit_updates_applied	1

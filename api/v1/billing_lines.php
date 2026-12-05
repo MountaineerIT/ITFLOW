@@ -95,6 +95,7 @@ if ($doc) {
     $doc_client_id = intval($doc["{$billing_col}_client_id"]);
     $number = escapeSql(billingNumber($billing_type, $doc));
 
+    if ($billing_type === 'invoice' && function_exists('mitQboApiCheck')) { mitQboApiCheck('invoice', $doc_id); } // Mountaineer IT: QuickBooks batch rules
     if (!billingCanEditItems($billing_type, $doc)) {
         billingLinesFail(billingNumber($billing_type, $doc) . " can't be changed now - " . ($billing_type === 'quote' ? 'it has been answered or invoiced.' : 'it is paid, cancelled or non-billable.'));
     }

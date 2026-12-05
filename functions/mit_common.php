@@ -290,6 +290,27 @@ function mitPortalEntraTenantOk($client_id, $tenant) {
 }
 
 /**
+ * ITFlow's identity providers (26.12.3 - login_provider.php): a portal contact signing in with a Microsoft provider is let in
+ * only from the organization their client's first Microsoft sign-in came from (mitPortalEntraTenantOk) - else the portal account
+ * is taken off what the sign-in may use (an agent account at the same address is left), logged as a failed sign-in.
+ */
+function mitPortalEntraCheckAccounts(array $row, array $accounts) {
+    global $mysqli;
+    if (empty($accounts['client']) || (string) ($row['identity_provider_kind'] ?? '') !== 'microsoft') {
+        return $accounts;
+    }
+    $user_id = intval($accounts['client']);
+    $client_id = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT contact_client_id FROM contacts WHERE contact_user_id = $user_id AND contact_archived_at IS NULL LIMIT 1"))[0] ?? 0);
+    $tenant = (string) ($GLOBALS['mit_entra_tenant'] ?? '');
+    if (!mitPortalEntraTenantOk($client_id, $tenant)) {
+        // Logged once, by login_provider.php's failed sign-in line (as Client Login), with this as its reason
+        $GLOBALS['mit_entra_refused'] = 'not from the Microsoft 365 organization this client signs in from' . ($tenant === '' ? ' (none read)' : '');
+        $accounts['client'] = 0;
+    }
+    return $accounts;
+}
+
+/**
  * The system mail From address and name, read from the settings as stored. Not the $config_mail_from_* globals: a
  * cron job before ours (nightly_tasks) SQL-escapes those in the shared scope, so "O'Brien" would go out as "O\'Brien".
  */

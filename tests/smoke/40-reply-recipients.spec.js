@@ -37,7 +37,9 @@ test('reply recipients: the helper is offered in To, not ticked, and emailed whe
     test.skip(await page.locator('#replyToSelect').count() === 0, 'mail is not set up on this install');
     const option = page.locator(`#replyToSelect option[value="${techEmail}"]`);
     await expect(option, 'the helper in To').toHaveCount(1);
-    await expect(option).toContainText('(helping)');
+    // Under their own name (it is what the email's Cc shows), described as helping - 26.12.4.1
+    await expect(option).not.toContainText('(helping)');
+    expect(await option.getAttribute('data-description'), 'described as helping').toContain('Helping on this ticket');
     expect(await option.evaluate((o) => o.selected), 'offered, not ticked').toBe(false);
     expect(await page.locator(`#replyToSelect option[value="${cara}"]`).evaluate((o) => o.selected), 'the contact starts in To').toBe(true);
 
@@ -51,8 +53,10 @@ test('reply recipients: the helper is offered in To, not ticked, and emailed whe
     const form = page.locator('form:has(#replyComposer)');
     await fillForm(form, { ticket_reply: `Smoke reply ${stamp}` });
     await submit(form, 'add_ticket_reply');
-    const queued = db.column(`SELECT email_recipient FROM email_queue WHERE email_subject LIKE ${db.q(`%[${made.number}]%`)} ORDER BY email_recipient`);
-    expect(queued, 'the contact and the helper').toEqual([cara, techEmail].sort());
+    // Since ITFlow 26.12.3 one email goes to the contact with the others copied in (email_cc) - unless Admin > Settings > Tickets says one each
+    const queued = db.rows(`SELECT email_recipient, email_cc FROM email_queue WHERE email_subject LIKE ${db.q(`%[${made.number}]%`)}`)
+        .flatMap((r) => [r.email_recipient, ...(r.email_cc ? JSON.parse(r.email_cc).map((c) => c.email) : [])]).map((e) => e.toLowerCase()).sort();
+    expect(queued, 'the contact and the helper').toEqual([cara, techEmail].map((e) => e.toLowerCase()).sort());
     await expectClean(page, errors);
 });
 

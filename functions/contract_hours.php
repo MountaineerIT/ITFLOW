@@ -200,6 +200,11 @@ function contractHoursEnsureMonthly(array $row, $today = null) {
         contractHoursAlertReset(intval($row['contract_id']));
         return true;
     }
+    // Made already, while the term ended earlier in the month - a contract that renews on another day than the 1st (month to month from
+    // the 2nd: the December block was made on Dec 1, its last term day, and the next night's renewal left it ending Dec 1, so every ticket
+    // done after was to bill). It runs on to the end of the month, or the new last day.
+    mysqli_query($mysqli, "UPDATE contract_blocks SET contract_block_expires = '$to' WHERE contract_block_contract_id = " . intval($row['contract_id']) . "
+        AND contract_block_month = '$month' AND contract_block_expires < '$to'");
     return false;
 }
 

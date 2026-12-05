@@ -32,6 +32,8 @@ if (($_GET['canned_date'] ?? '') === 'custom' && empty($_GET['dtf'])) {
 }
 
 $roles = userRoles();
+// Who has passkeys - resetting two-step sign-in takes them away too (functions/passkey.php)
+$passkey_counts = passkeyCounts();
 $role_filter = isset($roles[intval($_GET['role'] ?? 0)]) ? intval($_GET['role']) : 0;
 
 // The search is for the side being looked at - agents and their invites, or portal users - and leaves the other side's counts alone
@@ -62,7 +64,7 @@ if (serviceAccountsReady()) {
         $shows[$view_key]['where'] .= ' AND user_service_account = 0';
     }
     $shows = array_slice($shows, 0, array_search('archived', array_keys($shows), true), true)
-        + ['service' => ['label' => 'API accounts', 'icon' => 'fa-plug', 'where' => 'user_archived_at IS NULL AND user_service_account = 1', 'title' => 'Logins only for API keys to act as - left out of every agent list, and unable to sign in']]
+        + ['service' => ['label' => 'API accounts', 'icon' => 'fa-plug', 'where' => 'user_archived_at IS NULL AND user_service_account = 1', 'title' => 'Logins only for API keys to act as - left out of every agent list, unable to sign in, and taking no seat']]
         + $shows;
 }
 $show = isset($shows[$_GET['show'] ?? '']) ? ($_GET['show'] ?? '') : '';
@@ -73,7 +75,7 @@ $portal_never_sql = "NOT EXISTS (SELECT 1 FROM logs WHERE log_user_id = users.us
 $portal_accesses = [
     '' => ['label' => 'Can sign in', 'icon' => 'fas fa-check-circle', 'where' => PORTAL_USER_ON_SQL],
     'local' => ['label' => 'Password', 'icon' => 'fas fa-key', 'where' => PORTAL_USER_ON_SQL . " AND user_auth_method = 'local'"],
-    'azure' => ['label' => 'Microsoft 365', 'icon' => 'fab fa-microsoft', 'where' => PORTAL_USER_ON_SQL . " AND user_auth_method = 'azure'"],
+    'azure' => ['label' => 'Identity provider', 'icon' => 'fas fa-id-badge', 'where' => PORTAL_USER_ON_SQL . " AND user_auth_method = 'azure'"],
     'nomfa' => ['label' => 'No two-step', 'icon' => 'fas fa-unlock', 'where' => PORTAL_USER_ON_SQL . " AND user_auth_method = 'local' AND (user_token IS NULL OR user_token = '')"],
     'never' => ['label' => 'Never signed in', 'icon' => 'fas fa-user-clock', 'where' => PORTAL_USER_ON_SQL . " AND $portal_never_sql"],
     'off' => ['label' => 'Access off', 'icon' => 'fas fa-ban', 'where' => 'NOT (' . PORTAL_USER_ON_SQL . ')'],
@@ -199,7 +201,8 @@ if (isset($shows['invited'])) {
 // Those who can sign in to the portal
 $view_counts['portal'] = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM users $portal_joins WHERE $portal_filters AND " . PORTAL_USER_ON_SQL))[0]);
 
-// Agent user limit (set in config.php, 0 / unset = unlimited) - an invite waiting holds a seat
+// Agent user limit (set in config.php, 0 / unset = unlimited) - an invite waiting holds a seat, an API /
+// service account doesn't (functions/service_account.php)
 $agent_user_limit = getAgentUserLimit();
 $agent_user_count = getActiveAgentUserCount();
 $agent_invites_holding = userInvitesHoldingSeats();
@@ -229,14 +232,14 @@ $csrf = $_SESSION['csrf_token'];
         <h3 class="card-title mt-2"><i class="fas fa-fw fa-users me-2"></i>Users
             <?php if ($agent_user_limit > 0) { ?>
                 <span class="badge rounded-pill text-bg-<?= $agent_user_limit_reached ? 'danger' : 'secondary' ?> fw-normal ms-2"
-                    title="<?= $agent_user_count ?> active agent<?= $agent_user_count === 1 ? '' : 's' ?><?= $agent_invites_holding ? " and $agent_invites_holding invite" . ($agent_invites_holding === 1 ? '' : 's') . ' waiting' : '' ?>, of the agent user limit <?= $managed_limit_by !== '' ? 'set by ' . escapeHtml($managed_limit_by) : 'set for this installation' ?>">
+                    title="<?= $agent_user_count ?> active agent<?= $agent_user_count === 1 ? '' : 's' ?><?= $agent_invites_holding ? " and $agent_invites_holding invite" . ($agent_invites_holding === 1 ? '' : 's') . ' waiting' : '' ?>, of the agent user limit <?= $managed_limit_by !== '' ? 'set by ' . escapeHtml($managed_limit_by) : 'set for this installation' ?><?= serviceAccountsReady() ? ' - API / service accounts take none' : '' ?>">
                     <?= $agent_user_count + $agent_invites_holding ?> of <?= $agent_user_limit ?> seats
                 </span>
             <?php } ?>
         </h3>
         <div class="card-tools">
             <div class="btn-group">
-                <?php if ($agent_user_limit_reached) { ?>
+                <?php if ($agent_user_limit_reached && !serviceAccountsReady()) { ?>
                     <button type="button" class="btn btn-primary" disabled title="Every seat is taken - disable or archive a user<?= $agent_invites_holding ? ', or cancel an invite,' : '' ?> first">
                         <i class="fas fa-user-plus"></i><span class="d-none d-lg-inline ms-2">New User</span>
                     </button>
@@ -435,6 +438,7 @@ $csrf = $_SESSION['csrf_token'];
                     $is_on = $off_why === '';
                     $is_local = $row['user_auth_method'] === 'local';
                     $has_mfa = trim((string) $row['user_token']) !== '';
+                    $has_passkeys = !empty($passkey_counts[$user_id]);
                     $can_turn_on = !$is_on && empty($row['client_archived_at']) && empty($row['contact_archived_at']);
                     $name = escapeHtml($row['contact_name']);
                     $contact_url = "/agent/contact.php?client_id=$client_id&amp;contact_id=$contact_id";
@@ -443,8 +447,8 @@ $csrf = $_SESSION['csrf_token'];
                     $login = $portal_logins[$user_id] ?? null;
                     $remember_count = $portal_remembered[$user_id] ?? 0;
                     $sign_in_pills = $is_on
-                        ? '<span class="badge rounded-pill bg-success-subtle text-success-emphasis fw-normal" title="' . ($is_local ? 'Signs in with a password' : 'Signs in with their Microsoft 365 account') . '"><i class="'
-                            . ($is_local ? 'fas fa-key' : 'fab fa-microsoft') . ' me-1"></i>' . ($is_local ? 'Password' : 'Microsoft 365') . '</span>' . ($is_local ? ' ' . $portal_two_step($row) : '')
+                        ? '<span class="badge rounded-pill bg-success-subtle text-success-emphasis fw-normal" title="' . ($is_local ? 'Signs in with a password' : 'Signs in only with ' . escapeHtml(identityProviderContactsWording())) . '"><i class="'
+                            . ($is_local ? 'fas fa-key' : 'fas fa-id-badge') . ' me-1"></i>' . ($is_local ? 'Password' : 'Identity provider') . '</span>' . ($is_local ? ' ' . $portal_two_step($row) : '')
                         : '<span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal" title="' . escapeHtml($off_why) . '"><i class="fas fa-ban me-1"></i>Access off</span>';
                     ?>
                     <tr class="itflow-ticket-row" data-portal-user="<?= $user_id ?>">
@@ -515,9 +519,9 @@ $csrf = $_SESSION['csrf_token'];
                                             </a>
                                         <?php } ?>
                                     <?php } ?>
-                                    <?php if ($has_mfa) { ?>
+                                    <?php if ($has_mfa || $has_passkeys) { ?>
                                         <a class="dropdown-item confirm-link" href="post.php?portal_user_reset_mfa=<?= $user_id ?>&csrf_token=<?= $csrf ?>"
-                                            data-confirm-text="<?= $name ?> signs in with their password alone until they set two-step sign-in up again, and is emailed that it was turned off. For a lost or replaced phone."
+                                            data-confirm-text="<?= $name ?> signs in with their password alone until they set two-step sign-in up again<?= $has_passkeys ? ', and their passkeys are removed' : '' ?>, and is emailed that it was turned off. For a lost or replaced phone."
                                             data-confirm-button="Turn off two-step">
                                             <i class="fas fa-fw fa-mobile-alt text-secondary me-2"></i>Turn Off Two-step Sign-in
                                         </a>
@@ -694,6 +698,7 @@ $csrf = $_SESSION['csrf_token'];
                     $is_active = intval($row['user_status']) === 1 && !$is_archived;
                     $is_admin = intval($row['role_is_admin']) === 1;
                     $has_mfa = trim((string) $row['user_token']) !== '';
+                    $has_passkeys = !empty($passkey_counts[$user_id]);
                     $display_name = $is_archived ? trim(str_replace(' (archived)', '', $row['user_name'])) : $row['user_name'];
                     $name = escapeHtml($display_name);
                     $quick_url = "modals/user/user.php?id=$user_id";
@@ -788,9 +793,9 @@ $csrf = $_SESSION['csrf_token'];
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/user/user_edit.php?id=<?= $user_id ?>">
                                             <i class="fas fa-fw fa-user-edit text-secondary me-2"></i>Edit
                                         </a>
-                                        <?php if ($has_mfa) { ?>
+                                        <?php if ($has_mfa || $has_passkeys) { ?>
                                             <a class="dropdown-item confirm-link" href="post.php?reset_user_mfa=<?= $user_id ?>&csrf_token=<?= $csrf ?>"
-                                                data-confirm-text="<?= $name ?> signs in with their password alone<?= intval($row['user_config_force_mfa']) ? ' until they set MFA up again, which they are asked to at their next sign in' : ' until they turn MFA on again' ?>. For a lost or replaced phone."
+                                                data-confirm-text="<?= $name ?> signs in with their password alone<?= intval($row['user_config_force_mfa']) ? ' until they set MFA up again, which they are asked to at their next sign in' : ' until they turn MFA on again' ?><?= $has_passkeys ? ' - their passkeys are removed too' : '' ?>. For a lost or replaced phone."
                                                 data-confirm-button="Reset MFA">
                                                 <i class="fas fa-fw fa-mobile-alt text-secondary me-2"></i>Reset MFA
                                             </a>

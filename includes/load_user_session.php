@@ -82,8 +82,9 @@ if (function_exists('mitSessionCheck') && !mitSessionCheck($session_user_id)) {
 // MFA required on this account and not set up yet: setting it up, or signing out, is all
 // this session may do - every other page, modal, AJAX call and POST goes back to the set
 // up page. Signing in only sends them there; this is what keeps them there, including when
-// an admin requires MFA, or resets it, on an agent who is already signed in.
-if ($session_user_config_force_mfa === 1 && trim((string) $session_token) === '' && !requestIsMfaSetup([
+// an admin requires MFA, or resets it, on an agent who is already signed in. A passkey sign-in is
+// two-step sign-in already (functions/passkey.php), so it is left be.
+if ($session_user_config_force_mfa === 1 && trim((string) $session_token) === '' && !in_array($_SESSION['signed_in_with'] ?? '', ['passkey', 'provider'], true) && !requestIsMfaSetup([
     'agent/user/mfa_enforcement.php' => [[[], []]],
     'agent/user/post.php' => [[[], ['csrf_token', 'enable_mfa', 'verify_code']], [['logout'], []]],
 ])) {

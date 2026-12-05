@@ -26,6 +26,8 @@ if (!empty($invoice_id)) {
 
     $invoice = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT invoice_id, invoice_prefix, invoice_number FROM invoices WHERE invoice_id = $invoice_id AND invoice_client_id = $client_id LIMIT 1"));
 
+    if ($invoice && function_exists('mitQboApiCheck')) { mitQboApiCheck('invoice', $invoice_id); } // Mountaineer IT: QuickBooks batch rules
+
     if ($invoice) {
 
         // The app's fixed list

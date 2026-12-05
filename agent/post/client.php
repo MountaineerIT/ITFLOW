@@ -473,7 +473,7 @@ if (isExportRequest('export_clients')) {
         LEFT JOIN client_tags ON client_tags.client_id = clients.client_id
         LEFT JOIN tags ON tags.tag_id = client_tags.tag_id
         WHERE (client_name LIKE '%$q%' OR client_abbreviation LIKE '%$q%' OR client_type LIKE '%$q%' OR client_referral LIKE '%$q%'
-               OR contact_email LIKE '%$q%' OR contact_name LIKE '%$q%' OR contact_phone LIKE '%$phone_query%'
+               OR contact_email LIKE '%$q%'" . contactEmailAltLikeSql($q) . " OR contact_name LIKE '%$q%' OR contact_phone LIKE '%$phone_query%'
                OR contact_mobile LIKE '%$phone_query%' OR location_address LIKE '%$q%'
                OR location_city LIKE '%$q%' OR location_state LIKE '%$q%' OR location_zip LIKE '%$q%' OR location_country LIKE '%$q%'
                OR tag_name LIKE '%$q%' OR client_tax_id_number LIKE '%$q%')
@@ -595,6 +595,8 @@ if (isset($_POST['bulk_add_client_ticket'])) {
         if ($template) {
             ticketTemplateFinish($ticket_id, $ticket_template_id, true, true, $fill_in_answers);
         }
+        // Pictures pasted into it kept as its files (functions/ticket_pictures.php)
+        ticketPicturesSaveTicket($ticket_id);
 
         logAudit("Ticket", "Create", "$session_name created ticket $ticket_prefix$ticket_number - $subject", $client_id, $ticket_id);
         triggerCustomAction('ticket_create', $ticket_id);
@@ -777,21 +779,19 @@ if (isset($_POST['bulk_send_client_email']) && isset($_POST['client_ids'])) {
     // Prepare client ID list for SQL
     $client_ids_str = implode(',', $client_ids);
 
-    // The clients' contacts that match, not archived - emailBulkSend() sends each address once
-    $result = mysqli_query($mysqli, "SELECT contact_email, contact_name, client_name FROM contacts
+    // The clients' contacts that match, not archived - each address once, and not those who bounced or left (emailBulkRecipients())
+    $result = mysqli_query($mysqli, "SELECT contact_id, contact_email, contact_name, client_name, " . contactBounceColumns() . ", " . contactUnsubscribeColumns() . " FROM contacts
         JOIN clients ON client_id = contact_client_id
         WHERE contact_client_id IN ($client_ids_str) AND contact_archived_at IS NULL
         $contact_filter_query
         ORDER BY client_name ASC, contact_primary DESC, contact_name ASC");
 
-    $recipients = [];
-    $company_name = (string) (billingCompany()['company_name'] ?? '');
+    $rows = [];
     while ($row = mysqli_fetch_assoc($result)) {
-        $recipients[] = ['email' => trim((string) $row['contact_email']), 'name' => (string) $row['contact_name'],
-            'footnote' => "You received this as a contact for {$row['client_name']} with $company_name."];
+        $rows[] = $row;
     }
 
-    emailBulkPost($recipients, count($recipients));
+    emailBulkPost($rows);
 
 }
 

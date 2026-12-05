@@ -128,7 +128,7 @@ async function submit(scope, buttonName) {
 
 // The message ITFlow showed after the last action
 async function flash(page) {
-    return (await page.locator('.toast-body, .alert').allInnerTexts()).join(' | ').replace(/\s+/g, ' ');
+    return (await page.locator('.toast-body, .alert:not([data-remote-images-note])').allInnerTexts()).join(' | ').replace(/\s+/g, ' ');
 }
 
 // A GET action link (archive, delete...) with the session's token, read from the page `from`

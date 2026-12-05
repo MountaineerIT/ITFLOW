@@ -98,10 +98,30 @@ function mitTicketHelperUid($ticket_id, $user_id) {
 function mitReplyRecipientsHelpers($ticket_id, callable $add) {
     foreach (mitTicketTechs($ticket_id) as $user_id => $helper) {
         if (!empty($helper['user_email'])) {
-            $add($helper['user_email'], $helper['user_name'] . ' (helping)', 'agent', false,
-                function_exists('selectOptionUser') ? selectOptionUser($user_id, $helper['user_name'], $helper['user_avatar'] ?? '') : '');
+            // Their own name (it goes into the email's To / Cc and greeting); "Helping on this ticket" shown under it in the picker - the
+            // first data-description wins over the "Assigned agent" ITFlow's option adds after it
+            $add($helper['user_email'], $helper['user_name'], 'agent', false,
+                (function_exists('selectOptionUser') ? selectOptionUser($user_id, $helper['user_name'], $helper['user_avatar'] ?? '') : '')
+                . selectOptionData(['description' => 'Helping on this ticket - ' . $helper['user_email']]));
         }
     }
+}
+
+/**
+ * ticketReplyRecipientsPick's recipients: a helper picked in To is told they are helping, not that the ticket is assigned to them
+ * (ITFlow's 'agent' footnote). One guarded line after ITFlow's loop.
+ */
+function mitReplyRecipientsHelperFootnotes($ticket_id, array $recipients, $reference) {
+    $helpers = [];
+    foreach (mitTicketTechs($ticket_id) as $helper) {
+        $helpers[strtolower(trim((string) ($helper['user_email'] ?? '')))] = true;
+    }
+    foreach ($recipients as $i => $person) {
+        if (($person['group'] ?? '') === 'agent' && isset($helpers[strtolower((string) $person['email'])])) {
+            $recipients[$i]['footnote'] = "You get this because you are helping on ticket $reference.";
+        }
+    }
+    return $recipients;
 }
 
 /**

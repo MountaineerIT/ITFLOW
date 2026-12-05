@@ -1834,6 +1834,45 @@ model: see DEPLOYMENT.md.
   `mitQboStatementOwn($statement)` (functions/mit_qbo_billing.php, one guarded line after the statement in nightly_tasks; totals / aging redone) and
   `mitQboNotRemindedSql` on billingReminderClientOldestDue (functions/billing_email.php - the invoice page's next-reminder line). Monthly statements keep
   every invoice. Scenario: second half of `scenario-qbo-nightly.php`.
+- ITFlow 26.12.3 + 26.12.4 (Dec 2, 26.12.4.1 - master, 57 commits; database 4.2.1 -> 4.4.1): mail review (one conversation per ticket -
+  ticket_mail_threads, [TCK-1] subjects, ticketMailSend($ticket_id, $email, $opts) with no subject; one email to the contact with CCs copied in;
+  ticketMailDecide; routing rules, ignored senders, Unprocessed Email; bounces; sender checks; undo send), watchers renamed CCs (4.2.8: `ticket_ccs`,
+  ticket_cc_id / _name / _email / _ticket_id, ticketCcEmails / ticketAddCcs), mail secrets sealed (4.3.1, functions/mail_secret.php - mailSecretSeal /
+  mailSecretOpen with the backup key), identity providers (functions/identity_provider.php, login_provider.php - client/login_microsoft.php now only
+  requires it), passkeys, Markdown documents, ticket pictures as files, work orders / spec sheets, autopay offers, card expiry, contact alternate email.
+  The user's choices: our portal Microsoft 365 organization check kept on ITFlow's providers - `$GLOBALS['mit_entra_tenant']` (one line in
+  identityProviderIdentity's microsoft branch) + `mitPortalEntraCheckAccounts($row, $accounts)` (functions/mit_common.php, one line in login_provider.php
+  after identityProviderAccounts; takes the portal account off, logs; agents untouched; scenario-portal-entra-tenant.php); ITFlow's timer fix (ours was
+  already retired in 26.12). Followed: booking emails (ticketMailSend 'to_ccs', the client's under the ticket's subject with CCs in email_cc), Outlook's
+  invite clean-up and our notification rows read ticket_ccs; the M365 certificate marker is written sealed and mitMicrosoftTokenFields opens a sealed
+  one; the portability check opens it too; the parser's agent check (mitAgentCanWorkTicket) sits on ITFlow's new `$who = 'agent'` branch of addReply.
+  ITFlow now cuts the email subject itself (our 500-character fix taken as theirs) and re-applies the SLA on an API priority change. Conflicts:
+  agent/asset.php, files.php, tickets.php, ticket.php (ours + theirs), inc_all_client.php / api tickets update / login_microsoft.php (theirs),
+  agent/post/client.php (our clientDeleteForGood), client footer, mail_queue (our inline images line on theirs), the parser, functions/ticket.php.
+- 26.12.4.1 functional pass (Dec 3, 4 testers on t1-t4) - fixes: ITFlow's REST API keeps our QuickBooks rules - `mitQboApiCheck($kind, $id)`
+  (functions/mit_qbo_billing.php: 'invoice' = mitQboInvoiceLock, 'email', 'payment', 'payment_edit' = `mitQboPaymentFromQbo`; a 400 JSON answer), one
+  guarded line each in api/v1/invoices/update / cancel / delete / mark_sent / send, payments/create / update / delete, `api/v1/billing_lines.php` (invoice
+  lines' update / delete) and invoice_items/create.php (replaces its old mitQboInvoiceLock line); scenario `scenario-qbo-api.php`. ITFlow's autopay offer
+  is off while QuickBooks is connected (the user's choice) - `mitQboAutopayBlocked`, one line in autopayOfferBlocked (functions/billing_pay.php). The
+  Schedule window opens on a booked ticket's kept email choice (`mitScheduleKeptChoice`, `data-mit-kept`; a visit change still brings that kind's
+  defaults until a tick is touched). Helpers in the To line: their own name, "Helping on this ticket" as the picker's description (first data-description wins over ITFlow's),
+  footnote "you are helping" (`mitReplyRecipientsHelperFootnotes`, one line at the end of ticketReplyRecipientsPick). Diagrams: also found by alt text
+  "draw.io diagram" / "Diagram" (`MIT_DIAGRAM_ALTS`, ITFlow's Markdown keeps no class; new ones inserted with alt "draw.io diagram"), and
+  `mitDiagramDocumentSave` on a Markdown document changes `document_markdown` (markdownSaveImages + markdownToHtml) and keeps the version's Markdown.
+  Scrub: a closing quote isn't part of the word after "password". Portal tenant refusal logged once: `$GLOBALS['mit_entra_refused']` is the reason in
+  ITFlow's failed sign-in line (one line in login_provider.php). `scripts/mit_test_copy.sh` drops the copy's database first (old tables stayed).
+  Booking emails to site / primary / extra addresses go through ticketMailSend 'recipients' (the ticket's conversation) - the hook line in ticketMailSchedule.
+  Contract hours on renewal (Dec 3 - the user's month-to-month unlimited contracts, renewing on the 2nd, sent every ticket after Dec 1 to To Bill):
+  ITFlow's `contractHoursEnsureMonthly` made the month's block once, ending at the term's last day, and the next night's renewal never stretched it -
+  it now UPDATEs the month's block to the month's end / new last day when it already exists (plain fix in functions/contract_hours.php, no marker);
+  `agent/contract.php` says "Month over" for a past unlimited block (`mitContractHoursUnlimited`). Scenario `scenario-contract-renew-midmonth.php`.
+  Calendar move dialog (the user's request, Dec 3): `mitWhat` in ITFlow's `agent/js/calendar.js` moved() (lines marked MountaineerIT) puts the ticket's
+  client: title (`[data-mit-move-what]`, from the event title) above the text of the ticket / helper move and resize questions; smoke: last test of 08.
+- ITFlow 26.12.5 (Dec 4, 26.12.5.1 - master, 9 commits; database 4.4.1 -> 4.4.3): Knowledge Base in Markdown (`kb_article_markdown` - kb_article_content
+  stays the HTML, so the AI helper's library reads it unchanged) and a KB API, passkeys opening the vault, cron jobs "not in use" (`not_in_use` in
+  includes/cron_jobs.php) and stray crontab lines, API / service accounts off the agent seats. Clean merge; the impact report's three "act on" were a
+  word match (cron's dispatch beat), ITFlow's own service accounts and markdownSaveImages' new optional `$folder` (ours passes the default). 26.12.4.1 was
+  never promoted, so its notes go out under 26.12.5.1.
 - AI helper and ITFlow's Knowledge Base (Nov 22, 26.12.1 - the user's request: Ask Bob reads the new Knowledge Base; Write up can save to it,
   published or draft). Library: M070 `mit_ai_sources.kb_article_id` (UNIQUE, FK kb_articles CASCADE); `mitAiKbColumn` / `mitAiKbReady` (kbOn() + the
   column), `mitAiKbSource` - published (`kb_article_published_at` set), unarchived articles only (the user's choice), client 0 (any agent with Support view

@@ -412,6 +412,10 @@ function mitM365ClientAssertion($token_url, $client_id) {
  * is our marker and the client is our app, sign in with the certificate instead.
  */
 function mitMicrosoftTokenFields($url, array $fields) {
+    // A secret read straight from the database is sealed since ITFlow 26.12.3 (functions/mail_secret.php)
+    if (isset($fields['client_secret']) && function_exists('mailSecretSealed') && mailSecretSealed($fields['client_secret'])) {
+        $fields['client_secret'] = mailSecretOpen($fields['client_secret']);
+    }
     if (($fields['client_secret'] ?? null) !== MIT_M365_CERT_SECRET) {
         return $fields;
     }
@@ -687,7 +691,8 @@ function mitM365SaveApp($tenant_id, $client_id, $object_id, array $cert, $create
 
     $client_id_sql = mysqli_real_escape_string($mysqli, $client_id);
     $tenant_id_sql = mysqli_real_escape_string($mysqli, $tenant_id);
-    $marker = mysqli_real_escape_string($mysqli, MIT_M365_CERT_SECRET);
+    // Sealed as ITFlow keeps its mail secrets since 26.12.3 (functions/mail_secret.php) - read back through mailSecretOpen()
+    $marker = mysqli_real_escape_string($mysqli, function_exists('mailSecretSeal') ? mailSecretSeal(MIT_M365_CERT_SECRET) : MIT_M365_CERT_SECRET);
     // A new app means a new mailbox connection - the old refresh token belonged to another app
     mysqli_query($mysqli, "UPDATE settings SET config_mail_oauth_client_id = '$client_id_sql', config_mail_oauth_tenant_id = '$tenant_id_sql',
         config_mail_oauth_client_secret = '$marker', config_mail_oauth_refresh_token = NULL, config_mail_oauth_access_token = NULL,

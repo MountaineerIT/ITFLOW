@@ -405,13 +405,20 @@
         const start = event.start;
         const end = event.end;
 
+        // MountaineerIT: the ticket's client and title under the dialog's title, to check it is the right one (the user's request, Dec 3)
+        const mitWhat = function (text) {
+            const what = String(event.title || '').replace(/^\S+\s+(?:Onsite|Remote)\s+-\s+/, '').replace(/ \(helping\)$/, ''); // MountaineerIT
+            const esc = function (v) { return String(v).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }; // MountaineerIT
+            return '<div class="fw-semibold mb-2" data-mit-move-what>' + esc(what) + '</div><div class="small">' + esc(text) + '</div>'; // MountaineerIT
+        }; // MountaineerIT
+
         if (props.kind === 'ticket') {
             // Its end dragged (resized), or the whole booking moved
             confirmDialog({
                 title: resized && end
                     ? 'Book ' + event.title.split(' ')[0] + ' until ' + end.toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'}) + '?'
                     : 'Move ' + event.title.split(' ')[0] + ' to ' + words(start, false) + '?',
-                text: 'The agent and the contact are emailed the new time, as when it is rescheduled on the ticket.',
+                html: mitWhat('The agent and the contact are emailed the new time, as when it is rescheduled on the ticket.'), // MountaineerIT
                 confirmButtonText: resized ? 'Change it' : 'Move it'
             }).then(function (result) {
                 if (!result.isConfirmed) {
@@ -435,7 +442,7 @@
                 title: resized && end
                     ? 'Book ' + event.title.split(' ')[0] + ' for this agent until ' + end.toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'}) + '?'
                     : 'Move ' + event.title.split(' ')[0] + ' for this agent to ' + words(start, false) + '?',
-                text: props.follows_lead ? 'It becomes a time of their own - no longer moving with the lead. They are emailed the new time.' : 'They are emailed the new time.',
+                html: mitWhat(props.follows_lead ? 'It becomes a time of their own - no longer moving with the lead. They are emailed the new time.' : 'They are emailed the new time.'), // MountaineerIT
                 confirmButtonText: resized ? 'Change it' : 'Move it'
             }).then(function (result) {
                 if (!result.isConfirmed) {
