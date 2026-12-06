@@ -191,6 +191,19 @@ if ($mit_secret === 'mit-m365-certificate') {
     $warnings[] = "Mail signs in to Microsoft 365 with our certificate: on stock ITFlow mail stops until a client secret is set (see the list below).";
     $after[] = "Microsoft 365 email: signs in with our certificate and sends/receives through Graph. On stock ITFlow add a client secret to the app in Entra and paste it under Settings > Mail > OAuth (and SMTP AUTH / IMAP must be enabled for the mailbox).";
 }
+// "Sign in with Microsoft" set up by us (functions/mit_m365_signin.php): its provider's secret is the certificate marker too
+try {
+    $mit_idp = mysqli_query($mysqli, "SELECT identity_provider_name, identity_provider_client_secret FROM identity_providers WHERE identity_provider_kind = 'microsoft'");
+    while ($mit_idp && ($row = mysqli_fetch_assoc($mit_idp))) {
+        require_once "../functions.php";
+        if (function_exists('secretOpen') && secretOpen((string) $row['identity_provider_client_secret'], 'identity-provider') === 'mit-m365-certificate') {
+            $warnings[] = "Identity provider '{$row['identity_provider_name']}' signs in to Microsoft 365 with our certificate: on stock ITFlow \"Sign in with Microsoft\" stops until a client secret is set.";
+            $after[] = "Sign in with Microsoft ('{$row['identity_provider_name']}'): signs in with our certificate. On stock ITFlow add a client secret to the app \"Mountaineer IT ITFlow sign-in\" in Entra and type it into the provider in Admin > Identity Providers (agents with an administrator role keep their password meanwhile).";
+        }
+    }
+} catch (Throwable $e) {
+    // No identity_providers table (before ITFlow 26.12.4's database update)
+}
 // A table or column that is not there yet (an update not run) counts as none - mysqli throws on it in PHP 8.1+
 $count = function ($sql) use ($mysqli) {
     try {

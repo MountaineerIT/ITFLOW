@@ -48,6 +48,8 @@ $add_url = 'modals/identity_provider/identity_provider_edit.php?kind=';
 
 ?>
 
+<?php if (file_exists(__DIR__ . '/includes/mit_m365_signin_card.php')) { require __DIR__ . '/includes/mit_m365_signin_card.php'; } // Mountaineer IT: set up "Sign in with Microsoft" automatically ?>
+
 <div class="card">
     <div class="card-header bg-dark py-2">
         <h3 class="card-title mt-2"><i class="fas fa-fw fa-id-badge me-2"></i>Identity Providers</h3>

@@ -410,6 +410,18 @@ model: see DEPLOYMENT.md.
   `mitM365UpdateCalendarPermissions`). `mitUpgradeSecrets` (also ninja_*) runs daily from `cron/mit_cron_watch.php`
   (`secrets_upgraded_on`). NinjaOne live status: `agent/mit_ninjaone_ajax.php` closes the session and calls with a 5 s timeout
   (`$GLOBALS['mit_ninja_timeout']`); a failed asset create is not recorded, so the next run tries again.
+  Sign in with Microsoft set up for you (Dec 6, 26.12.5.2 - the user's request): `functions/mit_m365_signin.php` (ours, required from
+  mit_m365.php). Card `admin/includes/mit_m365_signin_card.php` (one require at the top of ITFlow's `admin/identity_providers.php`;
+  `#mitM365SignIn[data-mit-m365-signin=offer|ready|no-app]`) runs the device-code sign-in with purpose `signin` (admin/post/mit_m365.php; Remove
+  = GET `mit_m365_signin_remove`). `mitM365ProvisionSignIn` makes app MIT_M365_SIGNIN_APP_NAME (single tenant, redirects
+  /login_provider.php + /client/login_microsoft.php, Graph openid / profile / email / User.Read with organization-wide consent, the main
+  app's certificate - needs the main app), then `mitM365SignInProviderSave`: the first Microsoft 365 provider is taken over (keeps name /
+  who / domains / required), else one is added (on, agents, the tenant's verified domains from GET /organization, not required); its secret
+  = MIT_M365_CERT_SECRET sealed with identityProviderSecretSeal. One line in ITFlow's `identityProviderIdentity` passes the token request
+  through `mitMicrosoftTokenFields` (which now also knows m365_signin_client_id). `mitM365RenewCertificate` puts the new certificate on the
+  calendar and sign-in apps first (loop `$others`), old keys removed (m365_signin_cert_key_id). `mitM365SignInForget` (Remove, and from
+  mitM365Forget) turns the provider off and not required. Portability check warns about such a provider. Scenario `scenario-m365-signin.php`
+  (also proves renewal), smoke: last test of 82.
 - Ticket timers in the top bar (Oct 2026): `includes/mit_timers_nav.php` + `js/mit_timers.js` (ours)
   list the browser's ticket timers (ITFlow's localStorage keys `<id>-startTime`/`-pausedTime`
   from `agent/js/ticket_time_tracking.js` - re-check if upstream changes them) with pause /

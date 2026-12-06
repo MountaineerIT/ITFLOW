@@ -11,6 +11,7 @@ hook	admin/database_updates.php	mit_db_upgrade	3
 hook	admin/database_updates/3.8.7.php	MountaineerIT	1
 hook	admin/database_updates/3.8.8.php	MountaineerIT	1
 hook	admin/debug.php	mit_feedback_card	1
+hook	admin/identity_providers.php	mit_m365_signin_card	2
 hook	admin/includes/side_nav.php	mit_integrations_nav	1
 hook	admin/modals/contract_template/contract_template_form.php	mitContractUnlimitedField	2
 hook	admin/modals/role/role_add.php	mitBoardRoleField	2
@@ -383,9 +384,11 @@ hook	functions/dispatch.php	mitDispatchQueueBoards	2
 hook	functions/dispatch.php	mit_dispatch	2
 hook	functions/expenses.php	mitReimbExpenseWhyLocked	4
 hook	functions/expenses.php	mitReimbReimbursementWhyLocked	2
+hook	functions/identity_provider.php	mitMicrosoftTokenFields	2
 hook	functions/identity_provider.php	mitPortalEntraTenant	2
 hook	functions/identity_provider.php	mit_common	1
 hook	functions/identity_provider.php	mit_entra_tenant	1
+hook	functions/identity_provider.php	mit_m365_signin	1
 hook	functions/income_import.php	mitQboTakesPayments	4
 hook	functions/invoice_actions.php	mitQboConnected	2
 hook	functions/invoice_actions.php	mitQboInvoiceLock	2
@@ -578,6 +581,7 @@ ours	admin/includes/mit_changelog_card.php
 ours	admin/includes/mit_feedback_card.php
 ours	admin/includes/mit_integrations_nav.php
 ours	admin/includes/mit_m365_card.php
+ours	admin/includes/mit_m365_signin_card.php
 ours	admin/includes/mit_modules_fields.php
 ours	admin/includes/mit_usage_card.php
 ours	admin/mit_ai_helper.php
@@ -712,6 +716,7 @@ ours	functions/mit_invites.php
 ours	functions/mit_leave.php
 ours	functions/mit_list_views.php
 ours	functions/mit_m365.php
+ours	functions/mit_m365_signin.php
 ours	functions/mit_minimum.php
 ours	functions/mit_ninjaone.php
 ours	functions/mit_notifications.php
