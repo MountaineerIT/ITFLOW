@@ -157,12 +157,22 @@ function mitBrandLogoSave(array $post) {
             mitSetSetting($key, $on);
         }
         $before = mitBrandAppLogo();
-        mitBrandAppLogoSave(!empty($post['mit_app_logo_remove']), $_FILES['mit_app_logo'] ?? null);
+        if (mitBrandAppLogoSave(!empty($post['mit_app_logo_remove']), $_FILES['mit_app_logo'] ?? null) !== '') {
+            // Said after ITFlow's own message (flashAlert keeps one) - mitBrandLogoProblem(), one line after settingsSaid in admin/post/settings_company.php
+            $GLOBALS['mit_brand_logo_problem'] = 'The logo for ITFlow\'s screens was not saved - pick a JPG or PNG image.' . ($lines ? ' Your other changes were saved.' : '');
+        }
         if (mitBrandAppLogo() !== $before) {
             $lines[] = mitBrandAppLogo() !== '' ? 'Logo for ITFlow\'s screens uploaded' : 'Logo for ITFlow\'s screens removed';
         }
     }
     return $lines;
+}
+
+/** Show a refused screen-logo upload (kept by mitBrandLogoSave) in place of ITFlow's "saved" message. */
+function mitBrandLogoProblem() {
+    if (!empty($GLOBALS['mit_brand_logo_problem'])) {
+        flashAlert(escapeHtml($GLOBALS['mit_brand_logo_problem']), 'error');
+    }
 }
 
 /** Store a new app logo (JPG / PNG that really is an image) or remove it; the old file goes. Returns a problem or ''. */
@@ -174,7 +184,6 @@ function mitBrandAppLogoSave($remove, $file) {
         $name = checkFileUpload($file, ['jpg', 'jpeg', 'png']);
         $info = $name ? @getimagesize($file['tmp_name']) : false;
         if (!$name || !$info || !in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG], true) || !move_uploaded_file($file['tmp_name'], $dir . $name)) {
-            flashAlert('The logo for ITFlow\'s screens was not saved - pick a JPG or PNG image.', 'error');
             return 'not an image';
         }
         $new = $name;

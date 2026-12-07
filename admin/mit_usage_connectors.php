@@ -42,8 +42,8 @@ $status_badge = function ($link) {
         </form>
     </div>
     <div class="card-body pb-0">
-        <p class="text-muted small mb-2">Counts other systems hold, recorded daily as usage counts. On a recurring invoice's Usage billing card, set a line to
-            "Reported through the API" with the usage name below - the snapshot day's count is billed.</p>
+        <p class="text-muted small mb-2">Counts other systems hold, recorded daily as usage counts. In a recurring invoice line's Edit Line window, set "Quantity from" to
+            "Counted by an integration" and pick the count below - the count is billed when the invoice is made.</p>
         <ul class="nav nav-tabs">
             <?php foreach ($tabs as $key => $label) { ?>
                 <li class="nav-item"><a class="nav-link <?= $tab === $key ? 'active' : '' ?>" href="?tab=<?= $key ?>"><?= escapeHtml($label) ?></a></li>

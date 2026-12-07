@@ -1911,6 +1911,11 @@ model: see DEPLOYMENT.md.
   - calendarSources needs a 'part' (moduleOn) - our Outlook busy source has 'calendar'. Project bookings are ITFlow's PROJECT_TICKET_COLOR (#8e44ad).
   - Tests: PO approval is `config_po_approval_over` alone (NULL = none, 0 = every one), reminders are `config_invoice_reminder_days` alone, the quotes'
     From address went into the Billing one; scenario-api-key-ways expects a key in the address refused and flagged (`api_key_address_at`).
+  - Functional pass (Dec 7, 4 testers): the Tickets toolbar's buttons column always takes its own width at 992 px+ (`mitListViewResetButton`'s
+    <style>, keyed on our Reset link - ITFlow's Kanban Sort menu let the client filter cover Reset); a refused "Logo on ITFlow's screens"
+    upload says why (`$GLOBALS['mit_brand_logo_problem']` -> `mitBrandLogoProblem()`, one line after settingsSaid in admin/post/settings_company.php);
+    MSP Align's card says Off when set up but switched off; a bad "Also email" address is reported in the save message. Tests: smoke 03 (Theme
+    in Company Details, Reset), 79 / 87 (the new admin menu), the integrations' specs look for their tab; scenario-board-quiet runs on a copy.
 - AI helper and ITFlow's Knowledge Base (Nov 22, 26.12.1 - the user's request: Ask Bob reads the new Knowledge Base; Write up can save to it,
   published or draft). Library: M070 `mit_ai_sources.kb_article_id` (UNIQUE, FK kb_articles CASCADE); `mitAiKbColumn` / `mitAiKbReady` (kbOn() + the
   column), `mitAiKbSource` - published (`kb_article_published_at` set), unarchived articles only (the user's choice), client 0 (any agent with Support view

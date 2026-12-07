@@ -49,7 +49,11 @@ test('ticket board and filters', async ({ page }) => {
     await expect(page.locator('body'), 'no "On the board" pill').not.toContainText('On the board');
     await expect(page.locator('a.nav-link, a.btn', { hasText: /^\s*Active\b/ }).first(), 'the Active pill').toBeVisible();
     await visit(page, 'agent/tickets.php', errors);
-    await Promise.all([page.waitForNavigation(), page.click('a[href^="?mit_reset_view="]')]);
+    // Reset reloads the list (ITFlow's tickets page then tidies the address)
+    const [reset] = await Promise.all([page.waitForResponse((r) => r.url().includes('mit_reset_view=')), page.click('a[href^="?mit_reset_view="]')]);
+    expect(reset.status(), 'Reset answers').toBe(200);
+    await page.waitForLoadState('load');
+    await expectClean(page, errors);
 });
 
 test('timesheet and payroll report', async ({ page }) => {
@@ -382,14 +386,14 @@ test('sign-in page: the dark backdrop with its network art loads, and the skip l
     }
 });
 
-test('modern look follows the company theme colour (Admin > Settings > Theme), and the Theme page lays out', async ({ page }) => {
-    // ITFlow 26.11's Theme page: pick a colour, then Save
+test('modern look follows the company theme colour (Company Details > Logo and branding), and the colours lay out', async ({ page }) => {
+    // The colour is in Company Details since ITFlow 26.12.7 (its own Theme page before): pick one, then Save
     const pick = async (colour) => {
-        await visit(page, 'admin/settings_theme.php');
+        await visit(page, 'admin/settings_company.php');
         await page.locator(`label[for="theme-${colour}"]`).click();
-        await submit(page.locator('form[data-settings-theme-form]'), 'edit_theme_settings');
+        await submit(page.locator('form[data-settings-theme-form]'), 'edit_company');
     };
-    await visit(page, 'admin/settings_theme.php');
+    await visit(page, 'admin/settings_company.php');
     const before = await page.locator('input[name="config_theme"]:checked').getAttribute('value');
     test.skip(await page.locator('link[href*="/css/mit_theme.css"]').count() === 0, 'the modern look is off for this login');
     try {

@@ -125,6 +125,7 @@ if (isset($_POST['edit_company'])) {
         + settingsWrite('settings', $before_settings, ['config_internal_client_id' => $internal_client_id, 'config_theme' => $theme, 'config_timezone' => $timezone] + $whitelabel_after);
     $mit_lines = function_exists('mitBrandLogoSave') ? (array) mitBrandLogoSave($_POST) : []; // Mountaineer IT
     settingsSaid('company', array_merge(settingsChangeLines($before + $before_settings, $changed), $also, $mit_lines));
+    if (function_exists('mitBrandLogoProblem')) { mitBrandLogoProblem(); } // Mountaineer IT: a refused screen-logo upload says why
 
     redirect();
 

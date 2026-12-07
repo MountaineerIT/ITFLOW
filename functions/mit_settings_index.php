@@ -133,7 +133,8 @@ function mitIntegrationCards() {
                     [$state, $now] = !$ct || !$ct['has_key'] ? ['none', ''] : ($ct['enabled'] && mitCtMissing() === '' ? ['on', 'Sending surveys'] : ['off', 'Turned off']);
                     break;
                 case 'mit_align.php':
-                    [$state, $now] = mitAlignOn() ? ['on', 'Reading MSP Align'] : ['none', ''];
+                    $align = mitAlignReady() ? mitAlignSettings() : null;
+                    [$state, $now] = mitAlignOn() ? ['on', 'Reading MSP Align'] : ($align && $align['url'] !== '' && $align['has_key'] ? ['off', 'Turned off'] : ['none', '']);
                     break;
             }
         } catch (Throwable $e) {

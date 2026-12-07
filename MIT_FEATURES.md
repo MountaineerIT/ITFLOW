@@ -258,7 +258,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 
 **Hooks in ITFlow's files**
 
-- `admin/post/settings_company.php`: mitBrandLogoSave, mit_lines
+- `admin/post/settings_company.php`: mitBrandLogoProblem, mitBrandLogoSave, mit_lines
 - `admin/settings_company.php`: mitBrandLogoField
 - `agent/assets.php`: mitClientTiles
 - `agent/includes/inc_client_top_head.php`: mitClientHeadMeta

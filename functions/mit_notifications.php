@@ -127,6 +127,12 @@ function mitNotificationsSave(array $post) {
             mitSetSetting("notify_schedule_{$mode}_$who", $value);
         }
         $extra = implode(', ', mitScheduleEmails((string) ($schedule[$mode]['extra'] ?? '')));
+        $bad = array_filter(preg_split('/[\s,;]+/', (string) ($schedule[$mode]['extra'] ?? '')), function ($word) {
+            return trim($word) !== '' && !filter_var(trim($word), FILTER_VALIDATE_EMAIL);
+        });
+        if ($bad) {
+            $changed[] = ucfirst($mode) . ' bookings: left out ' . implode(', ', array_slice($bad, 0, 3)) . ' - not an email address';
+        }
         if ($extra !== implode(', ', (array) ($now['extra'] ?? []))) {
             $changed[] = ucfirst($mode) . ' bookings: also email ' . ($extra !== '' ? $extra : 'nobody');
         }

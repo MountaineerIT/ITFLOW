@@ -118,9 +118,11 @@ function mitListViewResetButton($page) {
         . "<style>.d-flex:has(> #bulkActionButton:not([hidden])) { flex-wrap: nowrap; align-items: center; }"
         . ".d-flex:has(> #bulkActionButton:not([hidden])) > * { flex-shrink: 0; white-space: nowrap; }"
         . ".d-flex:has(> #bulkActionButton:not([hidden])) > :not(#bulkActionButton) .ms-1 { display: none !important; }"
-        // ... and its column takes the width that needs, the filter beside it giving way
-        . "@media (min-width: 992px) { .row > :has(> .d-flex > #bulkActionButton:not([hidden])) { flex: 0 0 auto; width: auto; margin-left: auto; }"
-        . ".row > :has(+ * > .d-flex > #bulkActionButton:not([hidden])) { flex: 1 1 12rem; width: auto; min-width: 0; } }</style>";
+        // ... and the buttons' column always takes the width they need, the filter beside it giving way (26.12.7.1: ITFlow's Kanban
+        // Sort menu made the row too wide for its column, and the client filter covered Reset)
+        . "@media (min-width: 992px) { .row > :has(> .d-flex > a[href^='?mit_reset_view=']) { flex: 0 0 auto; width: auto; margin-left: auto; }"
+        . ".row > :has(> .d-flex > a[href^='?mit_reset_view=']) > .d-flex { flex-wrap: nowrap; }"
+        . ".row > :has(+ * > .d-flex > a[href^='?mit_reset_view=']) { flex: 1 1 12rem; width: auto; min-width: 0; } }</style>";
     if ($mit_list_view_restored === 'reset') {
         $html .= "<script>history.replaceState(null, '', location.pathname);</script>";
     } elseif ($mit_list_view_restored) {

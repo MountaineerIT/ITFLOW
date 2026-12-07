@@ -22,6 +22,7 @@ hook	admin/oauth_microsoft_mail_callback.php	mit_token_fields	4
 hook	admin/oauth_microsoft_mail_callback.php	mit_token_url	3
 hook	admin/post/roles.php	mitBoardRoleSave	4
 hook	admin/post/roles.php	mit_boards_changed	2
+hook	admin/post/settings_company.php	mitBrandLogoProblem	2
 hook	admin/post/settings_company.php	mitBrandLogoSave	2
 hook	admin/post/settings_company.php	mit_lines	2
 hook	admin/post/settings_mail.php	mitM365KeepCertificateSecret	2
