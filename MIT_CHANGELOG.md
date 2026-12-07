@@ -4,6 +4,13 @@ Version = ITFlow's release + our iteration (26.10.1, 26.10.2 ...). It goes up wi
 again at .1 when an ITFlow release is merged. Newest first. Shown under Admin > Update. (ITFlow's own release notes are
 CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to develop since 15 October 2026.
 
+## 26.12.5.2 - 2026-12-06
+- "Sign in with Microsoft" set up for you: Admin > Identity Providers has a "Set up automatically" button. An admin signs in once with a
+  code (as for the mail app) and ITFlow makes a sign-in-only app in your Microsoft 365 (it can only read who signed in), approves it for
+  the organization and adds the Microsoft 365 identity provider - on, for agents, your email domains, not required until you choose.
+  It signs in with ITFlow's Microsoft 365 certificate, so there is no client secret to run out; the certificate is renewed automatically
+  for it too. A Microsoft 365 provider added by hand is switched to the new app and keeps its settings. Remove turns it off again.
+
 ## 26.12.5.1 - 2026-12-04
 - ITFlow 26.12.5 merged (database 4.4.1 -> 4.4.3). ITFlow's own changes include:
   - Knowledge Base articles in Markdown (with import, export and PDF), and a Knowledge Base API.

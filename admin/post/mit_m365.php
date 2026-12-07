@@ -21,7 +21,11 @@ if (isset($_POST['mit_m365_start'])) {
     // 'update': bring the existing app up to today's permissions; 'calendar': make the calendar-only app for Outlook;
     // otherwise create the app - never a second one over the first (Outlook links and the mailbox are tied to it)
     // 'calendar_update': bring the calendar-only app up to today's permissions
-    $purpose = in_array($_POST['purpose'] ?? '', ['update', 'calendar', 'calendar_update'], true) ? $_POST['purpose'] : 'create';
+    // 'signin': make the sign-in app for Admin > Identity Providers (functions/mit_m365_signin.php)
+    $purpose = in_array($_POST['purpose'] ?? '', ['update', 'calendar', 'calendar_update', 'signin'], true) ? $_POST['purpose'] : 'create';
+    if ($purpose === 'signin' && (!mitM365App() || mitM365SignInApp())) {
+        mitM365Json(['error' => mitM365App() ? 'Microsoft sign-in is already set up - Remove it first to set it up again.' : 'Set up ITFlow\'s Microsoft 365 app in Settings > Mail first.'], 409);
+    }
     if ($purpose === 'create' && mitM365App()) {
         mitM365Json(['error' => 'ITFlow already has its Microsoft 365 app - Remove it first to set up a new one.'], 409);
     }
@@ -65,6 +69,20 @@ if (isset($_POST['mit_m365_poll'])) {
         }
         logAudit("Settings", "Edit", "$session_name set up the calendar-only Microsoft 365 app for Outlook (" . escapeSql($calendar['client_id']) . ")");
         flashAlert("Calendar-only app created. Staff who had connected Outlook are asked to <strong>Reconnect</strong> once (Account > Outlook calendar); their calendars sync again after that.");
+        mitM365Json(['ok' => true]);
+    }
+    if ($purpose === 'signin') {
+        @set_time_limit(120);
+        try {
+            $signin = mitM365ProvisionSignIn($poll['token'], stripslashes($session_name));  // $session_name is kept SQL-escaped
+        } catch (Throwable $e) {
+            logApp("Microsoft 365", "error", "Sign-in app setup failed: " . $e->getMessage());
+            mitM365Json(['error' => $e->getMessage()], 400);
+        }
+        logAudit("Identity Provider", $signin['created'] ? "Create" : "Edit", "$session_name set up Sign in with Microsoft automatically - app " . escapeSql($signin['app']['client_id'])
+            . ($signin['created'] ? ", added identity provider " : ", identity provider now using it: ") . escapeSql($signin['name']), 0, $signin['provider_id']);
+        flashAlert("Sign in with Microsoft is set up - <strong>" . escapeHtml($signin['name']) . "</strong> " . ($signin['created'] ? "is on the sign-in page for agents." : "now uses ITFlow's own app.")
+            . " Try it once, then you can make it required.");
         mitM365Json(['ok' => true]);
     }
     if ($purpose === 'calendar_update') {
@@ -161,4 +179,19 @@ if (isset($_POST['mit_m365_manual'])) {
         flashAlert(escapeHtml($e->getMessage()), 'error');
     }
     redirect('settings_mail.php?tab=oauth');
+}
+
+// Stop signing in with the sign-in app (functions/mit_m365_signin.php) - its provider is turned off, passwords work again
+if (isset($_GET['mit_m365_signin_remove'])) {
+
+    validateCSRFToken();
+
+    $app = mitM365SignInApp();
+    $provider_name = mitM365SignInForget();
+    if ($app) {
+        logAudit("Identity Provider", "Edit", "$session_name removed ITFlow's Microsoft sign-in app (" . escapeSql($app['client_id']) . ")" . ($provider_name !== '' ? " and turned identity provider " . escapeSql($provider_name) . " off" : ''));
+    }
+    flashAlert("ITFlow no longer signs in with its Microsoft app" . ($provider_name !== '' ? " - <strong>" . escapeHtml($provider_name) . "</strong> is off and passwords work again" : '')
+        . ". You can also delete <em>" . escapeHtml(MIT_M365_SIGNIN_APP_NAME) . "</em> in the Microsoft Entra admin center under App registrations.", 'warning');
+    redirect('identity_providers.php');
 }

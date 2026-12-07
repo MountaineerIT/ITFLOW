@@ -380,6 +380,14 @@ function msGraph($method, $path, array $query, $raw, array $headers) {
     }
 
     // --- the directory (setup and certificate renewal)
+    if ($p[0] === 'organization' && $method === 'GET' && count($p) === 1) {
+        // The organization's verified domains (the sign-in setup lists them on its identity provider)
+        $state = msLoad();
+        return [200, ['value' => [['id' => $state['tenant'], 'displayName' => 'Mountaineer IT (test stand-in)', 'verifiedDomains' => [
+            ['name' => 'mountaineerit.test', 'isDefault' => true, 'isInitial' => false],
+            ['name' => 'mountaineeritmock.onmicrosoft.com', 'isDefault' => false, 'isInitial' => true],
+        ]]]]];
+    }
     if ($p[0] === 'servicePrincipals') {
         if ($method === 'GET' && count($p) === 1) {
             $filter = msFilter($query['$filter'] ?? '');

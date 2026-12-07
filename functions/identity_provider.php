@@ -436,6 +436,7 @@ function identityProviderIdentity(array $row, array $endpoints, $code, $verifier
     } else {
         $fields['client_secret'] = $secret;
     }
+    if (function_exists('mitMicrosoftTokenFields')) { $fields = mitMicrosoftTokenFields($endpoints['token'], $fields); } // Mountaineer IT: an app set up from Admin > Identity Providers signs in with ITFlow's Microsoft 365 certificate (functions/mit_m365_signin.php)
     [$status, $token] = identityProviderHttp('POST', $endpoints['token'], $fields, $headers);
     if (empty($token['access_token']) || !is_string($token['access_token'])) {
         $why = is_array($token) && !empty($token['error']) ? (string) $token['error'] . (!empty($token['error_description']) ? ' - ' . mb_substr((string) $token['error_description'], 0, 200) : '') : "HTTP $status";

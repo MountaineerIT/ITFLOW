@@ -91,3 +91,50 @@ test('Admin > Mail: the app is the OAuth tab\'s first section with Microsoft 365
     expect(await page.locator('#mitM365').evaluate((el) => !el.hidden && !el.closest('#tab-oauth')), 'our card back on top (Outlook calendars)').toBe(true);
     await expectClean(page, errors);
 });
+
+// Admin > Identity Providers: "Sign in with Microsoft - set up for you" (functions/mit_m365_signin.php, 26.12.5.2). Set up automatically
+// signs in with a code (the stand-in answers at once), makes the sign-in app and the Microsoft 365 provider - on, for agents, not
+// required - and the card says Ready; the sign-in page then has the button; Remove turns the provider off and offers the setup again.
+test('Admin > Identity Providers: Sign in with Microsoft set up automatically, then removed', async ({ page, browser }) => {
+    const errors = watch(page);
+    test.skip(!db.val("SELECT setting_value FROM mit_settings WHERE setting_name = 'm365_client_id'"), 'no Microsoft 365 app here');
+    test.skip(!!db.val("SELECT setting_value FROM mit_settings WHERE setting_name = 'm365_signin_client_id'"), 'sign-in already set up here');
+    const before = db.val('SELECT COALESCE(MAX(identity_provider_id), 0) FROM identity_providers');
+    const parked = db.val("SELECT GROUP_CONCAT(identity_provider_id) FROM identity_providers WHERE identity_provider_kind = 'microsoft'");
+    if (parked) {
+        db.exec(`UPDATE identity_providers SET identity_provider_kind = 'zz_parked' WHERE identity_provider_id IN (${parked})`);
+    }
+    try {
+        await visit(page, 'admin/identity_providers.php', errors);
+        const card = page.locator('#mitM365SignIn');
+        await expect(card).toHaveAttribute('data-mit-m365-signin', 'offer');
+        await card.locator('[data-mit-m365-signin-start]').click();
+        await expect(card.locator('.js-code'), 'the sign-in code').toHaveText(/MOCK\d+/);
+        await page.waitForURL(/identity_providers\.php$/, { timeout: 60000 });
+        await expect(page.locator('#mitM365SignIn')).toHaveAttribute('data-mit-m365-signin', 'ready');
+        await expect(page.locator('#mitM365SignIn .badge')).toHaveText('Ready');
+        await expect(page.locator('[data-mit-m365-signin-provider]')).toContainText('mountaineerit.test');
+        const row = db.one(`SELECT * FROM identity_providers WHERE identity_provider_id > ${before} AND identity_provider_kind = 'microsoft'`);
+        expect([row.identity_provider_enabled, row.identity_provider_agents, row.identity_provider_contacts, row.identity_provider_required].map(Number), 'on, agents, not required').toEqual([1, 1, 0, 0]);
+        expect(row.identity_provider_client_id).toBe(db.val("SELECT setting_value FROM mit_settings WHERE setting_name = 'm365_signin_client_id'"));
+
+        // The sign-in page offers it
+        const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+        const signin = await context.newPage();
+        await signin.goto('/login.php');
+        await expect(signin.locator('a[href*="login_provider.php?provider="]', { hasText: 'Microsoft' }), 'the sign-in page has the button').toHaveCount(1);
+        await context.close();
+
+        // Remove: the provider off, the setup offered again
+        await page.goto('/admin/' + await page.locator('[data-mit-m365-signin-remove]').getAttribute('href'));
+        await expect(page.locator('#mitM365SignIn')).toHaveAttribute('data-mit-m365-signin', 'offer');
+        expect(Number(db.val(`SELECT identity_provider_enabled FROM identity_providers WHERE identity_provider_id = ${row.identity_provider_id}`)), 'turned off').toBe(0);
+        await expectClean(page, errors);
+    } finally {
+        db.exec("DELETE FROM mit_settings WHERE setting_name LIKE 'm365\\_signin\\_%'");
+        db.exec(`DELETE FROM identity_providers WHERE identity_provider_id > ${before}`);
+        if (parked) {
+            db.exec(`UPDATE identity_providers SET identity_provider_kind = 'microsoft' WHERE identity_provider_id IN (${parked})`);
+        }
+    }
+});

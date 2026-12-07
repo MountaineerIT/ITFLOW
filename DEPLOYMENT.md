@@ -260,6 +260,9 @@ break stock ITFlow, and lists what stops working after a move.
 - **Microsoft 365 email** – ours signs in with a certificate and sends/receives through Microsoft
   Graph. On stock ITFlow add a client secret to the app in Entra, paste it under Settings > Mail >
   OAuth, and switch SMTP AUTH / IMAP back on for the mailbox.
+- **Sign in with Microsoft set up for you** (Admin > Identity Providers) – the app *Mountaineer IT ITFlow sign-in* signs in with
+  the same certificate. On stock ITFlow add a client secret to that app in Entra and type it into the Microsoft 365 provider;
+  until then agents with an administrator role sign in with their password (and passkeys still work).
 - **Outlook calendars** stop syncing; events ITFlow already put in people's Outlook stay until
   deleted (they carry the *ITFlow* category).
 - **California time records** – start / meal / end times, meal answers, change history and signed attestations stay in

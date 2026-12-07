@@ -421,9 +421,9 @@ function mitMicrosoftTokenFields($url, array $fields) {
     }
     $login_host = parse_url(MIT_M365_LOGIN, PHP_URL_HOST);
     $client_id = (string) ($fields['client_id'] ?? '');
-    // Our two apps (the main one and the calendar-only one) sign with the same certificate
+    // Our apps (the main one, the calendar-only one and the sign-in one) sign with the same certificate
     if (parse_url((string) $url, PHP_URL_HOST) !== $login_host || $client_id === ''
-        || !in_array($client_id, array_filter([(string) mitSetting('m365_client_id', ''), (string) mitSetting('m365_cal_client_id', '')]), true)) {
+        || !in_array($client_id, array_filter([(string) mitSetting('m365_client_id', ''), (string) mitSetting('m365_cal_client_id', ''), (string) mitSetting('m365_signin_client_id', '')]), true)) {
         return $fields;
     }
 
@@ -932,26 +932,36 @@ function mitM365RenewCertificate() {
 
     $cert = mitM365NewCertificate();
 
-    // The calendar-only app shares the certificate: it gets the new key first (with its own token, signed by the current
-    // key), so a failure there leaves both apps on the old certificate rather than splitting them
+    // The calendar-only and sign-in apps share the certificate: they get the new key first (each with its own token, signed by
+    // the current key), so a failure there leaves every app on the old certificate rather than splitting them
+    $others = [];
     $calendar = mitM365CalendarApp();
     if ($calendar && $calendar['object_id'] !== '') {
-        $cal_token = mitHttp('POST', $token_url, [], [
-            'client_id' => $calendar['client_id'], 'scope' => 'https://graph.microsoft.com/.default', 'grant_type' => 'client_credentials',
+        $others[] = ['what' => 'calendar app', 'app' => $calendar, 'key_setting' => 'm365_cal_cert_key_id'];
+    }
+    $signin = function_exists('mitM365SignInApp') ? mitM365SignInApp() : null;
+    if ($signin && $signin['object_id'] !== '') {
+        $others[] = ['what' => 'sign-in app', 'app' => $signin, 'key_setting' => 'm365_signin_cert_key_id'];
+    }
+    foreach ($others as $i => $other) {
+        $other_token = mitHttp('POST', $token_url, [], [
+            'client_id' => $other['app']['client_id'], 'scope' => 'https://graph.microsoft.com/.default', 'grant_type' => 'client_credentials',
             'client_assertion_type' => 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer',
-            'client_assertion' => mitM365ClientAssertion($token_url, $calendar['client_id']),
+            'client_assertion' => mitM365ClientAssertion($token_url, $other['app']['client_id']),
         ]);
-        if (empty($cal_token['json']['access_token'])) {
-            throw new RuntimeException(mitM365Error($cal_token, 'Signing in to renew the calendar app\'s certificate'));
+        if (empty($other_token['json']['access_token'])) {
+            throw new RuntimeException(mitM365Error($other_token, "Signing in to renew the {$other['what']}'s certificate"));
         }
-        $cal_added = mitGraph('POST', '/applications/' . rawurlencode($calendar['object_id']) . '/addKey', $cal_token['json']['access_token'], [
+        $other_added = mitGraph('POST', '/applications/' . rawurlencode($other['app']['object_id']) . '/addKey', $other_token['json']['access_token'], [
             'keyCredential' => ['type' => 'AsymmetricX509Cert', 'usage' => 'Verify', 'key' => $cert['der_base64'], 'displayName' => 'ITFlow certificate ' . date('Y-m-d')],
             'passwordCredential' => null,
-            'proof' => mitM365SignedJwt(['aud' => '00000002-0000-0000-c000-000000000000', 'iss' => $calendar['object_id'], 'nbf' => time() - 60, 'exp' => time() + 600]),
+            'proof' => mitM365SignedJwt(['aud' => '00000002-0000-0000-c000-000000000000', 'iss' => $other['app']['object_id'], 'nbf' => time() - 60, 'exp' => time() + 600]),
         ]);
-        if ($cal_added['status'] !== 200) {
-            throw new RuntimeException(mitM365Error($cal_added, 'Adding the new certificate to the calendar app'));
+        if ($other_added['status'] !== 200) {
+            throw new RuntimeException(mitM365Error($other_added, "Adding the new certificate to the {$other['what']}"));
         }
+        $others[$i]['token'] = $other_token['json']['access_token'];
+        $others[$i]['key_id'] = (string) ($other_added['json']['keyId'] ?? '');
     }
 
     $proof = mitM365SignedJwt(['aud' => '00000002-0000-0000-c000-000000000000', 'iss' => $app['object_id'],
@@ -965,15 +975,15 @@ function mitM365RenewCertificate() {
         throw new RuntimeException(mitM365Error($added, 'Adding the new certificate'));
     }
     $old_keys = [[$app['object_id'], (string) mitSetting('m365_cert_key_id', ''), $response['json']['access_token']]];
-    if (!empty($cal_added)) {
-        $old_keys[] = [$calendar['object_id'], (string) mitSetting('m365_cal_cert_key_id', ''), $cal_token['json']['access_token']];
+    foreach ($others as $other) {
+        $old_keys[] = [$other['app']['object_id'], (string) mitSetting($other['key_setting'], ''), $other['token']];
     }
     mitM365StoreCertificate($cert);
     mitSetSetting('m365_renewed_at', date('Y-m-d H:i:s'));
     mitDeleteSetting('m365_renew_error');
     mitSetSetting('m365_cert_key_id', (string) ($added['json']['keyId'] ?? ''));
-    if (!empty($cal_added)) {
-        mitSetSetting('m365_cal_cert_key_id', (string) ($cal_added['json']['keyId'] ?? ''));
+    foreach ($others as $other) {
+        mitSetSetting($other['key_setting'], $other['key_id']);
     }
     // The old certificate comes off the apps (proven with the new one), so expired keys don't pile up there. Best effort:
     // a key left behind does no harm, it just runs out.
@@ -1001,6 +1011,10 @@ function mitM365Forget() {
     mysqli_query($mysqli, "UPDATE settings SET config_mail_oauth_client_secret = NULL, config_mail_oauth_refresh_token = NULL,
         config_mail_oauth_access_token = NULL, config_mail_oauth_access_token_expires_at = NULL
         WHERE company_id = 1 AND config_mail_oauth_client_id = '$client_id'");
+    // "Sign in with Microsoft" signs with this app's certificate - its provider is turned off, so passwords work again
+    if (function_exists('mitM365SignInForget')) {
+        mitM365SignInForget();
+    }
     mitDeleteSettings('m365_');
     // Outlook sign-ins were for this app - they are no use without it
     try {
@@ -1044,3 +1058,4 @@ function mitM365KeepCertificateSecret($client_id, $secret) {
 
 // Each person's Outlook calendar, on the same app
 require_once __DIR__ . '/mit_outlook.php';
+require_once __DIR__ . '/mit_m365_signin.php';
