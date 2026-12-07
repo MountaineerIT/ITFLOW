@@ -195,6 +195,7 @@ hook	agent/post/ticket.php	mit_reply_times	2
 hook	agent/post/trip.php	mitQboGuardInvoice	4
 hook	agent/post/trip.php	mitReimbTripLocked	8
 hook	agent/post/trip.php	mitReimbTripWhyLocked	8
+hook	agent/post/trip.php	mit_held	7
 hook	agent/post/trip.php	mit_value	3
 hook	agent/post/trip.php	mit_why	6
 hook	agent/project.php	mitProcProjectCard	1
@@ -283,6 +284,7 @@ hook	client/contract.php	MountaineerIT	1
 hook	client/contract.php	mitContractUnlimitedPortalFigures	2
 hook	client/contract.php	mit_figures	2
 hook	client/includes/check_login.php	mitSessionCheck	2
+hook	client/includes/footer.php	mit_dark_content	1
 hook	client/includes/footer.php	mit_portal_tables	1
 hook	client/login_reset.php	mitLoginHead	2
 hook	client/pay.php	mitQboTakesPayments	2
