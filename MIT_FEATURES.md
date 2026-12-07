@@ -8,11 +8,11 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 | Feature | Our files | Tests | ITFlow functions | Tables | Columns | ITFlow files hooked |
 |---|---|---|---|---|---|---|
 | [Shared base (helpers, database updates, version, menus, module switches)](#platform) | 80 | 15 | 12 | 46 | 225 | 45 |
-| [Our checks (hooks, consistency, portability, AI wall, verify, feature map)](#checks) | 208 | 2 | 2 | 16 | 45 | 7 |
+| [Our checks (hooks, consistency, portability, AI wall, verify, feature map)](#checks) | 209 | 2 | 2 | 16 | 45 | 7 |
 | [Development mode (a production copy on a test server)](#dev_mode) | 1 | 2 | 2 | 0 | 0 | 6 |
 | [Restore from Admin > Backup](#backup_restore) | 1 | 1 | 2 | 0 | 0 | 4 |
 | [Cron health (warning, emails, /mit_health.php)](#cron_health) | 3 | 2 | 2 | 0 | 0 | 7 |
-| [Modern look, logo options, sign-in screen, client tiles, time fields, portal tables](#theme) | 13 | 7 | 12 | 13 | 23 | 15 |
+| [Modern look, logo options, sign-in screen, client tiles, time fields, portal tables](#theme) | 14 | 8 | 12 | 14 | 23 | 15 |
 | [Email look: logo inside the message, resolved wording, notification switches](#emails) | 2 | 4 | 8 | 6 | 19 | 8 |
 | [Calendar (agent colours, booking ends, conflicts, Left behind, 7 days, weekday repeats, event agents, holidays, own time zone)](#calendar) | 4 | 11 | 12 | 2 | 3 | 11 |
 | [Microsoft 365 app, Graph mail, Outlook calendar per tech](#outlook_m365) | 14 | 8 | 21 | 12 | 58 | 16 |
@@ -254,7 +254,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - Company theme colours as body.theme-<colour> (admin/settings_theme.php); statuses coloured through --itflow-status-bg.
 - login.php / client pages send CSP default-src 'self' - our files there must be files, not inline.
 
-**Tests** `tests/smoke/21-brand-logo.spec.js`, `tests/smoke/26-portal-phone.spec.js`, `tests/smoke/46-client-tiles.spec.js`, `tests/smoke/80-theme-look.spec.js`, `tests/smoke/87-nav-sections.spec.js`, `tests/smoke/93-credential-copy.spec.js`, `tests/smoke/94-quick-look-fit.spec.js`
+**Tests** `tests/smoke/21-brand-logo.spec.js`, `tests/smoke/26-portal-phone.spec.js`, `tests/smoke/46-client-tiles.spec.js`, `tests/smoke/80-theme-look.spec.js`, `tests/smoke/87-nav-sections.spec.js`, `tests/smoke/93-credential-copy.spec.js`, `tests/smoke/94-quick-look-fit.spec.js`, `tests/smoke/59-dark-email.spec.js`
 
 **Hooks in ITFlow's files**
 
@@ -284,7 +284,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `functions/software.php`: softwareSeatsUsedSql
 - `functions/ticket.php`: ticketOverdueSql
 
-**ITFlow tables** assets, categories, invoices, quotes, records, settings, software, software_assets, software_contacts, tags, ticket_replies, tickets, users
+**ITFlow tables** assets, categories, documents, invoices, quotes, records, settings, software, software_assets, software_contacts, tags, ticket_replies, tickets, users
 
 **ITFlow columns** asset_archived_at, asset_client_id, asset_id, asset_install_date, asset_purchase_date, asset_warranty_expire, client_id, contact_id, software_archived_at, software_client_id, software_expire, software_id, software_seats, ticket_assigned_to, ticket_client_id, ticket_closed_at, ticket_id, ticket_project_id, ticket_reply_archived_at, ticket_reply_created_at, ticket_reply_ticket_id, ticket_reply_time_worked, ticket_resolved_at
 
@@ -294,7 +294,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 
 **"ITFlow does this too" words** theme, dark_mode, logo
 
-**Our files** `functions/mit_theme.php`, `css/mit_login.css`, `css/mit_login_plain.css`, `css/mit_theme.css`, `css/mit_login_nodes.svg`, `css/fonts/inter/OFL.txt`, `css/fonts/inter/inter-latin-ext-wght-normal.woff2`, `css/fonts/inter/inter-latin-wght-normal.woff2`, `js/mit_theme.js`, `js/mit_time_inputs.js`, `js/mit_nav_sections.js`, `js/mit_portal_tables.js`, `functions/mit_client_tiles.php`
+**Our files** `functions/mit_theme.php`, `css/mit_login.css`, `css/mit_login_plain.css`, `css/mit_theme.css`, `css/mit_login_nodes.svg`, `css/fonts/inter/OFL.txt`, `css/fonts/inter/inter-latin-ext-wght-normal.woff2`, `css/fonts/inter/inter-latin-wght-normal.woff2`, `js/mit_theme.js`, `js/mit_time_inputs.js`, `js/mit_nav_sections.js`, `js/mit_dark_content.js`, `js/mit_portal_tables.js`, `functions/mit_client_tiles.php`
 
 <a id="emails"></a>
 ## Email look: logo inside the message, resolved wording, notification switches (`emails`)

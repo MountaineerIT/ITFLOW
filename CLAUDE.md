@@ -1086,6 +1086,10 @@ model: see DEPLOYMENT.md.
   and calendar-entry (`.modal-header .itflow-cal-tile`, calendar_event.php) quick looks get Bootstrap's scrollable-dialog rules from `mitThemeHead()`
   (dialog height = screen less margins, content max-height 100%, body scrolls) - keyed with :has on ITFlow's markup, as ajax_modal.js builds the
   dialog without a scrollable class. Other ajax modals untouched (a <form> around the body, or dropdowns, would break). Smoke `94-quick-look-fit.spec.js`.
+  Emails' own colours in dark mode (26.12.7.2, every look - the user's report: Outlook mail black on the dark card): `js/mit_dark_content.js`
+  (loaded by `mitThemeHead()`) - inside `div.prettyContent`, an element with an inline / `<font>` colour whose contrast with the background behind
+  it is under 3 gets `var(--bs-body-color)` (links `--bs-link-color`), old value kept in `data-mit-dark-color` and put back in light mode; a background
+  the content set itself (a white signature table) is left. Re-run on theme change and `shown.bs.modal`; `window.mitDarkContent(root)`. Smoke `59-dark-email.spec.js`.
   Folding menu sections (26.10.187, every look): `js/mit_nav_sections.js` (loaded by `mitThemeHead()` in the head, not deferred - 26.10.188: a
   MutationObserver folds items as the menu is parsed, so they never flash open; smoke checks every frame; no new line in ITFlow's files) turns
   each `.app-sidebar li.nav-header` into a button that hides the `li` items after it up to the next heading; folds kept in localStorage

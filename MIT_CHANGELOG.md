@@ -4,6 +4,11 @@ Version = ITFlow's release + our iteration (26.10.1, 26.10.2 ...). It goes up wi
 again at .1 when an ITFlow release is merged. Newest first. Shown under Admin > Update. (ITFlow's own release notes are
 CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to develop since 15 October 2026.
 
+## 26.12.7.2 - 2026-12-07
+- Fix: in dark mode, text in client emails that carried its own black colour (Outlook does) was black on the dark ticket card. It now
+  takes the page's text colour (links the link colour) wherever it would be hard to read; a white signature block the email drew itself
+  stays as it was, and light mode shows the email's own colours.
+
 ## 26.12.7.1 - 2026-12-07
 - ITFlow 26.12.6 and 26.12.7 merged (database 4.4.3 -> 4.5.2). ITFlow's own changes include:
   - A shorter admin: Settings has 6 entries in place of 16 (Theme and Localization in Company Details; Ticket Statuses, SLAs and Email

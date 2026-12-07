@@ -77,8 +77,8 @@ return [
     ],
     'theme' => [
         'name' => 'Modern look, logo options, sign-in screen, client tiles, time fields, portal tables',
-        'files' => ['functions/mit_theme.php', 'css/mit_*.css', 'css/mit_login_nodes.svg', 'css/fonts/inter/*', 'js/mit_theme.js', 'js/mit_time_inputs.js', 'js/mit_nav_sections.js', 'js/mit_portal_tables.js', 'functions/mit_client_tiles.php'],
-        'tests' => ['tests/smoke/21-brand-logo.spec.js', 'tests/smoke/26-portal-phone.spec.js', 'tests/smoke/46-client-tiles.spec.js', 'tests/smoke/80-theme-look.spec.js', 'tests/smoke/87-nav-sections.spec.js', 'tests/smoke/93-credential-copy.spec.js', 'tests/smoke/94-quick-look-fit.spec.js'],
+        'files' => ['functions/mit_theme.php', 'css/mit_*.css', 'css/mit_login_nodes.svg', 'css/fonts/inter/*', 'js/mit_theme.js', 'js/mit_time_inputs.js', 'js/mit_nav_sections.js', 'js/mit_dark_content.js', 'js/mit_portal_tables.js', 'functions/mit_client_tiles.php'],
+        'tests' => ['tests/smoke/21-brand-logo.spec.js', 'tests/smoke/26-portal-phone.spec.js', 'tests/smoke/46-client-tiles.spec.js', 'tests/smoke/80-theme-look.spec.js', 'tests/smoke/87-nav-sections.spec.js', 'tests/smoke/93-credential-copy.spec.js', 'tests/smoke/94-quick-look-fit.spec.js', 'tests/smoke/59-dark-email.spec.js'],
         'assumes' => [
             'A login\'s copy buttons (functions/credential.php): username .itflow-credential-user + .itflow-copy, password .itflow-credential-pw .itflow-credential-copy, link .itflow-copy[title="Copy link"] - set to 1em.',
             'The side menu: li.nav-header headings with the section\'s li items after them in the same list (folded by js/mit_nav_sections.js).',
