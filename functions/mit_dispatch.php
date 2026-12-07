@@ -6,7 +6,7 @@
  *  - the Dispatch permission (M035, module_dispatch in Admin > Roles): View sees the board, Edit works it - one guarded condition each in
  *    dispatchCan / dispatchCanEdit (mitDispatchLevel). ITFlow ties both to Support.
  *  - service boards: a picker (All / My boards - the default for an agent on one - / each board) filtering the queue, Workload and This week
- *    (mitDispatchBoardWhere - one line each in dispatchQueue, dispatchWorkload, dispatchWeekStats, reading ?board=), "Only the board's
+ *    (mitDispatchBoardWhere - one line each in dispatchQueue and dispatchWorkload, reading ?board=), "Only the board's
  *    members" for the agent columns, a board tag on queue cards, the menu count of unassigned tickets on the agent's boards;
  *  - the Schedule window puts the ticket right as it is booked - title, client, contact, assets, priority, status, category, SLA and board
  *    (mitDispatchDetails / mitDispatchSaveDetails, through agent/mit_dispatch_ajax.php) - and who is emailed (the booking-email ticks of
@@ -407,7 +407,7 @@ function mitDispatchBoardRequest() {
 }
 
 /**
- * " AND <the ticket is on the board(s) asked for>" - one line each in ITFlow's dispatchQueue, dispatchWorkload and dispatchWeekStats.
+ * " AND <the ticket is on the board(s) asked for>" - one line each in ITFlow's dispatchQueue and dispatchWorkload.
  * $quiet: quiet boards (Alerts - mitBoardQuietSql) left out unless one is picked itself - the queues and This week; Workload passes false
  * (it only counts tickets an agent holds, which stay theirs to see).
  */

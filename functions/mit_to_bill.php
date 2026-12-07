@@ -289,3 +289,30 @@ function mitToBillFlash() {
     flashAlert($message !== '' ? $message . '. ' . $text : $text . ' on ' . escapeHtml(implode(', ', array_column($billed, 'reference'))), $_SESSION['alert_type'] ?? 'success');
     unset($GLOBALS['mit_to_bill_billed']);
 }
+
+/*
+ * ITFlow's menu groups (functions/agent_nav.php agentNavGroups - since 26.12.8 Unbilled Time is a tab of Invoices and Dispatch a tab
+ * of Calendar), one guarded line at its end: Unbilled Time keeps our name "To Bill" and counts the parts on tickets too (the client
+ * open, or every client the agent sees); Dispatch's tab counts the unassigned tickets on the agent's boards (mitDispatchNavCount).
+ */
+function mitAgentNavGroups(array $groups) {
+    foreach ($groups['invoices']['pages'] ?? [] as $i => $page) {
+        if (($page['file'] ?? '') !== 'unbilled_time.php') {
+            continue;
+        }
+        $client_id = intval($_GET['client_id'] ?? 0);
+        $parts = $client_id ? intval(mitToBillPartsCount($client_id)) : intval($GLOBALS['num_unbilled_parts'] ?? 0);
+        $page['label'] = 'To Bill';
+        if ($parts) {
+            $page['count'] = intval($page['count'] ?? 0) + $parts;
+            $page['title'] = rtrim((string) ($page['title'] ?? ''), '.') . ' - and ' . $parts . ' part' . ($parts === 1 ? '' : 's') . ' on tickets';
+        }
+        $groups['invoices']['pages'][$i] = $page;
+    }
+    foreach ($groups['calendar']['pages'] ?? [] as $i => $page) {
+        if (($page['file'] ?? '') === 'dispatch.php' && function_exists('mitDispatchNavCount')) {
+            $groups['calendar']['pages'][$i] += ['count' => function () { return intval(mitDispatchNavCount()); }, 'title' => 'Unassigned tickets on your boards'];
+        }
+    }
+    return $groups;
+}
