@@ -29,9 +29,10 @@ foreach ([$noise, $held] as $t) {
 $was_mine = mitUserPreference($agent, 'dispatch.board', '');
 $was_dash = mitUserPreference($agent, 'dashboard.board', '');
 // Each look is a fresh PHP process (the board list and choices are kept per request), asked through ITFlow's own functions
-$ask = function ($code, array $get = []) use ($agent) {
+$ask = function ($code, array $get = []) use ($agent, $root) {
     $php = '$_SERVER["REMOTE_ADDR"]="127.0.0.1"; $_GET = ' . var_export($get, true) . '; require "' . __DIR__ . '/bootstrap.php"; ' . $code;
-    $out = shell_exec('cd /var/www/itflow && php -r ' . escapeshellarg($php) . ' 2>&1');
+    // The child's bootstrap reads the install from ITFLOW_ROOT - this run's, so a test copy asks itself
+    $out = shell_exec('cd ' . escapeshellarg($root) . ' && ITFLOW_ROOT=' . escapeshellarg($root) . ' php -r ' . escapeshellarg($php) . ' 2>&1');
     $json = json_decode(trim((string) $out), true);
     if ($json === null) {
         echo "    (not JSON: " . substr((string) $out, 0, 300) . ")\n";
@@ -70,9 +71,9 @@ try {
     scenarioCheck('... and keeps it for the Alerts board itself', $sqlNoise((string) $ask('echo json_encode(mitDispatchBoardSql());', ['board' => (string) $alerts])), 1);
     scenarioCheck('Dashboard counts (all boards) leave it out', $sqlNoise($ask('echo json_encode(mitBoardDashAnd());')), 0);
     scenarioCheck('... team workload keeps assigned work (only its Unassigned leaves quiet boards out)', strpos((string) $ask('echo json_encode(mitBoardDashAnd("tickets", false));'), 'NOT IN') === false, true);
-    $att = $ask('$a = dashboardAttention(["tickets" => true, "sales" => false, "support" => true, "financial" => false]); foreach ($a as $i) { if (($i["icon"] ?? "") === "user-slash") { echo json_encode($i["count"]); exit; } } echo json_encode(0);');
+    $att = $ask('$a = dashboardAttention(["tickets" => true, "sales" => false, "support" => true, "itdoc" => false, "financial" => false]); foreach ($a as $i) { if (($i["icon"] ?? "") === "user-slash") { echo json_encode($i["count"]); exit; } } echo json_encode(0);');
     mysqli_query($mysqli, "UPDATE mit_boards SET board_quiet = 0 WHERE board_id = $alerts");
-    $att_off = $ask('$a = dashboardAttention(["tickets" => true, "sales" => false, "support" => true, "financial" => false]); foreach ($a as $i) { if (($i["icon"] ?? "") === "user-slash") { echo json_encode($i["count"]); exit; } } echo json_encode(0);');
+    $att_off = $ask('$a = dashboardAttention(["tickets" => true, "sales" => false, "support" => true, "itdoc" => false, "financial" => false]); foreach ($a as $i) { if (($i["icon"] ?? "") === "user-slash") { echo json_encode($i["count"]); exit; } } echo json_encode(0);');
     scenarioCheck('Needs attention\'s Unassigned: one fewer with the switch on', intval($att_off) - intval($att), 1);
     mitSetUserPreference($agent, 'dashboard.board', (string) $alerts);
     mysqli_query($mysqli, "UPDATE mit_boards SET board_quiet = 1 WHERE board_id = $alerts");

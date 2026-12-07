@@ -42,7 +42,7 @@ foreach ([$hidden, $resolved] as $t) {
 }
 mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = '$tag findme', ticket_reply_type = 'Internal', ticket_reply_time_worked = '00:10:00', ticket_reply_by = 1, ticket_reply_ticket_id = $hidden");
 
-$access = ['tickets' => true, 'docs' => true, 'financial' => true, 'sales' => true, 'support' => true, 'credentials' => false];
+$access = ['tickets' => true, 'docs' => true, 'financial' => true, 'sales' => true, 'support' => true, 'itdoc' => true, 'credentials' => false];
 $look = function () use ($client_id, $access, $tag, $hidden) {
     $counts = [];
     foreach (clientOverviewAttention($client_id, $access, null) as $item) {

@@ -759,10 +759,6 @@ if ($card_expiry['checked'] || $card_expiry['notified']) {
 
 // Start Recurring Payments
 
-// Not loaded with the company settings at the top of this script, so the internal "paid"
-// notification below was never sent
-$config_invoice_paid_notification_email = escapeSql(mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_invoice_paid_notification_email FROM settings WHERE company_id = 1"))['config_invoice_paid_notification_email'] ?? '');
-
 $sql_recurring_payments = mysqli_query($mysqli, "
     SELECT client_id, client_name, contact_email, contact_name, invoice_amount, invoice_currency_code,
         (SELECT IFNULL(SUM(payment_amount), 0) FROM payments WHERE payment_invoice_id = invoice_id) AS invoice_amount_paid,
