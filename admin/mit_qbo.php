@@ -214,7 +214,8 @@ if ($connected) {
                     <div class="alert alert-light border small mb-0">
                         <strong>How it works:</strong> invoices are approved (Billing > Invoice Approvals), gathered into a batch and sent (Billing > QuickBooks
                         Batches). An invoice in a batch is locked in ITFlow until it is taken out. While connected, QuickBooks emails the invoices and takes the
-                        payments: ITFlow's own invoice emails, reminders and recurring auto-send stop, and payments on invoices in QuickBooks come back on their own.
+                        payments: ITFlow's own invoice emails and recurring auto-send stop, invoices in QuickBooks are left out of ITFlow's reminders (others are still
+                        reminded), and payments on invoices in QuickBooks come back on their own.
                         <ul class="mb-0 mt-2 ps-3">
                             <li>Turn on <strong>Custom transaction numbers</strong> in QuickBooks (Account and settings > Sales) so it keeps ITFlow's invoice numbers.</li>
                             <li>Turn off ITFlow's Stripe payments for clients billed through QuickBooks.</li>

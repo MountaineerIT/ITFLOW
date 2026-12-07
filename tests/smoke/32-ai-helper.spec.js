@@ -45,7 +45,7 @@ test('AI helper: library, test search, passwords taken out, rebuild', async ({ p
 
     // Switch it on through the page - keyword search only
     await visit(page, 'admin/mit_ai_helper.php', errors);
-    await expect(page.locator('.app-sidebar a[href="/admin/mit_ai_helper.php"]')).toBeVisible();
+    await expect(page.locator('a.nav-link[href="mit_ai_helper.php"]'), 'a tab of Admin > Integrations').toBeVisible();
     const form = page.locator('form:has(button[name=mit_ai_helper_save])');
     await form.locator('input[name=ai_helper_enabled]').setChecked(true);
     await form.locator('input[name=ai_helper_internal]').setChecked(true);

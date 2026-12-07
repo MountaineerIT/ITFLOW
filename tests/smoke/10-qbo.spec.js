@@ -57,7 +57,7 @@ test('connect to QuickBooks Online (stand-in)', async ({ page }) => {
     test.skip(!(await mock(page, '/_reset')), 'the QuickBooks stand-in is not installed on this test install');
     await visit(page, 'admin/mit_qbo.php', errors);
     await expect(page.locator('input[name=qbo_client_id]'), 'the QuickBooks settings form').toHaveCount(1);
-    await expect(page.locator('a.nav-link[href="/admin/mit_qbo.php"]'), 'Admin > Integrations menu entry').toHaveCount(1);
+    await expect(page.locator('a.nav-link[href="mit_qbo.php"]'), 'a tab of Admin > Integrations').toHaveCount(1);
     if (await page.locator('button[name=mit_qbo_disconnect]').count()) {
         // Left connected by an earlier run that stopped part way
         await post(page, '/admin/post.php', { mit_qbo_disconnect: '1' });
