@@ -24,7 +24,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 | [Email reply "To" line (internal notes use ITFlow's @mentions)](#reply_recipients) | 0 | 1 | 0 | 0 | 0 | 0 |
 | [Times on ticket notes (start / end)](#reply_times) | 1 | 5 | 14 | 4 | 21 | 8 |
 | [Quote pricing (cost, markup / margin) and line images](#quotes) | 3 | 4 | 9 | 8 | 20 | 9 |
-| [Procurement (to order, POs, receiving, ticket parts, parts on To Bill, vendor bills)](#procurement) | 12 | 12 | 38 | 22 | 131 | 23 |
+| [Procurement (to order, POs, receiving, ticket parts, parts on To Bill, vendor bills)](#procurement) | 12 | 12 | 38 | 22 | 131 | 24 |
 | [Quick ticket (top-bar window: client, contact, issue; the contact's open tickets; timer started)](#quick_ticket) | 0 | 1 | 0 | 0 | 0 | 0 |
 | [More bulk actions on the invoices list (mark sent / paid, send by email, cancel, delete)](#invoice_bulk) | 0 | 1 | 0 | 0 | 0 | 0 |
 | [Timesheets, payroll, leave, California rules, holidays, reimbursements](#timesheets) | 28 | 28 | 57 | 21 | 93 | 21 |
@@ -64,7 +64,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `admin/settings_module.php`: mit_modules_fields
 - `admin/update.php`: MIT_CHANGELOG, mitVersion, mit_changelog_card, data-mit-itflow-version, data-mit-version, MountaineerIT
 - `agent/includes/get_side_nav_counts.php`: mitNavCachedCount, mit_to_bill
-- `agent/includes/side_nav.php`: mit_billing_nav
+- `agent/includes/side_nav.php`: mit_billing_nav, mit_to_bill, data-mit-nav-dispatch, mit_dispatch_count, mit_nav_dispatch
 - `agent/post/income.php`: mit_qbo
 - `agent/unbilled_time.php`: mit_to_bill
 - `agent/user/post/profile.php`: mitSessionRestamp
@@ -793,6 +793,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 
 - `agent/ajax.php`: mitPartLineQtyProblem, mit_why
 - `agent/includes/get_side_nav_counts.php`: mitToBillPartsCount, mit_to_bill
+- `agent/includes/side_nav.php`: mitAgentNavGroups, mit_to_bill
 - `agent/invoice.php`: mitProcInvoiceMenuItem, mitProcInvoiceSummary, mit-invoice
 - `agent/modals/purchasing/po_decide.php`: mitPoSeenTotalField
 - `agent/modals/quote/quote_to_invoice.php`: mitProcQuoteConvertFields

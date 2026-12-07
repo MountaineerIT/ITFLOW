@@ -293,7 +293,8 @@ function mitToBillFlash() {
 /*
  * ITFlow's menu groups (functions/agent_nav.php agentNavGroups - since 26.12.8 Unbilled Time is a tab of Invoices and Dispatch a tab
  * of Calendar), one guarded line at its end: Unbilled Time keeps our name "To Bill" and counts the parts on tickets too (the client
- * open, or every client the agent sees); Dispatch's tab counts the unassigned tickets on the agent's boards (mitDispatchNavCount).
+ * open, or every client the agent sees); Dispatch leaves the calendar group for a 'dispatch' group of its own (SUPPORT's entry in
+ * agent/includes/side_nav.php) with the unassigned tickets on the agent's boards as its count (mitDispatchNavCount).
  */
 function mitAgentNavGroups(array $groups) {
     foreach ($groups['invoices']['pages'] ?? [] as $i => $page) {
@@ -309,9 +310,17 @@ function mitAgentNavGroups(array $groups) {
         }
         $groups['invoices']['pages'][$i] = $page;
     }
+    // Dispatch back on its own under SUPPORT (the user's choice, Dec 7 - not a tab of Calendar): taken out of the calendar group into
+    // a 'dispatch' group of its own, which agent/includes/side_nav.php shows after Tickets with its count
     foreach ($groups['calendar']['pages'] ?? [] as $i => $page) {
-        if (($page['file'] ?? '') === 'dispatch.php' && function_exists('mitDispatchNavCount')) {
-            $groups['calendar']['pages'][$i] += ['count' => function () { return intval(mitDispatchNavCount()); }, 'title' => 'Unassigned tickets on your boards'];
+        if (($page['file'] ?? '') === 'dispatch.php') {
+            if (function_exists('mitDispatchNavCount')) {
+                $page += ['count' => function () { return intval(mitDispatchNavCount()); }, 'title' => 'Unassigned tickets on your boards'];
+            }
+            $groups['dispatch'] = ['pages' => [$page]];
+            unset($groups['calendar']['pages'][$i]);
+            $groups['calendar']['pages'] = array_values($groups['calendar']['pages']);
+            break;
         }
     }
     return $groups;

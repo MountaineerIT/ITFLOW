@@ -105,12 +105,17 @@ hook	agent/includes/get_side_nav_counts.php	mit_to_bill	1
 hook	agent/includes/inc_all_client.php	mitBoardVisibleSql	2
 hook	agent/includes/inc_client_top_head.php	mitAlignClientButton	2
 hook	agent/includes/inc_client_top_head.php	mitClientHeadMeta	2
+hook	agent/includes/side_nav.php	data-mit-nav-dispatch	1
+hook	agent/includes/side_nav.php	mitAgentNavGroups	1
 hook	agent/includes/side_nav.php	mitBrandLogoAttrs	2
 hook	agent/includes/side_nav.php	mitBrandLogoOnly	2
 hook	agent/includes/side_nav.php	mitBrandScreenLogo	2
 hook	agent/includes/side_nav.php	mit_billing_nav	1
+hook	agent/includes/side_nav.php	mit_dispatch_count	3
 hook	agent/includes/side_nav.php	mit_logo_only	2
+hook	agent/includes/side_nav.php	mit_nav_dispatch	7
 hook	agent/includes/side_nav.php	mit_timesheet_nav	1
+hook	agent/includes/side_nav.php	mit_to_bill	1
 hook	agent/invoice.php	mit-invoice	1
 hook	agent/invoice.php	mitPaperLineExtras	1
 hook	agent/invoice.php	mitProcInvoiceMenuItem	1

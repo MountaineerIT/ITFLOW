@@ -78,7 +78,7 @@
                     </li>
                 <?php } ?>
 
-                <?php // Calendar, with Dispatch as its tab - or Dispatch alone with the calendar off (agentNavGroups())
+                <?php // Calendar, with Dispatch as its tab - or Dispatch alone with the calendar off (agentNavGroups()); ours moves Dispatch to SUPPORT
                 $nav_calendar = agentNavGroupEntry('calendar', false);
                 if ($nav_calendar) { ?>
                     <li class="nav-item">
@@ -117,6 +117,22 @@
                                 </p>
                             </a>
                         </li>
+                        <?php // Mountaineer IT: Dispatch under SUPPORT, not a tab of Calendar (mitAgentNavGroups, functions/mit_to_bill.php)
+                        $mit_nav_dispatch = agentNavGroupEntry('dispatch', false);
+                        if ($mit_nav_dispatch) {
+                            $mit_dispatch_count = isset($mit_nav_dispatch['count']) ? intval(is_callable($mit_nav_dispatch['count']) ? ($mit_nav_dispatch['count'])() : $mit_nav_dispatch['count']) : 0; ?>
+                            <li class="nav-item" data-mit-nav-dispatch>
+                                <a href="/agent/dispatch.php" class="nav-link <?= agentNavGroupActive('dispatch', false) ? 'active' : '' ?>">
+                                    <i class="nav-icon fas fa-people-arrows"></i>
+                                    <p>
+                                        Dispatch
+                                        <?php if ($mit_dispatch_count) { ?>
+                                            <span class="right badge rounded-pill text-bg-warning" title="<?= escapeHtml($mit_nav_dispatch['title'] ?? '') ?>"><?= number_format($mit_dispatch_count) ?></span>
+                                        <?php } ?>
+                                    </p>
+                                </a>
+                            </li>
+                        <?php } ?>
                         <?php // Calls, with Texts as its tab - or Texts alone - once a phone system or texting is set up (agentNavGroups())
                         $nav_phone = agentNavGroupEntry('phone', false);
                         if ($nav_phone) {

@@ -1929,8 +1929,9 @@ model: see DEPLOYMENT.md.
   columns dropped (4.5.3). The user's choices: Dispatch's "This week" card goes with ITFlow (our board line on dispatchWeekStats went with it); our
   in-place SLA picker stays in the Details box (fallback = ITFlow's Edit Ticket Planning tab); our dark-email fix also in the portal (one line in
   `client/includes/footer.php`). What moved: the menu's To Bill label / parts count and Dispatch's count are one guarded line at the end of
-  agentNavGroups (`mitAgentNavGroups` in functions/mit_to_bill.php - Unbilled Time named "To Bill" with parts added to its count; the Dispatch tab counts
-  mitDispatchNavCount) - the side_nav / client_side_nav lines are gone; Dispatch's permission stays in dispatchCan; client delete keeps
+  agentNavGroups (`mitAgentNavGroups` in functions/mit_to_bill.php - Unbilled Time named "To Bill" with parts added to its count; Dispatch taken
+  out of the calendar group into a 'dispatch' group of its own - the user's choice, Dec 7: Dispatch under SUPPORT, not a tab of Calendar - shown by one
+  block after Tickets in agent/includes/side_nav.php (`[data-mit-nav-dispatch]`, count mitDispatchNavCount; smoke 14 / 51)) - the client_side_nav lines are gone; Dispatch's permission stays in dispatchCan; client delete keeps
   clientDeleteForGood with ITFlow's new steps folded in (other clients' tickets off this client's projects, project_phases); the trips bulk Edit keeps
   our timesheet locks per field (`$mit_value` in agent/post/trip.php); dashboard / client overview "To bill" tile counts keep our every-ticket / boards
   lines. Our features take client 0 already (helpers, parts not billed without a client). Smoke 59 (portal test).

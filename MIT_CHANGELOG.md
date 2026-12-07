@@ -26,6 +26,7 @@ CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to
   - Time on Internal tickets counts on timesheets as non-billable work, Internal notes included.
   - A ticket in a project never takes an SLA, even one picked in Edit Ticket.
   - The "To bill" tiles on the dashboard and client overview count parts on tickets too.
+- Dispatch is back in the side menu under Support (after Tickets) with its count, instead of a tab of Calendar.
 
 ## 26.12.7.2 - 2026-12-07
 - Fix: in dark mode, text in client emails that carried its own black colour (Outlook does) was black on the dark ticket card. It now

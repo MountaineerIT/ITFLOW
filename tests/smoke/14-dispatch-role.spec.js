@@ -55,7 +55,11 @@ test('dispatch role: View sees the board but cannot change it', async ({ page, b
     const errors = watch(tech);
     await visit(tech, 'agent/dispatch.php', errors);
     test.skip(await tech.locator('#itflowDispatch').count() === 0, 'Dispatch switched off');
-    await expect(tech.locator('nav.itflow-asset-tabs a[href^="dispatch.php"]'), 'still a tab of Calendar (ITFlow 26.12.8)').toHaveCount(1);
+    // Ours: Dispatch is its own entry under SUPPORT again, lit on its page - not a tab of Calendar (ITFlow 26.12.8)
+    await expect(tech.locator('[data-mit-nav-dispatch] a.nav-link.active'), 'Dispatch under SUPPORT').toHaveCount(1);
+    await expect(tech.locator('nav.itflow-asset-tabs a[href^="dispatch.php"]'), 'no longer a tab of Calendar').toHaveCount(0);
+    const prev = tech.locator('[data-mit-nav-dispatch]').locator('xpath=preceding-sibling::li[contains(@class,"nav-header")][1]');
+    await expect(prev, 'in the SUPPORT section').toHaveText(/SUPPORT/);
     const answers = await tech.evaluate(async () => {
         const csrf = document.getElementById('itflowDispatch').dataset.csrf;
         const queue = await fetch('/agent/ajax.php?dispatch_queue=unassigned&board=all');
