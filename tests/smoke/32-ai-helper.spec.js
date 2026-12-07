@@ -60,6 +60,8 @@ test('AI helper: library, test search, passwords taken out, rebuild', async ({ p
     const stored = db.val(`SELECT GROUP_CONCAT(REPLACE(k.chunk_text, CHAR(10), ' ') SEPARATOR ' ') AS t FROM mit_ai_chunks k JOIN mit_ai_sources s USING (source_id) WHERE s.ticket_id = ${made.ticketId}`);
     expect(stored).toContain('Zebra Setup Utility');
     expect(stored).not.toContain(SECRET);
+    // "Passwords taken out" lists the newest 50 - a long-used test install has more, indexed after ours in the rebuild
+    db.exec(`UPDATE mit_ai_sources SET indexed_at = NOW() + INTERVAL 1 MINUTE WHERE ticket_id = ${made.ticketId}`);
 
     await visit(page, 'admin/mit_ai_helper.php?q=' + encodeURIComponent('label printer recalibrating'), errors);
     expect(Number(await page.locator('[data-mit-ai-stat=tickets]').innerText())).toBeGreaterThan(0);
