@@ -43,7 +43,7 @@ test('ticket layout: every box of the 26.11 ticket page is known, the conversati
     expect(made.ticketId, 'ticket saved').toBeGreaterThan(0);
     const day = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
     modal = await openModal(page, `modals/ticket/ticket_edit_schedule.php?ticket_id=${made.ticketId}`);
-    await fillForm(modal, { scheduled_date_time: `${day}T10:00`, schedule_minutes: '60', onsite: '1' });
+    await fillForm(modal, { book_at: `${day}T10:00`, book_minutes: '60', onsite: '1' });
     await submit(modal, 'edit_ticket_schedule');
 
     await visit(page, `agent/ticket.php?client_id=${made.clientId}&ticket_id=${made.ticketId}`, errors);

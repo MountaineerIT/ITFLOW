@@ -12,27 +12,28 @@ hook	admin/database_updates/3.8.7.php	MountaineerIT	1
 hook	admin/database_updates/3.8.8.php	MountaineerIT	1
 hook	admin/debug.php	mit_feedback_card	1
 hook	admin/identity_providers.php	mit_m365_signin_card	2
-hook	admin/includes/side_nav.php	mit_integrations_nav	1
 hook	admin/modals/contract_template/contract_template_form.php	mitContractUnlimitedField	2
 hook	admin/modals/role/role_add.php	mitBoardRoleField	2
 hook	admin/modals/role/role_edit.php	mitBoardRoleField	2
 hook	admin/modals/user/user_form.php	mitTsPayTypeField	1
-hook	admin/oauth_microsoft_mail_callback.php	mitMicrosoftTokenFields	1
+hook	admin/oauth_microsoft_mail_callback.php	mitMicrosoftTokenFields	2
 hook	admin/oauth_microsoft_mail_callback.php	mit_m365	1
+hook	admin/oauth_microsoft_mail_callback.php	mit_token_fields	4
+hook	admin/oauth_microsoft_mail_callback.php	mit_token_url	3
 hook	admin/post/roles.php	mitBoardRoleSave	4
 hook	admin/post/roles.php	mit_boards_changed	2
 hook	admin/post/settings_company.php	mitBrandLogoSave	2
 hook	admin/post/settings_company.php	mit_lines	2
-hook	admin/post/settings_mail.php	mitM365ConnectPrompt	2
 hook	admin/post/settings_mail.php	mitM365KeepCertificateSecret	2
-hook	admin/post/settings_mail.php	mitMicrosoftTokenFields	2
-hook	admin/post/settings_mail.php	mit_m365	2
+hook	admin/post/settings_mail.php	mitMicrosoftTokenFields	1
+hook	admin/post/settings_mail.php	mit_m365	1
 hook	admin/post/settings_module.php	mitModulesSave	2
 hook	admin/post/settings_module.php	mit_lines	2
-hook	admin/post/settings_notification.php	mitNotificationsSave	2
-hook	admin/post/settings_notification.php	mit_changed	2
+hook	admin/post/settings_purchase_order.php	mitNotificationsSave	2
+hook	admin/post/settings_purchase_order.php	mit_lines	2
+hook	admin/post/settings_ticket.php	mitNotificationsSave	2
 hook	admin/post/settings_ticket.php	mitQuickTicketBoardSave	2
-hook	admin/post/settings_ticket.php	mit_changed	2
+hook	admin/post/settings_ticket.php	mit_changed	4
 hook	admin/post/users.php	mitInviteExtrasSave	2
 hook	admin/post/users.php	mitTsSavePayType	2
 hook	admin/settings.php	mitSettingsSummaries	2
@@ -40,7 +41,8 @@ hook	admin/settings_company.php	mitBrandLogoField	2
 hook	admin/settings_invoice.php	mit_usage_card	1
 hook	admin/settings_mail.php	mit_m365_card	1
 hook	admin/settings_module.php	mit_modules_fields	1
-hook	admin/settings_notification.php	mitNotificationSections	2
+hook	admin/settings_purchase_order.php	mitNotificationSections	2
+hook	admin/settings_ticket.php	mitNotificationSections	2
 hook	admin/settings_ticket.php	mitQuickTicketBoardField	2
 hook	admin/settings_ticket.php	mitServiceTicketColor	1
 hook	admin/settings_ticket.php	mit_calendar_card	1
@@ -398,8 +400,8 @@ hook	functions/labor_cost.php	mitProfitDefaultBasis	2
 hook	functions/labor_cost.php	mitProfitPartsAdd	2
 hook	functions/labor_cost.php	mit_profit	2
 hook	functions/logging.php	mitDevMode	2
-hook	functions/mail_graph.php	mitMicrosoftTokenFields	2
-hook	functions/mail_graph.php	mit_m365	1
+hook	functions/mail_graph.php	mitMicrosoftTokenFields	4
+hook	functions/mail_graph.php	mit_m365	2
 hook	functions/products.php	mitQboInvoiceLock	2
 hook	functions/purchase_orders.php	mitPoMayApproveOwn	2
 hook	functions/purchase_orders.php	mitPoSeenTotalProblem	2
@@ -422,9 +424,11 @@ hook	functions/request.php	mitMicrosoftTokenFields	2
 hook	functions/request.php	mit_m365	1
 hook	functions/roles.php	mitRoleModuleInfo	2
 hook	functions/search.php	mitBoardVisibleSql	4
+hook	functions/settings.php	mitIntegrationCards	2
+hook	functions/settings.php	mitIntegrationPages	2
 hook	functions/settings.php	mitSettingsFields	2
 hook	functions/settings.php	mitSettingsPages	2
-hook	functions/settings.php	mit_settings_index	1
+hook	functions/settings.php	mit_settings_index	2
 hook	functions/ticket.php	mitOutlookBusyConflicts	2
 hook	functions/ticket.php	mitOutlookSyncsEmail	4
 hook	functions/ticket.php	mitScheduleExtraRecipients	2
@@ -579,7 +583,6 @@ ours	admin/database_updates_mountaineerit.php
 ours	admin/includes/mit_calendar_card.php
 ours	admin/includes/mit_changelog_card.php
 ours	admin/includes/mit_feedback_card.php
-ours	admin/includes/mit_integrations_nav.php
 ours	admin/includes/mit_m365_card.php
 ours	admin/includes/mit_m365_signin_card.php
 ours	admin/includes/mit_modules_fields.php

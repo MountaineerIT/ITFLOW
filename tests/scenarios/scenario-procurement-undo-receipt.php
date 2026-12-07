@@ -15,8 +15,8 @@ $stamp = date('His');
 [$client_id, $contact_id] = scenarioMakeClient("ZZ Undo receipt $stamp");
 $vendor = intval(scenarioValue("SELECT vendor_id FROM vendors WHERE vendor_client_id = 0 AND vendor_archived_at IS NULL ORDER BY vendor_id LIMIT 1"));
 $made = ['products' => [], 'pos' => [], 'items' => [], 'invoices' => [], 'assets' => []];
-$old_approval = intval(scenarioValue("SELECT config_po_approval FROM settings WHERE company_id = 1"));
-mysqli_query($mysqli, "UPDATE settings SET config_po_approval = 0 WHERE company_id = 1"); // before poSettings() reads it
+$old_approval = scenarioValue("SELECT config_po_approval_over FROM settings WHERE company_id = 1"); // no amount = no approval (ITFlow 4.4.8)
+mysqli_query($mysqli, "UPDATE settings SET config_po_approval_over = NULL WHERE company_id = 1"); // before poSettings() reads it
 $product = function ($name, $stock) use ($mysqli, &$made) {
     mysqli_query($mysqli, "INSERT INTO products SET product_name = '" . escapeSql($name) . "', product_price = 100, product_track_stock = 1, product_type = 'product', product_cost = 70,
         product_currency_code = 'USD', product_tax_id = 0, product_category_id = 0");
@@ -115,7 +115,7 @@ try {
     scenarioCheck('a cancelled PO: refused', $ok, false);
     scenarioCheck('an unknown receipt: refused', $undo(0)[0], false);
 } finally {
-    mysqli_query($mysqli, "UPDATE settings SET config_po_approval = $old_approval WHERE company_id = 1");
+    mysqli_query($mysqli, "UPDATE settings SET config_po_approval_over = " . ($old_approval === null ? "NULL" : floatval($old_approval)) . " WHERE company_id = 1");
     foreach ($made['assets'] as $id) {
         mysqli_query($mysqli, "DELETE FROM assets WHERE asset_id = " . intval($id));
     }

@@ -117,7 +117,7 @@ test('book it and see it on the calendar and Dispatch', async ({ page }) => {
     await visit(page, `agent/ticket.php?client_id=${made.clientId}&ticket_id=${made.ticketId}`);
     const when = tomorrow(10);
     const modal = await openModal(page, `modals/ticket/ticket_edit_schedule.php?ticket_id=${made.ticketId}`);
-    await fillForm(modal, { scheduled_date_time: `${when.date}T${when.time}`, schedule_minutes: '60', onsite: '0' });
+    await fillForm(modal, { book_at: `${when.date}T${when.time}`, book_minutes: '60', onsite: '0' });
     await submit(modal, 'edit_ticket_schedule');
     expect(await flash(page)).not.toMatch(/error|could not|can't/i);
 
@@ -146,8 +146,8 @@ test('Dispatch Schedule dialog: the title is edited with the booking', async ({ 
     expect(d.ticket.subject, 'the dialog gets the title').toBeTruthy();
     // The booking as it stands (tech and time), from ITFlow's own Schedule window
     const modal = await openModal(page, `modals/ticket/ticket_edit_schedule.php?ticket_id=${made.ticketId}`);
-    const techId = await modal.locator('select[name=schedule_tech]').inputValue();
-    const start = (await modal.locator('input[name=scheduled_date_time]').inputValue()).replace('T', ' ') + ':00';
+    const techId = await modal.locator('select[name=book_agent]').inputValue();
+    const start = (await modal.locator('input[name=book_at]').inputValue()).replace('T', ' ') + ':00';
     const csrf = await page.locator('input[name=csrf_token]').first().inputValue();
     // ITFlow's dispatch_book, carrying our Schedule window's details (agent/js/mit_dispatch.js -> mitDispatchBeforeBook)
     const book = (subject) => page.evaluate(async (body) => {

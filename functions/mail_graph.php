@@ -184,13 +184,15 @@ function mailMicrosoftExchangeToken($fresh = false) {
         return ['ok' => true, 'expires_at' => date('Y-m-d H:i:s', $expires), 'error' => ''];
     }
 
-    $response = mailGraphHttp('POST', MAIL_MICROSOFT_LOGIN_URL . rawurlencode($tenant) . '/oauth2/v2.0/token', [], [
+    $exchange_fields = [
         'client_id' => $client_id,
         'client_secret' => $secret,
         'grant_type' => 'refresh_token',
         'refresh_token' => $refresh_token,
         'scope' => MAIL_MICROSOFT_EXCHANGE_SCOPE,
-    ]);
+    ];
+    if (function_exists('mitMicrosoftTokenFields')) { $exchange_fields = mitMicrosoftTokenFields(MAIL_MICROSOFT_LOGIN_URL . rawurlencode($tenant) . '/oauth2/v2.0/token', $exchange_fields); } // Mountaineer IT: our app signs in with a certificate (functions/mit_m365.php)
+    $response = mailGraphHttp('POST', MAIL_MICROSOFT_LOGIN_URL . rawurlencode($tenant) . '/oauth2/v2.0/token', [], $exchange_fields);
     $token = (string) ($response['json']['access_token'] ?? '');
     if ($token === '') {
         return ['ok' => false, 'expires_at' => '', 'error' => mailGraphError($response, 'Signing in to SMTP and IMAP as the mailbox')];

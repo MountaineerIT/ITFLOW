@@ -427,7 +427,7 @@ function adminNavGroups() {
             $itdoc ? ['file' => 'software_templates.php', 'icon' => 'fa-box-open', 'label' => 'Licenses', 'also' => ['software_template.php']] : null,
             $itdoc ? ['file' => 'document_templates.php', 'icon' => 'fa-file-alt', 'label' => 'Documents', 'also' => ['document_template.php']] : null,
         ]))],
-        'integrations' => ['label' => 'Integrations', 'icon' => 'fa-plug', 'pages' => array_values(array_filter([
+        'integrations' => ['label' => 'Integrations', 'icon' => 'fa-plug', 'pages' => array_values(array_filter(array_merge([
             ['file' => 'integrations.php', 'icon' => 'fa-th-large', 'label' => 'Overview'],
             $accounting ? ['file' => 'payment_providers.php', 'icon' => 'fa-credit-card', 'label' => 'Payment Providers', 'also' => ['saved_payment_methods.php']] : null,
             ['file' => 'ai_providers.php', 'icon' => 'fa-robot', 'label' => 'AI Providers', 'also' => ['ai_models.php', 'ai_usage.php']],
@@ -438,7 +438,7 @@ function adminNavGroups() {
             ['file' => 'phone_systems.php', 'icon' => 'fa-phone-volume', 'label' => 'Phone Systems', 'also' => ['phone_domains.php']],
             $itdoc ? ['file' => 'settings_warranty.php', 'icon' => 'fa-shield-alt', 'label' => 'Warranty Lookup'] : null,
             ['file' => 'identity_providers.php', 'icon' => 'fa-id-badge', 'label' => 'Identity Providers'],
-        ]))],
+        ], function_exists('mitIntegrationPages') ? mitIntegrationPages() : [])))], // Mountaineer IT: our integrations (functions/mit_settings_index.php)
     ];
 }
 
@@ -541,6 +541,7 @@ function integrationsOverview() {
         }
         $cards[] = $page + ['about' => $about[$file], 'state' => $st, 'now' => $now];
     }
+    if (function_exists('mitIntegrationCards')) { $cards = array_merge($cards, mitIntegrationCards()); } // Mountaineer IT: our integrations
     return $cards;
 }
 

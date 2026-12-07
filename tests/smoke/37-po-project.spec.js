@@ -18,12 +18,12 @@ test.beforeAll(() => {
     made.project = db.insert(`INSERT INTO projects SET project_prefix = 'PRJ-', project_number = 8899, project_name = 'Smoke PO project', project_description = '',
         project_due = CURDATE(), project_client_id = ${client}`);
     // Approval off for the making of it (poSettings() reads it once), then put back
-    const out = db.php(`$old = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_po_approval FROM settings WHERE company_id = 1"))[0]);
-        mysqli_query($mysqli, "UPDATE settings SET config_po_approval = 0 WHERE company_id = 1");
+    const out = db.php(`$old = mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_po_approval_over FROM settings WHERE company_id = 1"))[0];
+        mysqli_query($mysqli, "UPDATE settings SET config_po_approval_over = NULL WHERE company_id = 1");
         $a = mitProcAddItem(['name' => 'Smoke PO switch', 'quantity' => 2, 'unit_cost' => 100, 'client_id' => ${client}, 'vendor_id' => 0, 'project_id' => 0, 'product_id' => 0]);
         $b = mitProcAddItem(['name' => 'Smoke PO cable', 'quantity' => 3, 'unit_cost' => 5, 'client_id' => ${client}, 'vendor_id' => 0, 'project_id' => 0, 'product_id' => 0]);
         $po = poCreate(${vendor}, [$a, $b], $error); poMarkOrdered(poRow($po), date('Y-m-d'), '', $error);
-        mysqli_query($mysqli, "UPDATE settings SET config_po_approval = $old WHERE company_id = 1"); echo json_encode([$po, $a, $b]);`);
+        mysqli_query($mysqli, "UPDATE settings SET config_po_approval_over = " . ($old === null ? "NULL" : floatval($old)) . " WHERE company_id = 1"); echo json_encode([$po, $a, $b]);`);
     [made.po, ...made.items] = JSON.parse(out.trim().split('\n').pop());
 });
 

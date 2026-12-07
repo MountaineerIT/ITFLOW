@@ -1,8 +1,8 @@
 <?php
 /*
- * API keys are taken every way a caller sends them (api/v1/validate_api_key.php): ITFlow's own - ?api_key= in the address (what
- * tools written for stock ITFlow use for reads, MSP Align among them - refusing it in 26.10.73 broke them) and api_key in a POST
- * body (read.php files take GET only) - and ours, the X-API-Key / Authorization: Bearer headers. A wrong key is still refused, and no key at all is a 401.
+ * API keys are taken the ways ITFlow 26.12.7 takes them (api/v1/validate_api_key.php): the X-API-Key header, and ours, Authorization:
+ * Bearer. A key in the address (?api_key=) is refused since ITFlow's 4.5.0 update - web server logs keep addresses - and the key is flagged
+ * on Admin > Users > API Keys (the user's choice, Dec 7: MSP Align moves to the header). A wrong key is still refused, and no key at all is a 401.
  */
 require __DIR__ . '/bootstrap.php';
 $api_host = (string) $GLOBALS['config_base_url'];
@@ -29,11 +29,13 @@ try {
         scenarioCheck("$label: success", $result[1]['success'] ?? null, 'True');
     };
     echo "reads\n";
-    $read_ok('key in the address (stock ITFlow, MSP Align)', $call('GET', "clients/read.php?api_key=$key&limit=1&offset=0"));
     $read_ok('X-API-Key header', $call('GET', 'clients/read.php?limit=1', ["X-API-Key: $key"]));
     $read_ok('Authorization: Bearer', $call('GET', 'clients/read.php?limit=1', ["Authorization: Bearer $key"]));
 
     echo "refusals\n";
+    $in_address = $call('GET', "clients/read.php?api_key=$key&limit=1&offset=0");
+    scenarioCheck('a good key in the address is refused', $in_address[0] === 401 && stripos((string) ($in_address[1]['message'] ?? ''), 'X-API-Key') !== false, true);
+    scenarioCheck('... and flagged on the key', scenarioValue("SELECT api_key_address_at IS NOT NULL FROM api_keys WHERE api_key_id = $key_id"), '1');
     scenarioCheck('wrong key in the address: 401', $call('GET', 'clients/read.php?api_key=zz-not-a-key')[0], 401);
     scenarioCheck('wrong key in a header: 401', $call('GET', 'clients/read.php', ['X-API-Key: zz-not-a-key'])[0], 401);
     scenarioCheck('no key: 401', $call('GET', 'clients/read.php')[0], 401);

@@ -22,10 +22,10 @@ $q1 = function ($sql) use ($mysqli) {
     $row = mysqli_fetch_row(mysqli_query($mysqli, $sql));
     return $row ? $row[0] : null;
 };
-$saved_settings = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_po_approval, config_po_approval_over FROM settings WHERE company_id = 1"));
+$saved_settings = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_po_approval_over FROM settings WHERE company_id = 1"));
 $saved_notify = [mitSetting('notify_po_app'), mitSetting('notify_po_email')];
 // Before poSettings() first reads them (it keeps them for the request)
-mysqli_query($mysqli, "UPDATE settings SET config_po_approval = 1, config_po_approval_over = 500 WHERE company_id = 1");
+mysqli_query($mysqli, "UPDATE settings SET config_po_approval_over = 500 WHERE company_id = 1");
 $product = function ($name, $stock, $track = 1) use ($mysqli, &$made) {
     mysqli_query($mysqli, "INSERT INTO products SET product_name = '" . escapeSql($name) . "', product_price = 100, product_track_stock = $track, product_type = 'product', product_cost = 60,
         product_currency_code = 'USD', product_tax_id = 0, product_category_id = 0");
@@ -280,7 +280,7 @@ try {
 } finally {
     $as($admin_id, 0, true);
     unset($_POST['mit_seen_total']);
-    mysqli_query($mysqli, "UPDATE settings SET config_po_approval = " . intval($saved_settings['config_po_approval']) . ", config_po_approval_over = " . floatval($saved_settings['config_po_approval_over']) . " WHERE company_id = 1");
+    mysqli_query($mysqli, "UPDATE settings SET config_po_approval_over = " . ($saved_settings['config_po_approval_over'] === null ? "NULL" : floatval($saved_settings['config_po_approval_over'])) . " WHERE company_id = 1");
     foreach (['notify_po_app' => $saved_notify[0], 'notify_po_email' => $saved_notify[1]] as $name => $value) {
         if ($value === null) {
             mysqli_query($mysqli, "DELETE FROM mit_settings WHERE setting_name = '$name'");

@@ -42,6 +42,8 @@ if ($connected) {
 
 ?>
 
+<?= function_exists('adminNavGroupTabsHtml') ? adminNavGroupTabsHtml('integrations') : '' ?>
+
 <?php if (mitDevMode()) { ?>
     <div class="alert alert-danger" data-mit-qbo-dev>
         <i class="fas fa-flask me-2"></i><strong>Development mode:</strong> QuickBooks Online works here only with an Intuit <strong>sandbox</strong>

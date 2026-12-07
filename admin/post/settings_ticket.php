@@ -92,6 +92,7 @@ if (isset($_POST['edit_ticket_settings'])) {
     }
 
     $mit_changed = function_exists('mitQuickTicketBoardSave') ? mitQuickTicketBoardSave($_POST) : []; // Mountaineer IT: the board quick tickets land on, counted in the message
+    $mit_changed = array_merge($mit_changed, function_exists('mitNotificationsSave') ? mitNotificationsSave($_POST) : []); // Mountaineer IT: booking emails, board notices
     settingsSave('ticket', $before, $after, 'settings', $mit_changed);
 
     // Switched on, the open project tickets lose their SLA; off, they get it back counted from now

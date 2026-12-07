@@ -24,16 +24,14 @@ Keys on your own install.
 
 ## Sending the API key
 
-Any of these work:
-
 | Way | Example |
 |---|---|
-| `X-API-Key` header | `curl -H "X-API-Key: <key>" https://itflow.example.com/api/v1/clients/read.php` |
+| `X-API-Key` header (ITFlow's way) | `curl -H "X-API-Key: <key>" https://itflow.example.com/api/v1/clients/read.php` |
 | `Authorization: Bearer` header | `curl -H "Authorization: Bearer <key>" ...` |
-| `api_key` in the address (ITFlow's way) | `.../api/v1/clients/read.php?api_key=<key>` |
-| `api_key` in the JSON or form body of a POST (ITFlow's way) | `{"api_key": "<key>", ...}` |
+| `api_key` in the JSON or form body of a POST | `{"api_key": "<key>", ...}` |
 
-Use a header where you can: a key in the address ends up in web server and proxy logs, a key in a header does not.
+A key in the address (`?api_key=<key>`) is refused since ITFlow 26.12.7 (this build's 26.12.7.1): web server and proxy logs keep
+addresses. Admin > Users > API Keys flags any key sent that way in the last 30 days - move those tools to the header.
 
 - **Paging:** `limit` is held between 1 and 1000 (default 50), and `offset` at 0 or more, so a bad value no longer gives an error.
 - **A body that is not JSON** is read as having no fields, rather than failing.

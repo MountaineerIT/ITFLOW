@@ -1,4 +1,4 @@
-// Admin > Settings > Notifications: our sections (functions/mit_notifications.php - board / PO / timesheet switches; assigning and helper copies are ITFlow's own since 26.12), and who is emailed when a ticket is
+// Settings > Tickets' "Ticket booked, moved or cancelled" section (functions/mit_notifications.php - on ITFlow's Notifications page until 26.12.7), and who is emailed when a ticket is
 // scheduled - defaults per kind of visit, changeable in the Schedule window for one booking:
 //  - remote defaults with nobody ticked: a remote booking queues no "Ticket Scheduled" email;
 //  - switching the window to Onsite ticks the onsite defaults (contact + an extra address): both are emailed;
@@ -19,7 +19,7 @@ const day = (offset, hour) => {
 
 // Set the defaults table ({ 'remote-contact': false, 'onsite-extra': '...' }); returns what was there
 async function defaults(page, values) {
-    await visit(page, 'admin/settings_notification.php');
+    await visit(page, 'admin/settings_ticket.php');
     const fields = page.locator('[data-mit-schedule]');
     const before = {};
     for (let i = 0; i < await fields.count(); i++) {
@@ -35,14 +35,14 @@ async function defaults(page, values) {
             }
         }
     }
-    await submit(page.locator('form:has(button[name=edit_notification_settings])'), 'edit_notification_settings');
+    await submit(page.locator('form:has(button[name=edit_ticket_settings])'), 'edit_ticket_settings');
     return before;
 }
 
 async function schedule(page, when, onsite, ticks = null) {
     await visit(page, ticketPage());
     const modal = await openModal(page, `modals/ticket/ticket_edit_schedule.php?ticket_id=${made.ticketId}`);
-    await fillForm(modal, { scheduled_date_time: when, schedule_minutes: '60' });
+    await fillForm(modal, { book_at: when, book_minutes: '60' });
     await modal.locator('select[name=onsite]').selectOption(onsite ? '1' : '0');
     if (ticks) {
         for (const [who, on] of Object.entries(ticks)) {
@@ -69,9 +69,9 @@ const sentTo = (list, email) => list.filter((e) => e === email.toLowerCase()).le
 test('notifications: who is emailed for remote and onsite bookings, and per booking', async ({ page }) => {
     test.setTimeout(150000);
     const errors = watch(page);
-    await visit(page, 'admin/settings_notification.php', errors);
+    await visit(page, 'admin/settings_ticket.php', errors);
     await expect(page.locator('[data-mit-schedule-defaults]'), 'the scheduling defaults table').toHaveCount(1);
-    await expect(page.locator('input[data-mit-notify="board_email"]'), 'our other rows (board / PO / timesheet switches)').toHaveCount(1);
+    await expect(page.locator('input[data-mit-notify="board_email"]'), 'the board notices beside it').toHaveCount(1);
 
     // A client whose contact has an email address, and a ticket
     await visit(page, 'agent/clients.php', errors);
@@ -93,7 +93,7 @@ test('notifications: who is emailed for remote and onsite bookings, and per book
         'remote-tech': false, 'remote-contact': false, 'remote-watchers': false, 'remote-site': false, 'remote-primary': false, 'remote-extra': '',
         'onsite-tech': false, 'onsite-contact': true, 'onsite-watchers': true, 'onsite-site': false, 'onsite-primary': false, 'onsite-extra': EXTRA,
     });
-    expect(await flash(page), 'our rows count as changes on ITFlow 26.11\'s settings page').toContain('Notifications saved');
+    expect(await flash(page), 'our rows count as changes on Settings > Tickets').toMatch(/Tickets saved/i);
 
     // A remote booking: nothing queued
     let state = await schedule(page, day(2, 10), false);

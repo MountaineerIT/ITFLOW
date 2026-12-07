@@ -181,7 +181,7 @@ test('a ticket in a project leaves the Tickets board and comes back when taken o
     const day = new Date(Date.now() + 30 * 86400000);
     await visit(page, ticketUrl(), errors);
     modal = await openModal(page, `modals/ticket/ticket_edit_schedule.php?ticket_id=${made.ticketId}`);
-    await fillForm(modal, { scheduled_date_time: `${ymd(day)}T10:00`, onsite: '0' });
+    await fillForm(modal, { book_at: `${ymd(day)}T10:00`, onsite: '0' });
     await submit(modal, 'edit_ticket_schedule');
     const calendar = async (sources) => {
         const { text } = await fetchText(page, `/agent/ajax.php?calendar_items=1&from=${ymd(day)}&to=${ymd(day)}&sources=${sources}`);

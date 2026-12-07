@@ -67,6 +67,8 @@ echo settingsPageStart('ticket');
                 <?php } ?>
             <?= settingsSectionEnd() ?>
 
+            <?= function_exists('mitNotificationSections') ? mitNotificationSections('tickets') : '' // Mountaineer IT: who is emailed about a booking, service board notices ?>
+
             <?php if (settingsColumnExists($mysqli, 'config_ticket_sms_parse')) {
                 $sms_settings = smsTicketSettings(); ?>
                 <?= settingsSectionStart('text', 'Text to ticket', 'A text to your number from one of your contacts becomes a ticket, and a text on a ticket goes on it - texts from anyone else, verification codes and spam wait in Texts instead. Texting is set up in <a href="text_messaging.php">Text Messaging</a>.') ?>

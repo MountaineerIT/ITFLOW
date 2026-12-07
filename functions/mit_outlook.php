@@ -644,7 +644,7 @@ function mitOutlookCalendarSources() {
     if (!$result || !mysqli_num_rows($result)) {
         return [];
     }
-    return ['outlook_busy' => ['label' => 'Outlook busy times', 'icon' => 'fa-calendar-alt', 'color' => '#6c757d', 'module' => 'module_support', 'default' => true,
+    return ['outlook_busy' => ['label' => 'Outlook busy times', 'icon' => 'fa-calendar-alt', 'color' => '#6c757d', 'module' => 'module_support', 'part' => 'calendar', 'default' => true,
         'title' => 'Appointments in each agent\'s own Outlook calendar (connected under Account > Outlook calendar)']];
 }
 

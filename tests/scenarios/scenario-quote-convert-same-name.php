@@ -8,8 +8,8 @@ require __DIR__ . '/bootstrap.php';
 $client_id = scenarioClient();
 $made = ['products' => [], 'invoices' => [], 'quotes' => [], 'pos' => []];
 $vendor = intval(scenarioValue("SELECT vendor_id FROM vendors WHERE vendor_client_id = 0 AND vendor_archived_at IS NULL ORDER BY vendor_id LIMIT 1"));
-$old_approval = intval(scenarioValue("SELECT config_po_approval FROM settings WHERE company_id = 1"));
-mysqli_query($mysqli, "UPDATE settings SET config_po_approval = 0 WHERE company_id = 1"); // before poSettings() reads it
+$old_approval = scenarioValue("SELECT config_po_approval_over FROM settings WHERE company_id = 1"); // no amount = no approval (ITFlow 4.4.8)
+mysqli_query($mysqli, "UPDATE settings SET config_po_approval_over = NULL WHERE company_id = 1"); // before poSettings() reads it
 try {
     mysqli_query($mysqli, "INSERT INTO products SET product_name = 'ZZ scen twin laptop', product_price = 1000, product_track_stock = 1, product_type = 'product', product_cost = 800,
         product_currency_code = 'USD', product_tax_id = 0, product_category_id = 0");
@@ -47,7 +47,7 @@ try {
     scenarioCheck('line A still moves stock as ITFlow\'s (product kept)', intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT item_product_id FROM invoice_items WHERE item_id = " . intval($inv_lines[0]['item_id'])))[0]), $pid);
 } finally {
     $_POST = [];
-    mysqli_query($mysqli, "UPDATE settings SET config_po_approval = $old_approval WHERE company_id = 1");
+    mysqli_query($mysqli, "UPDATE settings SET config_po_approval_over = " . ($old_approval === null ? "NULL" : floatval($old_approval)) . " WHERE company_id = 1");
     foreach (array_filter($made['pos']) as $id) {
         mysqli_query($mysqli, "DELETE FROM logs WHERE log_type = 'Purchase Order' AND log_entity_id = " . intval($id));
         mysqli_query($mysqli, "DELETE FROM purchase_orders WHERE po_id = " . intval($id));

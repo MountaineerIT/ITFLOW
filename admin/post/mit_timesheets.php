@@ -172,7 +172,8 @@ if (isset($_POST['mit_ts_settings_save'])) {
         $account_id = intval($_POST['reimb_account'] ?? 0);
         mitSetSetting('ts_reimb_account', $account_id && getFieldById('accounts', $account_id, 'account_name') ? $account_id : 0);
     }
-    logAudit('Settings', 'Edit', "$session_name edited timesheet settings");
+    $mit_notice_lines = mitNotificationsSave($_POST);
+    logAudit('Settings', 'Edit', "$session_name edited timesheet settings" . ($mit_notice_lines ? escapeSql(' (' . implode('; ', $mit_notice_lines) . ')') : ''));
     if ($kept) {
         flashAlert('Timesheet settings saved. The pay period changed: timesheets already kept stay on their old dates, so finish (approve) the current one before the change takes hold.', 'warning');
     } else {

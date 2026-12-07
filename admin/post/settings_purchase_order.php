@@ -29,12 +29,13 @@ if (isset($_POST['edit_purchase_order_settings'])) {
         settingsRefuse('purchase_order', $errors);
     }
 
+    $mit_lines = function_exists('mitNotificationsSave') ? mitNotificationsSave($_POST) : []; // Mountaineer IT: the approvers' notices
     settingsSave('purchase_order', $before, [
         'config_po_prefix' => $prefix,
         'config_po_next_number' => $number,
         // None is no approval - until the 4.4.8 update the column takes no NULL, and the switch below says none
         'config_po_approval_over' => $over_text !== '' ? number_format(round(floatval($over_text), 2), 2, '.', '') : (settingsFolded('config_po_approval') !== null ? '0.00' : null),
-    ]);
+    ], 'settings', $mit_lines);
     // Until the 4.4.8 update, approval had a switch of its own - kept in step with whether there is an amount
     settingsFoldedSync(['config_po_approval' => $over_text !== '']);
 

@@ -4,6 +4,28 @@ Version = ITFlow's release + our iteration (26.10.1, 26.10.2 ...). It goes up wi
 again at .1 when an ITFlow release is merged. Newest first. Shown under Admin > Update. (ITFlow's own release notes are
 CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to develop since 15 October 2026.
 
+## 26.12.7.1 - 2026-12-07
+- ITFlow 26.12.6 and 26.12.7 merged (database 4.4.3 -> 4.5.2). ITFlow's own changes include:
+  - A shorter admin: Settings has 6 entries in place of 16 (Theme and Localization in Company Details; Ticket Statuses, SLAs and Email
+    Rules as tabs of Tickets; Taxes, Payment Methods, Quotes and Purchase Orders as tabs of Billing), and Users, Lists, Integrations and
+    Update each hold their pages as tabs. The Notifications page is gone.
+  - About 40 settings most installs never changed are gone, and several become each agent's own in Account > Preferences: start page,
+    ticket timer, "Email me tickets assigned to me", "Email me client replies on tickets I help on", the board's sort order, and the
+    weekly summary (admins).
+  - API keys go only in the X-API-Key header: a key in the address (?api_key=) is refused, and Admin > Users > API Keys flags keys sent
+    that way. **MSP Align must send its ITFlow key in the X-API-Key header before this update reaches production.**
+  - The login key is gone - agents sign in at /login.php.
+  - Linked assets, warranty lookup by serial number (Dell, HP, Lenovo), one Assets field on tickets, Markdown uploads become documents,
+    Knowledge Base link copying, a Vendors permission in Roles, UniFi models, cards saved once per client.
+  - Everything a page posts goes past web application firewalls (CrowdSec, ModSecurity, Cloudflare) without being blocked.
+- Our integrations (AI helper, NinjaOne, QuickBooks Online, Usage connectors, Customer Thermometer, MSP Align) are tabs and overview
+  cards of ITFlow's new Admin > Integrations, in place of their own menu entries.
+- Our notice switches moved off the Notifications page: who is emailed about a booking and the service board notices are on Settings >
+  Tickets, the purchase order approvers' notices on Billing > Purchase Orders, and timesheet notices on Admin > Timesheets.
+- The board quick tickets land on is in Settings > Tickets > New tickets (ITFlow's Quick tickets section went).
+- Microsoft 365 mail: Connect now asks which account to sign in as (ITFlow's own, ours retired), and the SMTP / IMAP sign-in it added also
+  signs in with ITFlow's Microsoft 365 certificate.
+
 ## 26.12.5.2 - 2026-12-06
 - "Sign in with Microsoft" set up for you: Admin > Identity Providers has a "Set up automatically" button. An admin signs in once with a
   code (as for the mail app) and ITFlow makes a sign-in-only app in your Microsoft 365 (it can only read who signed in), approves it for

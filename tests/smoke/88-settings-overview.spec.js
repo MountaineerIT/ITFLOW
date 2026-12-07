@@ -1,6 +1,8 @@
-// Our settings on ITFlow's Admin > Settings (functions/mit_settings_index.php): Timesheets and Boards are tiles in "Work" with
-// how they are set now, and entries in the Settings menu (once each); Find a setting finds our pages and the settings on our cards inside
-// ITFlow's pages, and a result opens the page at the field. Admin > Settings > Notifications shows our switches as sections of ITFlow's page.
+// Our settings on ITFlow's Admin > Settings (functions/mit_settings_index.php): Timesheets and Boards are tiles with how they are
+// set now (one grid since ITFlow 26.12.7), and entries in the Settings menu (once each); Find a setting finds our pages and the settings on
+// our cards inside ITFlow's pages, and a result opens the page at the field. Our notice switches (ITFlow removed its Notifications page in
+// 26.12.7) are sections of Settings > Tickets and Billing > Purchase Orders, and fields on Admin > Timesheets. Our integrations are tabs
+// and overview cards of ITFlow's Admin > Integrations.
 
 const { test, expect } = require('@playwright/test');
 const { watch, visit, expectClean } = require('./helpers');
@@ -8,7 +10,7 @@ const { watch, visit, expectClean } = require('./helpers');
 test('Settings overview: our pages as tiles and in the menu, found by Find a setting', async ({ page }) => {
     const errors = watch(page);
     await visit(page, 'admin/settings.php', errors);
-    const work = page.locator('[data-settings-group="work"]');
+    const work = page.locator('[data-settings-tiles]');
     for (const [key, title] of [['mit_timesheets', 'Timesheets'], ['mit_boards', 'Boards']]) {
         const tile = work.locator(`[data-settings-tile="${key}"]`);
         if (!(await tile.count())) {
@@ -34,20 +36,51 @@ test('Settings overview: our pages as tiles and in the menu, found by Find a set
     await expectClean(page, errors);
 });
 
-test('Notifications: our switches are sections of ITFlow\'s page', async ({ page }) => {
+test('Our notice switches: Settings > Tickets, Billing > Purchase Orders and Admin > Timesheets', async ({ page }) => {
     const errors = watch(page);
-    await visit(page, 'admin/settings_notification.php', errors);
-    await expect(page.locator('[data-mit-notifications]'), 'no separate table any more').toHaveCount(0);
+    await visit(page, 'admin/settings_ticket.php', errors);
     const scheduling = page.locator('section#section-mit-scheduling');
-    await expect(scheduling, 'scheduling defaults are a section').toBeVisible();
+    await expect(scheduling, 'booking email defaults are a section of Tickets').toBeVisible();
     await expect(scheduling.locator('[data-mit-schedule-defaults]')).toHaveCount(1);
-    const assigning = page.locator('section#section-mit-assigning');
-    await expect(assigning, 'Assigning is a section').toBeVisible();
-    await expect(assigning.locator('input[data-mit-notify="board_app"]'), 'with its bell switch').toHaveAttribute('role', 'switch');
-    await expect(assigning.locator('label[for="mitNotify_board_email"]')).toHaveText('By email');
+    const boards = page.locator('section#section-mit-tickets-service-boards');
+    await expect(boards, 'board notices are a section of Tickets').toBeVisible();
+    await expect(boards.locator('input[data-mit-notify="board_app"]'), 'with its bell switch').toHaveAttribute('role', 'switch');
+    await expect(boards.locator('label[for="mitNotify_board_email"]')).toHaveText('By email');
     // Touching one shows ITFlow's save bar, as its own fields do
-    await assigning.locator('label[for="mitNotify_board_email"]').click();
+    await boards.locator('label[for="mitNotify_board_email"]').click();
     await expect(page.locator('[data-settings-dirty-note]'), 'ITFlow\'s save bar notices').toBeVisible();
-    await assigning.locator('label[for="mitNotify_board_email"]').click();
+    await boards.locator('label[for="mitNotify_board_email"]').click();
+    await expect(page.locator('input[data-mit-notify="po_app"]'), 'not the purchase order switches here').toHaveCount(0);
+
+    // Purchase orders: its own section, saved with ITFlow's Save (and put back)
+    await visit(page, 'admin/settings_purchase_order.php', errors);
+    const po = page.locator('input[data-mit-notify="po_email"]');
+    await expect(po, 'the approvers\' email switch on Purchase Orders').toHaveCount(1);
+    const was = await po.isChecked();
+    await page.locator('label[for="mitNotify_po_email"]').click();
+    await Promise.all([page.waitForLoadState('load'), page.locator('button[name=edit_purchase_order_settings]').click()]);
+    await expect(page.locator('input[data-mit-notify="po_email"]'), 'saved by ITFlow\'s Save').toBeChecked({ checked: !was });
+    await page.locator('label[for="mitNotify_po_email"]').click();
+    await Promise.all([page.waitForLoadState('load'), page.locator('button[name=edit_purchase_order_settings]').click()]);
+    await expect(page.locator('input[data-mit-notify="po_email"]'), 'put back').toBeChecked({ checked: was });
+
+    // Timesheets: on our own page
+    await visit(page, 'admin/mit_timesheets.php', errors);
+    await expect(page.locator('input[data-mit-notify="timesheet_app"]'), 'the timesheet notices on Admin > Timesheets').toHaveCount(1);
+    await expect(page.locator('[data-mit-ts-notices]')).toBeVisible();
+    await expectClean(page, errors);
+});
+
+test('Admin > Integrations: our integrations are tabs and overview cards', async ({ page }) => {
+    const errors = watch(page);
+    await visit(page, 'admin/integrations.php', errors);
+    for (const name of ['mit_ninjaone', 'mit_qbo', 'mit_usage_connectors', 'mit_customer_thermometer', 'mit_align']) {
+        await expect(page.locator(`[data-integration="${name}"]`), `${name} has a card`).toHaveCount(1);
+    }
+    await expect(page.locator('.app-sidebar a[href="/admin/mit_qbo.php"]'), 'no menu entries of our own any more').toHaveCount(0);
+    await visit(page, 'admin/mit_ninjaone.php', errors);
+    await expect(page.locator('a.nav-link.active[href="mit_ninjaone.php"]'), 'its tab lit on its page').toHaveCount(1);
+    await expect(page.locator('a.nav-link[href="integrations.php"]'), 'with the Overview tab beside it').toHaveCount(1);
+    await expect(page.locator('.app-sidebar a.nav-link.active[href="/admin/integrations.php"]'), 'the menu\'s Integrations entry lit').toHaveCount(1);
     await expectClean(page, errors);
 });

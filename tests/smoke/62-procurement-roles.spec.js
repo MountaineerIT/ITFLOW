@@ -65,8 +65,8 @@ test.beforeAll(() => {
         const hash = db.php(`echo password_hash(${JSON.stringify(PASS)}, PASSWORD_DEFAULT);`).trim();
         db.exec(`UPDATE users SET user_password = ${db.q(hash)}, user_status = 1, user_archived_at = NULL WHERE user_id = ${id}`);
     }
-    made.approval = db.one('SELECT config_po_approval, config_po_approval_over FROM settings WHERE company_id = 1');
-    db.exec('UPDATE settings SET config_po_approval = 1, config_po_approval_over = 500 WHERE company_id = 1');
+    made.approval = db.one('SELECT config_po_approval_over FROM settings WHERE company_id = 1');
+    db.exec('UPDATE settings SET config_po_approval_over = 500 WHERE company_id = 1');
 });
 
 test.afterAll(() => {
@@ -90,7 +90,7 @@ test.afterAll(() => {
         db.exec(`DELETE FROM mit_invoice_approvals WHERE invoice_id = ${made.invoice}; DELETE FROM invoice_items WHERE item_invoice_id = ${made.invoice}; DELETE FROM history WHERE history_invoice_id = ${made.invoice}; DELETE FROM invoices WHERE invoice_id = ${made.invoice}`);
     }
     if (made.approval) {
-        db.exec(`UPDATE settings SET config_po_approval = ${Number(made.approval.config_po_approval)}, config_po_approval_over = ${Number(made.approval.config_po_approval_over)} WHERE company_id = 1`);
+        db.exec(`UPDATE settings SET config_po_approval_over = ${made.approval.config_po_approval_over === null || made.approval.config_po_approval_over === 'NULL' ? 'NULL' : Number(made.approval.config_po_approval_over)} WHERE company_id = 1`);
     }
 });
 

@@ -37,6 +37,8 @@ $po_settings = poSettings();
                     'help' => 'Its total, shipping included - one over it, or with a line that has no cost, goes to the approvers first. 0 - every purchase order does. Empty - none does: a purchase order is marked ordered or emailed to the vendor straight from its draft. Whoever made it can\'t approve it, unless they are an admin or nobody else can.']) ?>
             <?= settingsSectionEnd() ?>
 
+            <?= function_exists('mitNotificationSections') ? mitNotificationSections('purchase_order') : '' // Mountaineer IT: the approvers' notices ?>
+
             <?= settingsSaveBar('edit_purchase_order_settings') ?>
         </div>
     </div>

@@ -53,9 +53,9 @@ test('project tickets: a booking is drawn in the project colour under Projects',
     const day = tomorrow();
     await visit(page, ticketPage());
     const modal = await openModal(page, `modals/ticket/ticket_edit_schedule.php?ticket_id=${made.ticketId}`);
-    await fillForm(modal, { schedule_tech: '1', scheduled_date_time: `${day}T11:00`, schedule_minutes: '60', onsite: '0' });
+    await fillForm(modal, { book_agent: '1', book_at: `${day}T11:00`, book_minutes: '60', onsite: '0' });
     await submit(modal, 'edit_ticket_schedule');
-    const colour = db.value('SELECT config_project_ticket_color FROM settings WHERE company_id = 1') || '#8e44ad';
+    const colour = '#8e44ad'; // ITFlow's PROJECT_TICKET_COLOR - the setting went in its 4.4.8 update
     const tickets = await getJson(page, `/agent/ajax.php?calendar_items&from=${day}&to=${day}&sources=tickets`);
     expect(tickets.find((i) => i.id === `ticket-${made.ticketId}`), 'not under the Tickets source on the calendar page').toBeFalsy();
     const projects = await getJson(page, `/agent/ajax.php?calendar_items&from=${day}&to=${day}&sources=projects`);
