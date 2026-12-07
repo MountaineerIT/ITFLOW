@@ -933,6 +933,9 @@ function mitTsReplyTimeGuard($ticket_reply_id, $new_time, $new_type = null) {
         ticket_reply_archived_at FROM ticket_replies WHERE ticket_reply_id = " . intval($ticket_reply_id)));
     // Counted on timesheets before and after (internal notes count only when Admin > Timesheets says so)
     $was_public = mitReplyWasPublicReady() && mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM mit_reply_was_public WHERE reply_id = " . intval($ticket_reply_id)));
+    // Every note on an Internal ticket counts (mitTsPublicNotesSql)
+    $was_public = $was_public || mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM ticket_replies JOIN tickets ON ticket_id = ticket_reply_ticket_id
+        WHERE ticket_reply_id = " . intval($ticket_reply_id) . " AND " . mitTsInternalTicketSql()));
     $counts = function ($type, $seconds) use ($was_public) {
         return $seconds > 0 && (mitTsSettings()['ticket_internal'] || $type !== 'Internal' || $was_public);
     };
@@ -1423,9 +1426,13 @@ function mitTsOvertimeSplit($user_id, array $days, $ca) {
     return $split;
 }
 
-/** SQL for "this ticket's time is billable" on timesheets: all ticket time, tickets marked billable, or tickets for a client. */
+/*
+ * SQL for "this ticket's time is billable" on timesheets: all ticket time, tickets marked billable, or tickets for a client - never one of
+ * ITFlow's Internal tickets (our own work; the user's choice, 26.12.8.1).
+ */
 function mitTsBillableSql($rule) {
-    return $rule === 'flag' ? 'ticket_billable = 1' : ($rule === 'client' ? 'ticket_client_id > 0' : '1 = 1');
+    $rule_sql = $rule === 'flag' ? 'ticket_billable = 1' : ($rule === 'client' ? 'ticket_client_id > 0' : '1 = 1');
+    return "($rule_sql AND NOT " . mitTsInternalTicketSql() . ')';
 }
 
 /** "62%" of the hours on the sheet on billable tickets (worked, plus California ticket time outside the typed times), or '-'. */

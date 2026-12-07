@@ -102,6 +102,7 @@ function clientOverviewAttention($client_id, $access, $renewals) {
             $to_bill_parts['expense'] = intval(expenseUnbilledCount($client_id)['count']);
             $to_bill_parts['trip'] = intval(tripUnbilledCount($client_id)['count']);
         }
+        if (function_exists('mitToBillPartsCount')) { $to_bill_parts['part'] = intval(mitToBillPartsCount($client_id)); } // Mountaineer IT: parts on tickets, as To Bill lists them
         $items[] = [
             'count' => array_sum($to_bill_parts),
             'label' => 'To bill', 'icon' => 'receipt', 'tone' => 'info',

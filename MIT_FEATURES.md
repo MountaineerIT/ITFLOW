@@ -7,8 +7,8 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 
 | Feature | Our files | Tests | ITFlow functions | Tables | Columns | ITFlow files hooked |
 |---|---|---|---|---|---|---|
-| [Shared base (helpers, database updates, version, menus, module switches)](#platform) | 80 | 15 | 12 | 46 | 225 | 46 |
-| [Our checks (hooks, consistency, portability, AI wall, verify, feature map)](#checks) | 212 | 2 | 2 | 16 | 45 | 7 |
+| [Shared base (helpers, database updates, version, menus, module switches)](#platform) | 80 | 15 | 12 | 46 | 225 | 47 |
+| [Our checks (hooks, consistency, portability, AI wall, verify, feature map)](#checks) | 213 | 2 | 2 | 16 | 45 | 7 |
 | [Development mode (a production copy on a test server)](#dev_mode) | 1 | 2 | 2 | 0 | 0 | 6 |
 | [Restore from Admin > Backup](#backup_restore) | 1 | 1 | 2 | 0 | 0 | 4 |
 | [Cron health (warning, emails, /mit_health.php)](#cron_health) | 3 | 2 | 2 | 0 | 0 | 7 |
@@ -22,13 +22,13 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 | [Project tickets kept apart](#projects) | 1 | 2 | 3 | 1 | 1 | 3 |
 | [Ticket page: layout, Read tick, timers, list views, Resolve - no response](#ticket_page) | 5 | 5 | 7 | 7 | 5 | 9 |
 | [Email reply "To" line (internal notes use ITFlow's @mentions)](#reply_recipients) | 0 | 1 | 0 | 0 | 0 | 0 |
-| [Times on ticket notes (start / end)](#reply_times) | 1 | 5 | 13 | 4 | 21 | 8 |
+| [Times on ticket notes (start / end)](#reply_times) | 1 | 5 | 14 | 4 | 21 | 8 |
 | [Quote pricing (cost, markup / margin) and line images](#quotes) | 3 | 4 | 9 | 8 | 20 | 9 |
 | [Procurement (to order, POs, receiving, ticket parts, parts on To Bill, vendor bills)](#procurement) | 12 | 12 | 38 | 22 | 131 | 21 |
 | [Quick ticket (top-bar window: client, contact, issue; the contact's open tickets; timer started)](#quick_ticket) | 0 | 1 | 0 | 0 | 0 | 0 |
 | [More bulk actions on the invoices list (mark sent / paid, send by email, cancel, delete)](#invoice_bulk) | 0 | 1 | 0 | 0 | 0 | 0 |
-| [Timesheets, payroll, leave, California rules, holidays, reimbursements](#timesheets) | 28 | 27 | 57 | 21 | 93 | 21 |
-| [QuickBooks Online (approvals, batches, locks, payments back)](#qbo) | 14 | 14 | 17 | 15 | 72 | 37 |
+| [Timesheets, payroll, leave, California rules, holidays, reimbursements](#timesheets) | 28 | 28 | 57 | 21 | 93 | 21 |
+| [QuickBooks Online (approvals, batches, locks, payments back)](#qbo) | 14 | 14 | 17 | 15 | 72 | 39 |
 | [Usage billing (counts on recurring lines, connectors, API)](#usage) | 13 | 4 | 19 | 15 | 53 | 8 |
 | [NinjaOne RMM sync and live status](#ninjaone) | 10 | 1 | 12 | 8 | 26 | 4 |
 | [Customer Thermometer surveys](#customer_thermometer) | 7 | 2 | 17 | 7 | 25 | 4 |
@@ -65,6 +65,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `admin/update.php`: MIT_CHANGELOG, mitVersion, mit_changelog_card, data-mit-itflow-version, data-mit-version, MountaineerIT
 - `agent/includes/get_side_nav_counts.php`: mitNavCachedCount, mit_to_bill
 - `agent/includes/side_nav.php`: mit_billing_nav
+- `agent/post/income.php`: mit_qbo
 - `agent/unbilled_time.php`: mit_to_bill
 - `agent/user/post/profile.php`: mitSessionRestamp
 - `api/v1/contracts/read.php`: mit_api
@@ -719,6 +720,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `functions/request.php`: flashAlert, redirect
 - `functions/sanitize.php`: escapeHtml, escapeSql
 - `functions/ticket.php`: ticketReference, ticketWorkTimesReady
+- `functions/ticket_internal.php`: internalTicketsReady
 - `functions/user_timezone.php`: timezoneFromView, timezoneShifted, timezoneToView, timezoneView
 
 **ITFlow tables** clients, notifications, ticket_replies, tickets
@@ -882,7 +884,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - Closure days are business_holidays (getBusinessHolidays, restampOpenSlaTickets).
 - change_client_ticket turns public replies internal (mitTsKeepPublicNotes runs first).
 
-**Tests** `tests/smoke/04-permissions.spec.js`, `tests/smoke/05-california.spec.js`, `tests/smoke/19-own-employment.spec.js`, `tests/smoke/29-payroll-payback.spec.js`, `tests/smoke/41-admin-employment.spec.js`, `tests/smoke/45-note-time-locks.spec.js`, `tests/smoke/31-rest-breaks.spec.js`, `tests/smoke/70-ts-permissions.spec.js`, `tests/smoke/71-payroll-numbers.spec.js`, `tests/smoke/72-module-switches.spec.js`, `tests/smoke/74-ts-ticket-moves.spec.js`, `tests/smoke/75-ts-admin-screens.spec.js`, `tests/smoke/76-trip-locks.spec.js`, `tests/smoke/77-sign-in-security.spec.js`, `tests/smoke/78-portal-sessions.spec.js`, `tests/smoke/79-platform-pages.spec.js`, `tests/scenarios/scenario-ts-approval-off.php`, `tests/scenarios/scenario-ts-california.php`, `tests/scenarios/scenario-ts-holidays.php`, `tests/scenarios/scenario-ts-leave.php`, `tests/scenarios/scenario-ts-misc.php`, `tests/scenarios/scenario-ts-payroll-payback.php`, `tests/scenarios/scenario-ts-period-hourly.php`, `tests/scenarios/scenario-ts-rate-missing.php`, `tests/scenarios/scenario-ts-zone-entry.php`, `tests/scenarios/scenario-ts-zone-switch-back.php`, `tests/scenarios/fixture-hourly.php`
+**Tests** `tests/smoke/04-permissions.spec.js`, `tests/smoke/05-california.spec.js`, `tests/smoke/19-own-employment.spec.js`, `tests/smoke/29-payroll-payback.spec.js`, `tests/smoke/41-admin-employment.spec.js`, `tests/smoke/45-note-time-locks.spec.js`, `tests/smoke/31-rest-breaks.spec.js`, `tests/smoke/70-ts-permissions.spec.js`, `tests/smoke/71-payroll-numbers.spec.js`, `tests/smoke/72-module-switches.spec.js`, `tests/smoke/74-ts-ticket-moves.spec.js`, `tests/smoke/75-ts-admin-screens.spec.js`, `tests/smoke/76-trip-locks.spec.js`, `tests/smoke/77-sign-in-security.spec.js`, `tests/smoke/78-portal-sessions.spec.js`, `tests/smoke/79-platform-pages.spec.js`, `tests/scenarios/scenario-ts-approval-off.php`, `tests/scenarios/scenario-ts-california.php`, `tests/scenarios/scenario-ts-holidays.php`, `tests/scenarios/scenario-ts-internal-tickets.php`, `tests/scenarios/scenario-ts-leave.php`, `tests/scenarios/scenario-ts-misc.php`, `tests/scenarios/scenario-ts-payroll-payback.php`, `tests/scenarios/scenario-ts-period-hourly.php`, `tests/scenarios/scenario-ts-rate-missing.php`, `tests/scenarios/scenario-ts-zone-entry.php`, `tests/scenarios/scenario-ts-zone-switch-back.php`, `tests/scenarios/fixture-hourly.php`
 
 **Hooks in ITFlow's files**
 
@@ -959,9 +961,11 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `agent/post/billing.php`: mitQboGuardInvoice, mitQboInvoiceLock, mitQboLineCategorySave, mit_why
 - `agent/post/client.php`: mitQboGuardClientDelete
 - `agent/post/expense.php`: mitQboGuardInvoice
+- `agent/post/income.php`: mitQboInvoiceLock, mitQboPaymentFromQbo, mit_qbo
 - `agent/post/invoice.php`: mitQboGuardEmail, mitQboGuardInvoice
 - `agent/post/payment.php`: mitQboGuardInvoice, mitQboGuardPayment, mitQboGuardPaymentEdit, mitQboTakesPayments
 - `agent/post/product.php`: mit_discount
+- `agent/post/project_phase.php`: mitQboGuardInvoice
 - `agent/post/ticket.php`: mitQboGuardInvoice
 - `agent/post/trip.php`: mitQboGuardInvoice
 - `api/v1/billing_lines.php`: mitQboApiCheck

@@ -369,6 +369,7 @@ hook	functions/calendar.php	mitProjectBookingItems	2
 hook	functions/calendar.php	mit_calendar	1
 hook	functions/calendar.php	mit_outlook	1
 hook	functions/client_overview.php	mitBoardVisibleSql	6
+hook	functions/client_overview.php	mitToBillPartsCount	2
 hook	functions/contract.php	MountaineerIT	1
 hook	functions/contract.php	mitContractUnlimitedInput	2
 hook	functions/contract_hours.php	MountaineerIT	7
@@ -382,6 +383,7 @@ hook	functions/cron_health.php	mitCronExtraProblems	4
 hook	functions/cron_health.php	mit_cron_health	1
 hook	functions/dashboard.php	mitBoardDashAnd	6
 hook	functions/dashboard.php	mitBoardDashQuietSql	2
+hook	functions/dashboard.php	mitToBillPartsCount	2
 hook	functions/dev_mode.php	mitDevRetireOldLines	2
 hook	functions/dispatch.php	mitDispatchBoardSql	4
 hook	functions/dispatch.php	mitDispatchLevel	4

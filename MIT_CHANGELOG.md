@@ -23,6 +23,9 @@ CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to
   - Fixes found while testing the merge: To Bill no longer counts parts on tickets with no client; Invoice Approvals and QuickBooks Batches
     show in the menu without Purchasing access; Bill Phase and Income's bulk Edit respect QuickBooks; purchase order lines can go on internal
     projects; a booked ticket merged into another has its booking cancelled; Internal tickets open the reply box on Internal note.
+  - Time on Internal tickets counts on timesheets as non-billable work, Internal notes included.
+  - A ticket in a project never takes an SLA, even one picked in Edit Ticket.
+  - The "To bill" tiles on the dashboard and client overview count parts on tickets too.
 
 ## 26.12.7.2 - 2026-12-07
 - Fix: in dark mode, text in client emails that carried its own black colour (Outlook does) was black on the dark ticket card. It now

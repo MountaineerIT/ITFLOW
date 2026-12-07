@@ -83,6 +83,14 @@ test('one client: parts beside the ticket, in the total, on the same invoice', a
     await expect(page.locator('.itflow-billing-stat', { hasText: 'To bill' }), 'the To bill figure says what is parts').toContainText('$255.00 of parts');
     // The client's menu: To Bill's badge counts the ticket and its two parts
     await expect(page.locator('nav.itflow-asset-tabs a[href^="unbilled_time.php?client_id="] .badge'), "the client's To Bill tab badge").toHaveText('3');
+    // ... and so does the client overview's "To bill" tile (ITFlow 26.12.8's tile + our parts line - the user's choice, 26.12.8.1)
+    await visit(page, `agent/client_overview.php?client_id=${made.a}`, errors);
+    const tile = page.locator(`a.itflow-dash-rail-item[href="/agent/unbilled_time.php?client_id=${made.a}"]`);
+    if (await tile.count()) { // MSP Align can stand in for the attention strip
+        await expect(tile.locator('.itflow-dash-rail-count'), 'the overview tile counts the parts').toHaveText('3');
+        await expect(tile, 'and says so').toContainText('2 parts');
+    }
+    await visit(page, `agent/unbilled_time.php?client_id=${made.a}`, errors);
 
     // Leave the cable for later, and bill the SSDs at 110
     const cable = card.locator('[data-mit-part-row]', { hasText: N.cable });

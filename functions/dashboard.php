@@ -330,6 +330,7 @@ function dashboardAttention($access) {
             $to_bill_parts['expense'] = intval(expenseUnbilledCount()['count']);
             $to_bill_parts['trip'] = moduleOn('trips') ? intval(tripUnbilledCount()['count']) : 0;
         }
+        if (function_exists('mitToBillPartsCount')) { $to_bill_parts['part'] = intval(mitToBillPartsCount()); } // Mountaineer IT: parts on tickets, as To Bill lists them
         $items[] = [
             'count' => array_sum($to_bill_parts),
             'label' => 'To bill', 'icon' => 'receipt', 'tone' => 'info',

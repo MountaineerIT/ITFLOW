@@ -266,11 +266,19 @@ function mitReplyWasPublicReady() {
     return $ready;
 }
 
-/** SQL: a note counted as public ticket time - public, or made internal only because its ticket moved to another client (M043). */
+/*
+ * SQL: a note counted as public ticket time - public, made internal only because its ticket moved to another client (M043), or on one
+ * of ITFlow's Internal tickets (our own work, no client - every note there is internal; the user's choice, 26.12.8.1). Needs `tickets` joined.
+ */
 function mitTsPublicNotesSql() {
-    return mitReplyWasPublicReady()
-        ? "(ticket_reply_type <> 'Internal' OR ticket_reply_id IN (SELECT reply_id FROM mit_reply_was_public))"
-        : "ticket_reply_type <> 'Internal'";
+    return '(' . (mitReplyWasPublicReady()
+        ? "ticket_reply_type <> 'Internal' OR ticket_reply_id IN (SELECT reply_id FROM mit_reply_was_public)"
+        : "ticket_reply_type <> 'Internal'") . ' OR ' . mitTsInternalTicketSql() . ')';
+}
+
+/** SQL: the joined ticket is one of ITFlow 26.12.8's Internal tickets (no client, marked internal) - '0' before ITFlow's update. */
+function mitTsInternalTicketSql() {
+    return function_exists('internalTicketsReady') && internalTicketsReady() ? '(tickets.ticket_client_id = 0 AND tickets.ticket_internal = 1)' : '0';
 }
 
 /**

@@ -1943,6 +1943,12 @@ model: see DEPLOYMENT.md.
   ticket_internal when giving an Internal ticket a client (`ticketInternalSql`; scenario-dispatch-internal); the trips bulk Edit holds every field of a
   timesheet-locked trip with its own message (smoke 76); ITFlow's `ticketMergeInto` cancels a merged ticket's booking (plain fix in functions/ticket.php -
   Dispatch's merge did it, the Merge window didn't; scenario-merge-booking); an Internal ticket's reply box opens on Internal note (smoke 43).
+  The user's choices after the pass: time on an Internal ticket is never billable on timesheets and always counted, Internal notes included
+  (`mitTsInternalTicketSql` in functions/mit_reply_times.php, used by `mitTsBillableSql` and `mitTsPublicNotesSql`, and mitTsReplyTimeGuard;
+  scenario-ts-internal-tickets); a project ticket never takes an SLA, not even one picked on Edit Ticket's Planning tab (plain fix in ITFlow's
+  applyTicketSla - the forced id goes through projectTicketsSlaOff too; edit_ticket logs the SLA change only when it was set; scenario-picks-project);
+  the dashboard's and client overview's "To bill" tiles count parts on tickets (one guarded line each in functions/dashboard.php dashboardAttention
+  and functions/client_overview.php - `mitToBillPartsCount`; smoke 85).
 - AI helper and ITFlow's Knowledge Base (Nov 22, 26.12.1 - the user's request: Ask Bob reads the new Knowledge Base; Write up can save to it,
   published or draft). Library: M070 `mit_ai_sources.kb_article_id` (UNIQUE, FK kb_articles CASCADE); `mitAiKbColumn` / `mitAiKbReady` (kbOn() + the
   column), `mitAiKbSource` - published (`kb_article_published_at` set), unarchived articles only (the user's choice), client 0 (any agent with Support view
