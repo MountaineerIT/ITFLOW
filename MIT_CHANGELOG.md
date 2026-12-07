@@ -4,6 +4,23 @@ Version = ITFlow's release + our iteration (26.10.1, 26.10.2 ...). It goes up wi
 again at .1 when an ITFlow release is merged. Newest first. Shown under Admin > Update. (ITFlow's own release notes are
 CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to develop since 15 October 2026.
 
+## 26.12.8.1 - 2026-12-07
+- ITFlow 26.12.8 merged (database 4.5.2 -> 4.5.6). ITFlow's own changes include:
+  - Shorter menus: Recurring Tickets is a tab of Tickets; Recurring Invoices and To Bill are tabs of Invoices; Dispatch is a tab of Calendar; Racks,
+    Certificates, Transactions, Texts, Recurring Expenses and Trips are tabs of the page beside them. Reports go from 35 to 24.
+  - One Bulk Action > Edit window on each list in place of the one-field bulk windows.
+  - Edit Ticket now sets the contact, vendor, project, assets and SLA plan; a hand-picked SLA plan is kept on later edits.
+  - Internal tickets: a ticket can be the company's own work with no client - never billable, shown as Internal.
+  - Project phases (stages with dates, an hours budget and billing per phase); a ticket can go on any client's project again.
+  - Ticket attachments: pictures as thumbnails with a previewer, and Save to Files.
+  - The client portal and public help center have a light / dark switch.
+  - Setting a password no longer wipes an agent's copy of the vault key when their vault isn't open.
+- Our changes with it:
+  - "This week" on Dispatch is gone (ITFlow dropped it).
+  - Our in-place SLA picker stays in the ticket's Details box.
+  - To Bill keeps its name and counts parts on tickets; the Dispatch tab counts unassigned tickets on your boards.
+  - The dark-mode fix for client emails now works in the portal's dark mode too.
+
 ## 26.12.7.2 - 2026-12-07
 - Fix: in dark mode, text in client emails that carried its own black colour (Outlook does) was black on the dark ticket card. It now
   takes the page's text colour (links the link colour) wherever it would be hard to read; a white signature block the email drew itself

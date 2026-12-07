@@ -1920,6 +1920,20 @@ model: see DEPLOYMENT.md.
     upload says why (`$GLOBALS['mit_brand_logo_problem']` -> `mitBrandLogoProblem()`, one line after settingsSaid in admin/post/settings_company.php);
     MSP Align's card says Off when set up but switched off; a bad "Also email" address is reported in the save message. Tests: smoke 03 (Theme
     in Company Details, Reset), 79 / 87 (the new admin menu), the integrations' specs look for their tab; scenario-board-quiet runs on a copy.
+- ITFlow 26.12.8 (Dec 7, 26.12.8.1 - master, 20 commits; database 4.5.2 -> 4.5.6): menus into tab groups (`functions/agent_nav.php` agentNavGroups -
+  Recurring Tickets a tab of Tickets, Recurring Invoices / Unbilled Time / a client's Income tabs of Invoices, Dispatch a tab of Calendar, Racks of Assets,
+  Certificates of Domains, Texts of Calls ...), one Bulk Action Edit window per list (functions/bulk_edit.php), Edit Ticket sets contact / vendor / project
+  / assets and the SLA (Planning tab - its Change SLA window is gone; a hand-picked plan is kept on later edits - our 26.12.1 fix taken as theirs),
+  Reports 35 -> 24, project phases (4.5.4), ticket attachments to Files (4.5.5), Internal tickets with no client (4.5.6 `tickets.ticket_internal`),
+  projects across clients again, portal / help center light or dark (`js/portal_theme.js`), user_config_calendar_first_day and the two dashboard
+  columns dropped (4.5.3). The user's choices: Dispatch's "This week" card goes with ITFlow (our board line on dispatchWeekStats went with it); our
+  in-place SLA picker stays in the Details box (fallback = ITFlow's Edit Ticket Planning tab); our dark-email fix also in the portal (one line in
+  `client/includes/footer.php`). What moved: the menu's To Bill label / parts count and Dispatch's count are one guarded line at the end of
+  agentNavGroups (`mitAgentNavGroups` in functions/mit_to_bill.php - Unbilled Time named "To Bill" with parts added to its count; the Dispatch tab counts
+  mitDispatchNavCount) - the side_nav / client_side_nav lines are gone; Dispatch's permission stays in dispatchCan; client delete keeps
+  clientDeleteForGood with ITFlow's new steps folded in (other clients' tickets off this client's projects, project_phases); the trips bulk Edit keeps
+  our timesheet locks per field (`$mit_value` in agent/post/trip.php); dashboard / client overview "To bill" tile counts keep our every-ticket / boards
+  lines. Our features take client 0 already (helpers, parts not billed without a client). Smoke 59 (portal test).
 - AI helper and ITFlow's Knowledge Base (Nov 22, 26.12.1 - the user's request: Ask Bob reads the new Knowledge Base; Write up can save to it,
   published or draft). Library: M070 `mit_ai_sources.kb_article_id` (UNIQUE, FK kb_articles CASCADE); `mitAiKbColumn` / `mitAiKbReady` (kbOn() + the
   column), `mitAiKbSource` - published (`kb_article_published_at` set), unarchived articles only (the user's choice), client 0 (any agent with Support view

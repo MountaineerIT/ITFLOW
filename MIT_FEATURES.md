@@ -7,7 +7,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 
 | Feature | Our files | Tests | ITFlow functions | Tables | Columns | ITFlow files hooked |
 |---|---|---|---|---|---|---|
-| [Shared base (helpers, database updates, version, menus, module switches)](#platform) | 80 | 15 | 12 | 46 | 225 | 45 |
+| [Shared base (helpers, database updates, version, menus, module switches)](#platform) | 80 | 15 | 12 | 46 | 225 | 46 |
 | [Our checks (hooks, consistency, portability, AI wall, verify, feature map)](#checks) | 209 | 2 | 2 | 16 | 45 | 7 |
 | [Development mode (a production copy on a test server)](#dev_mode) | 1 | 2 | 2 | 0 | 0 | 6 |
 | [Restore from Admin > Backup](#backup_restore) | 1 | 1 | 2 | 0 | 0 | 4 |
@@ -17,17 +17,17 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 | [Calendar (agent colours, booking ends, conflicts, Left behind, 7 days, weekday repeats, event agents, holidays, own time zone)](#calendar) | 4 | 11 | 12 | 2 | 3 | 11 |
 | [Microsoft 365 app, Graph mail, Outlook calendar per tech](#outlook_m365) | 14 | 8 | 21 | 12 | 58 | 16 |
 | [Additional techs (helpers) on tickets](#ticket_techs) | 1 | 3 | 8 | 9 | 38 | 10 |
-| [Dispatch board, Workload, This week](#dispatch) | 4 | 7 | 30 | 12 | 47 | 11 |
+| [Dispatch board, Workload, This week](#dispatch) | 4 | 7 | 30 | 12 | 47 | 10 |
 | [Service boards (routing, escalation, round-robin, by role, pickers, report)](#boards) | 10 | 10 | 51 | 12 | 51 | 28 |
 | [Project tickets kept apart](#projects) | 1 | 2 | 3 | 1 | 1 | 3 |
 | [Ticket page: layout, Read tick, timers, list views, Resolve - no response](#ticket_page) | 5 | 5 | 6 | 7 | 5 | 9 |
 | [Email reply "To" line (internal notes use ITFlow's @mentions)](#reply_recipients) | 0 | 1 | 0 | 0 | 0 | 0 |
-| [Times on ticket notes (start / end)](#reply_times) | 1 | 5 | 13 | 4 | 20 | 8 |
+| [Times on ticket notes (start / end)](#reply_times) | 1 | 5 | 13 | 4 | 21 | 8 |
 | [Quote pricing (cost, markup / margin) and line images](#quotes) | 3 | 4 | 9 | 8 | 20 | 9 |
-| [Procurement (to order, POs, receiving, ticket parts, parts on To Bill, vendor bills)](#procurement) | 12 | 12 | 38 | 22 | 131 | 22 |
+| [Procurement (to order, POs, receiving, ticket parts, parts on To Bill, vendor bills)](#procurement) | 12 | 12 | 38 | 22 | 131 | 21 |
 | [Quick ticket (top-bar window: client, contact, issue; the contact's open tickets; timer started)](#quick_ticket) | 0 | 1 | 0 | 0 | 0 | 0 |
 | [More bulk actions on the invoices list (mark sent / paid, send by email, cancel, delete)](#invoice_bulk) | 0 | 1 | 0 | 0 | 0 | 0 |
-| [Timesheets, payroll, leave, California rules, holidays, reimbursements](#timesheets) | 28 | 27 | 57 | 21 | 92 | 21 |
+| [Timesheets, payroll, leave, California rules, holidays, reimbursements](#timesheets) | 28 | 27 | 57 | 21 | 93 | 21 |
 | [QuickBooks Online (approvals, batches, locks, payments back)](#qbo) | 14 | 14 | 17 | 15 | 72 | 37 |
 | [Usage billing (counts on recurring lines, connectors, API)](#usage) | 13 | 4 | 19 | 15 | 53 | 8 |
 | [NinjaOne RMM sync and live status](#ninjaone) | 10 | 1 | 12 | 8 | 26 | 4 |
@@ -64,7 +64,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `admin/settings_module.php`: mit_modules_fields
 - `admin/update.php`: MIT_CHANGELOG, mitVersion, mit_changelog_card, data-mit-itflow-version, data-mit-version, MountaineerIT
 - `agent/includes/get_side_nav_counts.php`: mitNavCachedCount, mit_to_bill
-- `agent/includes/side_nav.php`: mit_billing_nav, mit_to_bill
+- `agent/includes/side_nav.php`: mit_billing_nav
 - `agent/unbilled_time.php`: mit_to_bill
 - `agent/user/post/profile.php`: mitSessionRestamp
 - `api/v1/contracts/read.php`: mit_api
@@ -77,6 +77,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `client/post.php`: mitSessionRestamp
 - `cron/mail_queue.php`: mitMailInlineImages, mit_common
 - `functions.php`: mit_ai_helper, mit_align, mit_boards, mit_common, mit_ninjaone, mit_qbo, mit_timesheets, mit_usage
+- `functions/agent_nav.php`: mit_to_bill
 - `functions/backup.php`: mit_feedback
 - `functions/backup_restore.php`: mit_backup_restore
 - `functions/contract_hours.php`: mit_label
@@ -491,7 +492,6 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 
 - `agent/ajax.php`: mitDispatchBeforeBook, mitDispatchEditNeeds, mit_dispatch, mit_dispatch_details_message, mit_why
 - `agent/dispatch.php`: mitDispatchEditNeeds, mitDispatchLevel, mitDispatchScheduleFields, mitDispatchViewerHours, mit_dispatch, mit_dispatch_extras
-- `agent/includes/side_nav.php`: mitDispatchLevel, mitDispatchNavCount, mit_dispatch_count
 - `agent/js/dispatch.js`: mit_dispatch
 - `agent/post/ticket.php`: mit_board
 - `api/v1/enforce_api_rbac.php`: mit_boards
@@ -721,7 +721,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 
 **ITFlow tables** clients, notifications, ticket_replies, tickets
 
-**ITFlow columns** client_id, client_name, notification_timestamp, notification_type, notification_user_id, ticket_client_id, ticket_id, ticket_number, ticket_prefix, ticket_reply_archived_at, ticket_reply_by, ticket_reply_created_at, ticket_reply_id, ticket_reply_ticket_id, ticket_reply_time_worked, ticket_reply_type, ticket_reply_work_end, ticket_reply_work_start, ticket_subject, user_id
+**ITFlow columns** client_id, client_name, notification_timestamp, notification_type, notification_user_id, ticket_client_id, ticket_id, ticket_internal, ticket_number, ticket_prefix, ticket_reply_archived_at, ticket_reply_by, ticket_reply_created_at, ticket_reply_id, ticket_reply_ticket_id, ticket_reply_time_worked, ticket_reply_type, ticket_reply_work_end, ticket_reply_work_start, ticket_subject, user_id
 
 **Watched in ITFlow's code** `ticket_reply_time_worked` `#hours` `#minutes` `#seconds` `flashAlert`
 
@@ -788,9 +788,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 **Hooks in ITFlow's files**
 
 - `agent/ajax.php`: mitPartLineQtyProblem, mit_why
-- `agent/includes/client_side_nav.php`: mitToBillPartsCount, mit_client_parts
 - `agent/includes/get_side_nav_counts.php`: mitToBillPartsCount, mit_to_bill
-- `agent/includes/side_nav.php`: mit_to_bill
 - `agent/invoice.php`: mitProcInvoiceMenuItem, mitProcInvoiceSummary, mit-invoice
 - `agent/modals/purchasing/po_decide.php`: mitPoSeenTotalField
 - `agent/modals/quote/quote_to_invoice.php`: mitProcQuoteConvertFields
@@ -804,6 +802,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `agent/unbilled_time.php`: mitToBillCard, mitToBillCell, mitToBillHead, mitToBillMerge, mitToBillRowAttrs, mitToBillScript, mitToBillStatNote, mitToBillTotals, mit_part_value, mit_to_bill
 - `api/v1/enforce_api_rbac.php`: mit_ticket_parts
 - `functions.php`: mit_procurement
+- `functions/agent_nav.php`: mitAgentNavGroups, mit_to_bill
 - `functions/billing.php`: mitProcQuoteConvertGroups, mitTicketPartsLineGone
 - `functions/purchase_orders.php`: mitPoMayApproveOwn, mitPoSeenTotalProblem, mitPoTellSwitches, mitProcAfterReceive, mitProcReceiveNoShelf, mitProcUndoReceiptExtras, mit_po_receipt_extras, mit_bell, mit_own
 - `functions/ticket.php`: mitTicketPartsDeleting
@@ -892,7 +891,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `agent/modals/trip/trip_form.php`: mitReimbTripRateNote
 - `agent/post/client.php`: mitTsDeleteGuard
 - `agent/post/ticket.php`: mitTsReplyTimeGuard, mit_reply_times
-- `agent/post/trip.php`: mitReimbTripLocked, mitReimbTripWhyLocked, mit_why
+- `agent/post/trip.php`: mitReimbTripLocked, mitReimbTripWhyLocked, mit_value, mit_why
 - `agent/ticket.php`: mitReimbMenuItem, mitReimbTicketCard, mit_ticket_layout
 - `agent/user/post/profile.php`: mitTsSavePreferences
 - `agent/user/user_preferences.php`: mitTsPreferenceFields
@@ -929,7 +928,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 
 **ITFlow tables** accounts, business_holidays, categories, clients, companies, credentials, expenses, history, modules, notifications, reimbursements, settings, tags, ticket_replies, tickets, trips, user_role_permissions, user_roles, user_settings, users, vendors
 
-**ITFlow columns** account_archived_at, account_id, account_name, category_archived_at, category_id, category_name, category_type, client_id, client_name, company_currency, company_id, config_enable_cron, config_mileage_rate, expense_account_id, expense_amount, expense_archived_at, expense_category_id, expense_client_id, expense_currency_code, expense_date, expense_description, expense_id, expense_paid_by, expense_receipt, expense_reference, expense_reimbursement_id, expense_vendor_id, holiday_date, holiday_id, holiday_name, invite_id, invoice_id, module_id, module_name, notification_action, notification_entity_id, notification_timestamp, notification_type, notification_user_id, reimbursement_date, reimbursement_expense_id, reimbursement_id, reimbursement_reference, reimbursement_user_id, role_archived_at, role_id, role_is_admin, role_name, round_trip, ticket_billable, ticket_client_id, ticket_closed_at, ticket_id, ticket_number, ticket_prefix, ticket_reply_archived_at, ticket_reply_by, ticket_reply_created_at, ticket_reply_id, ticket_reply_ticket_id, ticket_reply_time_worked, ticket_reply_type, ticket_reply_work_start, ticket_subject, trip_archived_at, trip_client_id, trip_date, trip_destination, trip_expense_id, trip_id, trip_miles, trip_own_vehicle, trip_purpose, trip_source, trip_ticket_id, trip_user_id, user_archived_at, user_avatar, user_config_timezone, user_created_at, user_email, user_id, user_name, user_role_id, user_role_permission_level, user_status, user_type, vendor_archived_at, vendor_client_id, vendor_description, vendor_id, vendor_name
+**ITFlow columns** account_archived_at, account_id, account_name, category_archived_at, category_id, category_name, category_type, client_id, client_name, company_currency, company_id, config_enable_cron, config_mileage_rate, expense_account_id, expense_amount, expense_archived_at, expense_category_id, expense_client_id, expense_currency_code, expense_date, expense_description, expense_id, expense_paid_by, expense_receipt, expense_reference, expense_reimbursement_id, expense_vendor_id, holiday_date, holiday_id, holiday_name, invite_id, invoice_id, module_id, module_name, notification_action, notification_entity_id, notification_timestamp, notification_type, notification_user_id, reimbursement_date, reimbursement_expense_id, reimbursement_id, reimbursement_reference, reimbursement_user_id, role_archived_at, role_id, role_is_admin, role_name, round_trip, ticket_billable, ticket_client_id, ticket_closed_at, ticket_id, ticket_internal, ticket_number, ticket_prefix, ticket_reply_archived_at, ticket_reply_by, ticket_reply_created_at, ticket_reply_id, ticket_reply_ticket_id, ticket_reply_time_worked, ticket_reply_type, ticket_reply_work_start, ticket_subject, trip_archived_at, trip_client_id, trip_date, trip_destination, trip_expense_id, trip_id, trip_miles, trip_own_vehicle, trip_purpose, trip_source, trip_ticket_id, trip_user_id, user_archived_at, user_avatar, user_config_timezone, user_created_at, user_email, user_id, user_name, user_role_id, user_role_permission_level, user_status, user_type, vendor_archived_at, vendor_client_id, vendor_description, vendor_id, vendor_name
 
 **Watched in ITFlow's code** `ticket_reply_time_worked` `trip_own_vehicle` `tripClaim` `expenseReimburse` `reimbursementDelete` `expense_paid_by` `config_mileage_rate` `getBusinessHolidays`
 
