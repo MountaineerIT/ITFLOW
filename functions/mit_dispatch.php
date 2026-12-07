@@ -159,7 +159,7 @@ function mitDispatchDetails($ticket_id) {
         return $list;
     };
     return [
-        'ticket' => ['subject' => $row['ticket_subject'], 'client_id' => intval($row['ticket_client_id']), 'contact_id' => intval($row['ticket_contact_id']), 'priority' => $row['ticket_priority'],
+        'ticket' => ['subject' => $row['ticket_subject'], 'client_id' => intval($row['ticket_client_id']), 'internal' => function_exists('ticketIsInternal') && ticketIsInternal($row), 'contact_id' => intval($row['ticket_contact_id']), 'priority' => $row['ticket_priority'],
             'status_id' => intval($row['ticket_status']), 'category_id' => $category_id, 'sla_id' => $sla_id],
         // The statuses an agent may set by hand (ITFlow's own list), plus the one it has now when that is not one of them (New)
         'statuses' => array_values(array_map(function ($status) {
@@ -294,12 +294,12 @@ function mitDispatchSaveDetails($ticket_id, array $post) {
         mitTsKeepPublicNotes($ticket_id); // their time stays on timesheets
         mysqli_query($mysqli, "UPDATE ticket_replies SET ticket_reply_type = 'Internal' WHERE ticket_reply_ticket_id = $ticket_id AND ticket_reply_type = 'Public'");
         mysqli_query($mysqli, "UPDATE tickets SET ticket_client_id = $client_id, ticket_contact_id = 0, ticket_asset_id = 0, ticket_location_id = 0,
-            ticket_vendor_id = $vendor_id, ticket_project_id = $project_id WHERE ticket_id = $ticket_id LIMIT 1");
+            ticket_vendor_id = $vendor_id, ticket_project_id = $project_id" . (function_exists('ticketInternalSql') ? ticketInternalSql($client_id) : '') . " WHERE ticket_id = $ticket_id LIMIT 1");
         mysqli_query($mysqli, "DELETE FROM ticket_assets WHERE ticket_id = $ticket_id");
         mitTicketClientMoved($ticket_id, $client_id);
         // As ITFlow's change_client_ticket: the driving for it goes with it - not to the old client's site
         mysqli_query($mysqli, "UPDATE trips SET trip_client_id = $client_id, trip_location_id = 0 WHERE trip_ticket_id = $ticket_id");
-        $old_name = $old_client_id ? (string) $row['client_name'] : 'no client';
+        $old_name = $old_client_id ? (string) $row['client_name'] : (function_exists('ticketIsInternal') && ticketIsInternal($row) ? 'Internal' : 'no client'); // as ITFlow's change_client_ticket
         logTicketHistory($ticket_id, "$session_name moved the ticket from " . escapeSql($old_name) . " to " . escapeSql($client_name));
         logAudit("Ticket", "Change", "$session_name moved ticket $reference from " . escapeSql($old_name) . " to " . escapeSql($client_name), $client_id, $ticket_id);
         $changed[] = "client $client_name";

@@ -77,10 +77,19 @@ test('an own-vehicle trip on a submitted timesheet day: no logging, changing or 
 
     // Bulk edit (Trips > tick > Set): the locked trip keeps its vehicle and the made-by-a-ticket one its driver
     const other = Number(db.val(`SELECT user_id FROM users WHERE user_id <> ${made.tech} AND user_archived_at IS NULL AND user_status = 1 AND user_type = 1 ORDER BY user_id LIMIT 1`) || 0);
-    await postTrip(page, { bulk_edit_trips: '1', field: 'vehicle', value: '0', 'trip_ids[]': [String(made.lockedTrip)] });
+    // ITFlow 26.12.8's one Edit window posts each field by name (functions/bulk_edit.php); a free trip beside them shows the post is a real one
+    const freeTrip = db.insert(`INSERT INTO trips SET trip_date = '${OPEN_DAY}', trip_purpose = ${db.q(made.purpose)}, trip_source = 'Office', trip_destination = 'Client site',
+        trip_miles = 5, round_trip = 0, trip_own_vehicle = 1, trip_user_id = ${made.tech}, trip_created_by = 1`);
+    const answer = await postTrip(page, { bulk_edit_trips: '1', vehicle: '0', 'trip_ids[]': [String(made.lockedTrip), String(freeTrip)] });
     expect(db.val(`SELECT trip_own_vehicle FROM trips WHERE trip_id = ${made.lockedTrip}`), 'bulk vehicle change refused on the locked day').toBe('1');
+    expect(db.val(`SELECT trip_own_vehicle FROM trips WHERE trip_id = ${freeTrip}`), 'the free trip beside it changed').toBe('0');
+    expect(answer.text, 'the message says a timesheet kept it').toContain('on a timesheet handed in');
+    // Its client too, as a single edit refuses any change to it
+    const client = Number(db.val('SELECT client_id FROM clients WHERE client_archived_at IS NULL ORDER BY client_id LIMIT 1'));
+    await postTrip(page, { bulk_edit_trips: '1', client: String(client), 'trip_ids[]': [String(made.lockedTrip)] });
+    expect(Number(db.val(`SELECT trip_client_id FROM trips WHERE trip_id = ${made.lockedTrip}`)), 'bulk client change refused on the locked day').toBe(0);
     if (other) {
-        await postTrip(page, { bulk_edit_trips: '1', field: 'driver', value: String(other), 'trip_ids[]': [String(made.reimbTrip)] });
+        await postTrip(page, { bulk_edit_trips: '1', driver: String(other), 'trip_ids[]': [String(made.reimbTrip)] });
         expect(Number(trip(made.reimbTrip).trip_user_id), 'bulk driver change refused on a ticket\'s mileage').toBe(made.tech);
     }
 

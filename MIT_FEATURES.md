@@ -8,7 +8,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 | Feature | Our files | Tests | ITFlow functions | Tables | Columns | ITFlow files hooked |
 |---|---|---|---|---|---|---|
 | [Shared base (helpers, database updates, version, menus, module switches)](#platform) | 80 | 15 | 12 | 46 | 225 | 46 |
-| [Our checks (hooks, consistency, portability, AI wall, verify, feature map)](#checks) | 209 | 2 | 2 | 16 | 45 | 7 |
+| [Our checks (hooks, consistency, portability, AI wall, verify, feature map)](#checks) | 210 | 2 | 2 | 16 | 45 | 7 |
 | [Development mode (a production copy on a test server)](#dev_mode) | 1 | 2 | 2 | 0 | 0 | 6 |
 | [Restore from Admin > Backup](#backup_restore) | 1 | 1 | 2 | 0 | 0 | 4 |
 | [Cron health (warning, emails, /mit_health.php)](#cron_health) | 3 | 2 | 2 | 0 | 0 | 7 |
@@ -17,7 +17,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 | [Calendar (agent colours, booking ends, conflicts, Left behind, 7 days, weekday repeats, event agents, holidays, own time zone)](#calendar) | 4 | 11 | 12 | 2 | 3 | 11 |
 | [Microsoft 365 app, Graph mail, Outlook calendar per tech](#outlook_m365) | 14 | 8 | 21 | 12 | 58 | 16 |
 | [Additional techs (helpers) on tickets](#ticket_techs) | 1 | 3 | 8 | 9 | 38 | 10 |
-| [Dispatch board, Workload, This week](#dispatch) | 4 | 7 | 30 | 12 | 47 | 10 |
+| [Dispatch board, Workload, This week](#dispatch) | 4 | 7 | 32 | 12 | 47 | 10 |
 | [Service boards (routing, escalation, round-robin, by role, pickers, report)](#boards) | 10 | 10 | 51 | 12 | 51 | 28 |
 | [Project tickets kept apart](#projects) | 1 | 2 | 3 | 1 | 1 | 3 |
 | [Ticket page: layout, Read tick, timers, list views, Resolve - no response](#ticket_page) | 5 | 5 | 6 | 7 | 5 | 9 |
@@ -515,6 +515,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `functions/sla.php`: applyTicketSla
 - `functions/ticket.php`: ticketCategoryId, ticketClientOwnedAssetIds, ticketClientOwnedId, ticketIsOpen, ticketReference, ticketRow, ticketScheduleValue, ticketSetOtherAssets
 - `functions/ticket_fields.php`: ticketChangePriority, ticketChangeStatus, ticketPickableStatuses
+- `functions/ticket_internal.php`: ticketInternalSql, ticketIsInternal
 - `functions/user_timezone.php`: timezoneShifted, timezoneView
 
 **ITFlow tables** assets, categories, clients, contacts, credentials, modules, notifications, slas, ticket_assets, ticket_replies, tickets, trips

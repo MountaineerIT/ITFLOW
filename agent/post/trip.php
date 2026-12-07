@@ -168,14 +168,15 @@ if (isset($_POST['bulk_edit_trips'])) {
     foreach ($plans as $field => [$set, $label, $skip]) {
         $count = 0;
         $kept = 0;
+        $mit_held = 0; // Mountaineer IT: held by a timesheet
         foreach ($trip_ids as $trip_id) {
             $row = tripRow($trip_id);
             if (!$row) {
                 continue;
             }
             $mit_value = intval($_POST[$field] ?? 0);
-            if (function_exists('mitReimbTripLocked') && (mitReimbTripLocked($trip_id) || (in_array($field, ['driver', 'vehicle'], true) && mitReimbTripWhyLocked($trip_id, $field === 'driver' ? ['driver' => $mit_value] : ['own_vehicle' => $mit_value]) !== ''))) { // Mountaineer IT: a timesheet's mileage changes there; a locked timesheet day
-                $kept++;
+            if (function_exists('mitReimbTripLocked') && (mitReimbTripLocked($trip_id) || mitReimbTripWhyLocked($trip_id, ['driver' => ['driver' => $mit_value], 'vehicle' => ['own_vehicle' => $mit_value]][$field] ?? []) !== '')) { // Mountaineer IT: a timesheet's mileage changes there; paid through payroll or on a locked timesheet day - as a single edit
+                $mit_held++;
                 continue;
             }
             mysqli_query($mysqli, "UPDATE trips SET $set WHERE trip_id = $trip_id" . ($skip !== '' ? " AND $skip" : ''));
@@ -189,8 +190,9 @@ if (isset($_POST['bulk_edit_trips'])) {
         logAudit("Trip", "Bulk Edit", "$session_name set " . escapeSql($label) . " on $count trip" . ($count === 1 ? '' : 's'));
 
         $lines[] = "Set " . escapeHtml($label) . " on <strong>$count</strong> trip" . ($count === 1 ? '' : 's')
-            . ($kept ? " - $kept " . ($kept === 1 ? 'was' : 'were') . ' left as ' . ($kept === 1 ? 'it was' : 'they were') . ', ' . ($skip === 'trip_expense_id = 0' ? 'paid back for already' : 'billed already') : '');
-        $warning = $warning || $kept;
+            . ($kept ? " - $kept " . ($kept === 1 ? 'was' : 'were') . ' left as ' . ($kept === 1 ? 'it was' : 'they were') . ', ' . ($skip === 'trip_expense_id = 0' ? 'paid back for already' : 'billed already') : '')
+            . ($mit_held ? " - $mit_held " . ($mit_held === 1 ? 'is' : 'are') . ' on a timesheet handed in or paid through payroll, left as ' . ($mit_held === 1 ? 'it was' : 'they were') : ''); // Mountaineer IT
+        $warning = $warning || $kept || $mit_held;
     }
 
     flashAlert(implode('<br>', $lines), $warning ? 'warning' : 'success');
