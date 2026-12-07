@@ -24,7 +24,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 | [Email reply "To" line (internal notes use ITFlow's @mentions)](#reply_recipients) | 0 | 1 | 0 | 0 | 0 | 0 |
 | [Times on ticket notes (start / end)](#reply_times) | 1 | 5 | 14 | 4 | 21 | 8 |
 | [Quote pricing (cost, markup / margin) and line images](#quotes) | 3 | 4 | 9 | 8 | 20 | 9 |
-| [Procurement (to order, POs, receiving, ticket parts, parts on To Bill, vendor bills)](#procurement) | 12 | 12 | 38 | 22 | 131 | 21 |
+| [Procurement (to order, POs, receiving, ticket parts, parts on To Bill, vendor bills)](#procurement) | 12 | 12 | 38 | 22 | 131 | 23 |
 | [Quick ticket (top-bar window: client, contact, issue; the contact's open tickets; timer started)](#quick_ticket) | 0 | 1 | 0 | 0 | 0 | 0 |
 | [More bulk actions on the invoices list (mark sent / paid, send by email, cancel, delete)](#invoice_bulk) | 0 | 1 | 0 | 0 | 0 | 0 |
 | [Timesheets, payroll, leave, California rules, holidays, reimbursements](#timesheets) | 28 | 28 | 57 | 21 | 93 | 21 |
@@ -808,6 +808,8 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `functions.php`: mit_procurement
 - `functions/agent_nav.php`: mitAgentNavGroups, mit_to_bill
 - `functions/billing.php`: mitProcQuoteConvertGroups, mitTicketPartsLineGone
+- `functions/client_overview.php`: mitToBillPartsCount
+- `functions/dashboard.php`: mitToBillPartsCount
 - `functions/purchase_orders.php`: mitPoMayApproveOwn, mitPoSeenTotalProblem, mitPoTellSwitches, mitProcAfterReceive, mitProcReceiveNoShelf, mitProcUndoReceiptExtras, mit_po_receipt_extras, mit_bell, mit_own
 - `functions/ticket.php`: mitTicketPartsDeleting
 - `includes/cron_jobs.php`: mit_procurement_parts, mit_procurement_tidy
