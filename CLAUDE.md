@@ -1934,6 +1934,15 @@ model: see DEPLOYMENT.md.
   clientDeleteForGood with ITFlow's new steps folded in (other clients' tickets off this client's projects, project_phases); the trips bulk Edit keeps
   our timesheet locks per field (`$mit_value` in agent/post/trip.php); dashboard / client overview "To bill" tile counts keep our every-ticket / boards
   lines. Our features take client 0 already (helpers, parts not billed without a client). Smoke 59 (portal test).
+  Functional pass (Dec 7, 4 testers): parts on tickets with no client are left out of the To Bill count (`mitUnbilledPartsCount`; scenario-parts-internal);
+  our Billing menu entries (Usage Review, Invoice Approvals, QuickBooks Batches) need Sales, not Purchasing (`side_nav.php` - they sat inside ITFlow's
+  poLevel block; smoke 79); Bill Phase (`agent/post/project_phase.php` bill_project_phase) refuses an invoice in a QuickBooks batch (`mitQboGuardInvoice`,
+  smoke 66 door), Income's bulk Edit leaves payments that follow QuickBooks (`mitQboPaymentFromQbo`, `$mit_qbo` in agent/post/income.php; smoke 66), the
+  QuickBooks strip hides ITFlow's Add Unbilled Work (`invoice_add_unbilled`); a client's PO line may go on an internal project and our project pickers offer
+  internal projects (`mitPoSetProject`, `mitProcProjectOptions` - ITFlow's rule now; scenario-procurement-project); Dispatch's details clear
+  ticket_internal when giving an Internal ticket a client (`ticketInternalSql`; scenario-dispatch-internal); the trips bulk Edit holds every field of a
+  timesheet-locked trip with its own message (smoke 76); ITFlow's `ticketMergeInto` cancels a merged ticket's booking (plain fix in functions/ticket.php -
+  Dispatch's merge did it, the Merge window didn't; scenario-merge-booking); an Internal ticket's reply box opens on Internal note (smoke 43).
 - AI helper and ITFlow's Knowledge Base (Nov 22, 26.12.1 - the user's request: Ask Bob reads the new Knowledge Base; Write up can save to it,
   published or draft). Library: M070 `mit_ai_sources.kb_article_id` (UNIQUE, FK kb_articles CASCADE); `mitAiKbColumn` / `mitAiKbReady` (kbOn() + the
   column), `mitAiKbSource` - published (`kb_article_published_at` set), unarchived articles only (the user's choice), client 0 (any agent with Support view

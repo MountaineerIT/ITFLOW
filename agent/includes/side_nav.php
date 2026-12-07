@@ -218,8 +218,8 @@
                             </p>
                         </a>
                     </li>
-                    <?php require __DIR__ . '/mit_billing_nav.php'; // Mountaineer IT: Unbilled Parts, Usage Review, Invoice Approvals, QuickBooks Batches ?>
                 <?php } ?>
+                <?php if ($config_module_enable_accounting == 1 && lookupUserPermission("module_sales") >= 1) { require __DIR__ . '/mit_billing_nav.php'; } // Mountaineer IT: Usage Review, Invoice Approvals, QuickBooks Batches - Sales view, with or without Purchasing ?>
 
 
                 <?php if ($config_module_enable_accounting == 1) { ?>

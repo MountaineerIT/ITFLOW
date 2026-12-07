@@ -569,6 +569,11 @@ function ticketMergeInto($child, $parent, $comment, $move_replies = false) {
     $child_details = mysqli_real_escape_string($mysqli, (string) $child['ticket_details']);
     $parent_url = escapeSql(ticketUrl($parent_id, $parent['ticket_client_id']));
 
+    // A booked ticket merged away is no longer booked - its tech and contact told, as Dispatch's merge does (read again: that one cancels first)
+    if (!empty(getFieldById('tickets', $ticket_id, 'ticket_schedule'))) {
+        ticketCancelSchedule(ticketRow($ticket_id) ?: $child);
+    }
+
     if ($move_replies) {
         // The replies' attachments go with them - rows and files (uploads/tickets/<ticket id>/) - or
         // they would be left on a ticket the replies are no longer on

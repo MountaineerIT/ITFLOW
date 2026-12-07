@@ -149,6 +149,7 @@ if (isset($_POST['bill_project_phase'])) {
         redirect();
     }
 
+    if (intval($_POST['invoice_id'] ?? 0) && function_exists('mitQboGuardInvoice')) { mitQboGuardInvoice(intval($_POST['invoice_id'])); } // Mountaineer IT: not onto an invoice locked in a QuickBooks batch
     $done = projectPhaseBill($phase, [
         'lines' => (string) ($_POST['lines'] ?? 'phase'),
         'invoice_id' => intval($_POST['invoice_id'] ?? 0),

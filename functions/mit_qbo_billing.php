@@ -1061,13 +1061,13 @@ function mitQboInvoiceBar($invoice_id) {
     }
     // While QuickBooks handles them, ITFlow's own email and (for invoices in QuickBooks) payment buttons and edits are hidden;
     // the handlers refuse them anyway
-    $hide = mitQboConnected() ? ['[data-modal-url*="invoice_email.php"]', 'button[form="quickSendInvoice"]'] : [];
+    $hide = mitQboConnected() ? ['[data-modal-url*="invoice_email.php"]'] : [];
     if ($entry) {
         // ITFlow 26.11's shared document page: the line menu (Edit / Remove), the add-a-line row, AI lines, drag handles
         $hide = array_merge($hide, ['[data-modal-url*="invoice_edit.php"]', '[data-modal-url*="billing_item.php"]', 'a[href*="billing_item_delete="]',
             '#add-line', '[data-billing-ai]', '.itflow-paper-actions', 'a[href*="billing_remove_tax="]', 'a[href*="cancel_invoice="]', 'a[href*="delete_invoice="]',
             '[data-modal-url*="invoice_mark_sent.php"]', '#items .drag-handle', '[data-modal-url*="payment_add.php"]', '[data-modal-url*="payment_saved_method_add.php"]',
-            '[data-modal-url*="invoice_add_ticket"]', '[data-modal-url*="invoice_add_expense"]', '[data-modal-url*="invoice_add_trip"]']);
+            '[data-modal-url*="invoice_add_unbilled"]']); // ITFlow 26.12.8's Add Unbilled Work window
     }
     // ITFlow 26.11.8 edits a line's name / quantity / price where it sits - not on a locked invoice (the handler refuses anyway)
     $no_edit = $entry ? '<style>#items [data-line-field] { pointer-events: none; cursor: default; }</style>' : '';

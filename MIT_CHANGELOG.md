@@ -20,6 +20,9 @@ CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to
   - Our in-place SLA picker stays in the ticket's Details box.
   - To Bill keeps its name and counts parts on tickets; the Dispatch tab counts unassigned tickets on your boards.
   - The dark-mode fix for client emails now works in the portal's dark mode too.
+  - Fixes found while testing the merge: To Bill no longer counts parts on tickets with no client; Invoice Approvals and QuickBooks Batches
+    show in the menu without Purchasing access; Bill Phase and Income's bulk Edit respect QuickBooks; purchase order lines can go on internal
+    projects; a booked ticket merged into another has its booking cancelled; Internal tickets open the reply box on Internal note.
 
 ## 26.12.7.2 - 2026-12-07
 - Fix: in dark mode, text in client emails that carried its own black colour (Outlook does) was black on the dark ticket card. It now

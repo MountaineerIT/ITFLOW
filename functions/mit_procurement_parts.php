@@ -165,11 +165,13 @@ function mitProcOpenProjects() {
     return $projects;
 }
 
-/** A client's open projects as <option>s (client 0 = our own projects). */
+/** A client's open projects as <option>s, then our own (internal) ones - since ITFlow 26.12.8 an internal project takes any client's work. */
 function mitProcProjectOptions($client_id, $selected) {
     $html = '<option value="0">- None -</option>';
-    foreach (mitProcOpenProjects() as $project) {
-        if ($project['client'] === intval($client_id)) {
+    $projects = mitProcOpenProjects();
+    usort($projects, function ($a, $b) { return ($b['client'] <=> $a['client']); }); // the client's first, internal after
+    foreach ($projects as $project) {
+        if ($project['client'] === intval($client_id) || $project['client'] === 0) {
             $html .= '<option value="' . $project['id'] . '"' . ($project['id'] === intval($selected) ? ' selected' : '') . '>' . escapeHtml($project['label']) . '</option>';
         }
     }
@@ -373,7 +375,7 @@ function mitUnbilledPartsCount($client_id = 0) {
         LEFT JOIN tickets ON tickets.ticket_id = parts.ticket_id
         LEFT JOIN invoices ON invoices.invoice_id = parts.invoice_id AND parts.invoice_id > 0
         LEFT JOIN order_items proc ON proc.order_item_id = parts.proc_item_id AND parts.proc_item_id > 0
-        WHERE (parts.invoice_id = 0 OR invoices.invoice_id IS NULL) AND " . MIT_PART_BILLABLE_SQL . (intval($client_id) ? " AND " . MIT_PART_CLIENT_SQL . " = " . intval($client_id) : '')
+        WHERE (parts.invoice_id = 0 OR invoices.invoice_id IS NULL) AND " . MIT_PART_BILLABLE_SQL . (intval($client_id) ? " AND " . MIT_PART_CLIENT_SQL . " = " . intval($client_id) : " AND " . MIT_PART_CLIENT_SQL . " > 0") // a part with no client (ITFlow's Internal tickets) is never billed
         . clientScopeSql(MIT_PART_CLIENT_SQL)))[0] ?? 0);
 }
 

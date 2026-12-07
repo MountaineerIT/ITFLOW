@@ -8,7 +8,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 | Feature | Our files | Tests | ITFlow functions | Tables | Columns | ITFlow files hooked |
 |---|---|---|---|---|---|---|
 | [Shared base (helpers, database updates, version, menus, module switches)](#platform) | 80 | 15 | 12 | 46 | 225 | 46 |
-| [Our checks (hooks, consistency, portability, AI wall, verify, feature map)](#checks) | 210 | 2 | 2 | 16 | 45 | 7 |
+| [Our checks (hooks, consistency, portability, AI wall, verify, feature map)](#checks) | 212 | 2 | 2 | 16 | 45 | 7 |
 | [Development mode (a production copy on a test server)](#dev_mode) | 1 | 2 | 2 | 0 | 0 | 6 |
 | [Restore from Admin > Backup](#backup_restore) | 1 | 1 | 2 | 0 | 0 | 4 |
 | [Cron health (warning, emails, /mit_health.php)](#cron_health) | 3 | 2 | 2 | 0 | 0 | 7 |
@@ -20,7 +20,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 | [Dispatch board, Workload, This week](#dispatch) | 4 | 7 | 32 | 12 | 47 | 10 |
 | [Service boards (routing, escalation, round-robin, by role, pickers, report)](#boards) | 10 | 10 | 51 | 12 | 51 | 28 |
 | [Project tickets kept apart](#projects) | 1 | 2 | 3 | 1 | 1 | 3 |
-| [Ticket page: layout, Read tick, timers, list views, Resolve - no response](#ticket_page) | 5 | 5 | 6 | 7 | 5 | 9 |
+| [Ticket page: layout, Read tick, timers, list views, Resolve - no response](#ticket_page) | 5 | 5 | 7 | 7 | 5 | 9 |
 | [Email reply "To" line (internal notes use ITFlow's @mentions)](#reply_recipients) | 0 | 1 | 0 | 0 | 0 | 0 |
 | [Times on ticket notes (start / end)](#reply_times) | 1 | 5 | 13 | 4 | 21 | 8 |
 | [Quote pricing (cost, markup / margin) and line images](#quotes) | 3 | 4 | 9 | 8 | 20 | 9 |
@@ -268,7 +268,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `agent/tickets.php`: mitClientTiles
 - `agent/user/post/profile.php`: mitThemeSavePreference
 - `agent/user/user_preferences.php`: mitThemePreferenceField
-- `client/includes/footer.php`: mit_portal_tables
+- `client/includes/footer.php`: mit_dark_content, mit_portal_tables
 - `client/login_reset.php`: mitLoginHead
 - `functions.php`: mit_ninjaone, mit_theme
 - `includes/cron_jobs.php`: mit_ninjaone
@@ -660,12 +660,13 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `functions/logging.php`: logAudit
 - `functions/request.php`: flashAlert, redirect
 - `functions/security.php`: validateCSRFToken
+- `functions/ticket_internal.php`: ticketIsInternal
 
 **ITFlow tables** credentials, history, tags, tasks, tickets, trips, users
 
 **ITFlow columns** client_id, ticket_client_id, ticket_details, ticket_id, user_id
 
-**ITFlow page ids / classes its scripts and styles use** `#public_reply_type_opt1` `#replyAudience` `#replyComposer` `#replySubmitLabel` `.itflow-ticket-trips`
+**ITFlow page ids / classes its scripts and styles use** `#replyAudience` `#replyComposer` `#replySubmitLabel` `.itflow-ticket-trips`
 
 **Watched in ITFlow's code** `replyComposer` `public_reply_type_opt1` `replyAudience` `replySubmitLabel` `ticket_add_reply` `return ticketID + "-" + suffix` `getLocalStorageKey("startTime")` `getLocalStorageKey("pausedTime")` `ticket-timer-running-` `fa-sliders-h` `fa-layer-group` `fa-map-marker-alt` `ticket-actions` `bulkActionButton` `itflow-ticket-trips`
 
@@ -892,7 +893,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `agent/modals/trip/trip_form.php`: mitReimbTripRateNote
 - `agent/post/client.php`: mitTsDeleteGuard
 - `agent/post/ticket.php`: mitTsReplyTimeGuard, mit_reply_times
-- `agent/post/trip.php`: mitReimbTripLocked, mitReimbTripWhyLocked, mit_value, mit_why
+- `agent/post/trip.php`: mitReimbTripLocked, mitReimbTripWhyLocked, mit_held, mit_value, mit_why
 - `agent/ticket.php`: mitReimbMenuItem, mitReimbTicketCard, mit_ticket_layout
 - `agent/user/post/profile.php`: mitTsSavePreferences
 - `agent/user/user_preferences.php`: mitTsPreferenceFields

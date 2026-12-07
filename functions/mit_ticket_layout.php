@@ -62,6 +62,8 @@ function mitTicketLayoutHtml() {
         // The tech ticked "Read" on this description (and it has not changed since) - it starts folded away
         'ticketId' => intval($ticket_id ?? 0),
         'read' => mitTicketIsRead($session_user_id, intval($ticket_id ?? 0), (string) ($ticket['ticket_details'] ?? '')),
+        // ITFlow 26.12.8's Internal tickets (no client): the reply box opens on Internal note - there is no client to see a public one
+        'internal' => isset($ticket) && is_array($ticket) && function_exists('ticketIsInternal') && ticketIsInternal($ticket),
     ];
     return '<script>window.mitTicketLayout = ' . json_encode($config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';</script>'
         . '<script src="' . mitAsset('/agent/js/mit_ticket_layout.js') . '"></script>'

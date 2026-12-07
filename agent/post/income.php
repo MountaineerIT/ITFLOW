@@ -111,12 +111,14 @@ if (isset($_POST['bulk_edit_income'])) {
         // Payments - their own account and method; their invoice's category; never their client
         $kept = 0;
         $invoices = 0;
+        $mit_qbo = 0; // Mountaineer IT: payments that follow QuickBooks Online
         if ($field === 'client' || !$can_payments) {
             $kept = count($ids['payment']);
         } elseif ($field === 'category') {
             $invoice_rows = [];
             foreach ($ids['payment'] as $payment_id) {
                 $row = incomePaymentRow($payment_id);
+                if ($row && function_exists('mitQboPaymentFromQbo') && (mitQboPaymentFromQbo($payment_id) || ($row['invoice_id'] && mitQboInvoiceLock($row['invoice_id'])))) { $mit_qbo++; continue; } // Mountaineer IT: it follows QuickBooks
                 if ($row && $row['invoice_id']) {
                     $invoice_rows[intval($row['invoice_id'])] = $row;
                     $count++;
@@ -135,6 +137,7 @@ if (isset($_POST['bulk_edit_income'])) {
                 if (!$row) {
                     continue;
                 }
+                if (function_exists('mitQboPaymentFromQbo') && mitQboPaymentFromQbo($payment_id)) { $mit_qbo++; continue; } // Mountaineer IT: it follows QuickBooks - change it there
                 if ($field === 'account' && !reconcileCheckChange('payment', $payment_id, null, null, $value, $cleared_error)) {
                     $cleared++;
                     continue;
@@ -157,11 +160,14 @@ if (isset($_POST['bulk_edit_income'])) {
             $notes[] = "$kept payment" . ($kept === 1 ? '' : 's') . ' left as ' . ($kept === 1 ? 'it was' : 'they were')
                 . ($field === 'client' ? " - a payment's client is its invoice's" : ($can_payments ? ' - not on an invoice' : ($field === 'category' ? " - a payment's category is its invoice's, and changing the invoice takes write access to Sales" : ' - changing a payment takes write access to Financial')));
         }
+        if ($mit_qbo) {
+            $notes[] = "$mit_qbo payment" . ($mit_qbo === 1 ? '' : 's') . ' left as ' . ($mit_qbo === 1 ? 'it was - it follows' : 'they were - they follow') . ' QuickBooks Online'; // Mountaineer IT
+        }
         if ($cleared) {
             $notes[] = "$cleared left on " . ($cleared === 1 ? 'its account - it' : 'their accounts - they') . ' cleared on a reconciled statement';
         }
         $lines[] = "Set " . escapeHtml($label) . " on <strong>$count</strong>" . ($notes ? ' - ' . escapeHtml(implode('; ', $notes)) : '');
-        $warning = $warning || $kept || $cleared;
+        $warning = $warning || $kept || $cleared || $mit_qbo;
     }
 
     flashAlert(implode('<br>', $lines), $warning ? 'warning' : 'success');

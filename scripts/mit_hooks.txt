@@ -159,6 +159,9 @@ hook	agent/post/billing.php	mit_why	4
 hook	agent/post/client.php	mitQboGuardClientDelete	2
 hook	agent/post/client.php	mitTsDeleteGuard	2
 hook	agent/post/expense.php	mitQboGuardInvoice	2
+hook	agent/post/income.php	mitQboInvoiceLock	1
+hook	agent/post/income.php	mitQboPaymentFromQbo	4
+hook	agent/post/income.php	mit_qbo	8
 hook	agent/post/invoice.php	MountaineerIT	3
 hook	agent/post/invoice.php	mitDiscountCopy	2
 hook	agent/post/invoice.php	mitDiscountSave	4
@@ -170,6 +173,7 @@ hook	agent/post/payment.php	mitQboGuardPaymentEdit	6
 hook	agent/post/payment.php	mitQboTakesPayments	2
 hook	agent/post/product.php	mitDiscountProductSave	4
 hook	agent/post/product.php	mit_discount	2
+hook	agent/post/project_phase.php	mitQboGuardInvoice	2
 hook	agent/post/purchase_order.php	mitProcLock	2
 hook	agent/post/purchase_order.php	mitProcReceiveReview	2
 hook	agent/post/quote.php	MountaineerIT	3

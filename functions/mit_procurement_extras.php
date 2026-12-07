@@ -471,10 +471,6 @@ function mitPoSetProject(array $po, array $line_ids, $project_id) {
                 }
                 $new_client = $project['client'];
             }
-            if (!$project['client'] && $client_id) {
-                $out['problems'][$line['po_item_name']] = 'it is for a client and the project is not';
-                continue;
-            }
         }
         if (intval($line['project_id']) === $project_id && $new_client === $client_id) {
             continue;
