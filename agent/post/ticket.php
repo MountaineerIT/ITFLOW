@@ -67,7 +67,8 @@ if (isset($_POST['add_ticket'])) {
     $billable = intval($_POST['billable'] ?? 0) ? 1 : 0;
     $due = ticketDueSql($_POST['due'] ?? '');
     // The work booked as it is made - checked before anything is saved
-    $schedule_input = trim((string) ($_POST['schedule'] ?? ''));
+    // (book_* - a web application firewall takes a field named sched... for the Unix command; schedule is from before)
+    $schedule_input = trim((string) ($_POST['book_at'] ?? $_POST['schedule'] ?? ''));
     // Typed on the agent's own clock - kept in the company's (functions/user_timezone.php)
     $schedule = ticketScheduleValue(timezoneFromView(str_replace('T', ' ', $schedule_input)));
     if ($schedule_input !== '' && $schedule === '') {
@@ -93,11 +94,11 @@ if (isset($_POST['add_ticket'])) {
         $primary = mysqli_fetch_row(mysqli_query($mysqli, "SELECT contact_id FROM contacts WHERE contact_client_id = $client_id AND contact_primary = 1 AND contact_archived_at IS NULL LIMIT 1"));
         $contact_id = $primary ? intval($primary[0]) : $contact_id;
     }
-    $asset_id = ticketClientOwnedId('asset', $_POST['asset_id'] ?? 0, $client_id);
+    // Its assets, one field for one or many - the main one is kept on the ticket, the others beside it
+    [$asset_id, $other_asset_ids] = ticketAssetsPosted($client_id) ?? [0, []];
     $location_id = ticketClientOwnedId('location', $_POST['location_id'] ?? 0, $client_id);
     $vendor_id = ticketClientOwnedId('vendor', $_POST['vendor_id'] ?? 0, $client_id);
     $project_id = ticketClientOwnedId('project', $_POST['project_id'] ?? 0, $client_id);
-    $other_asset_ids = ticketClientOwnedAssetIds($_POST['additional_assets'] ?? [], $client_id, $asset_id);
 
     // Atomically increment and get the new ticket number
     mysqli_query($mysqli, "UPDATE settings SET config_ticket_next_number = LAST_INSERT_ID(config_ticket_next_number), config_ticket_next_number = config_ticket_next_number + 1 WHERE company_id = 1");
@@ -181,9 +182,7 @@ if (isset($_POST['add_ticket'])) {
 
     if ($assigned_to) {
         $row = ticketRow($ticket_id);
-        if (ticketTeamNotifyOn('assigned_app')) {
-            ticketNotifyAgent($assigned_to, $row, "Ticket " . ticketReference($row) . " - Subject: " . $row['ticket_subject'] . " has been assigned to you by $session_name");
-        }
+        ticketNotifyAgent($assigned_to, $row, "Ticket " . ticketReference($row) . " - Subject: " . $row['ticket_subject'] . " has been assigned to you by $session_name");
         ticketMailAssigned($assigned_to, [$ticket_id], stripslashes($session_name));
     }
 
@@ -196,7 +195,7 @@ if (isset($_POST['add_ticket'])) {
     $created_alert = "Ticket <strong>" . escapeHtml($config_ticket_prefix . $ticket_number) . "</strong> created";
     if ($schedule !== '') {
         $booked = ticketSetSchedule(ticketRow($ticket_id), $schedule, intval($_POST['onsite'] ?? 0) ? 1 : 0,
-            date('Y-m-d H:i:s', strtotime($schedule) + ticketScheduleMinutesValue($_POST['schedule_minutes'] ?? 0) * 60));
+            date('Y-m-d H:i:s', strtotime($schedule) + ticketScheduleMinutesValue($_POST['book_minutes'] ?? $_POST['schedule_minutes'] ?? 0) * 60));
         $created_alert .= " and scheduled for " . escapeHtml($booked['when_text']);
         if ($booked['conflicts']) {
             $created_alert .= ".<br>The same agent already has work at that time: <br>" . implode(", <br>", array_map('escapeHtml', $booked['conflicts']));
@@ -313,11 +312,8 @@ if (isset($_POST['edit_ticket'])) {
         $contact_id = ticketClientOwnedId('contact', $_POST['contact_id'], $client_id);
         $set .= ", ticket_contact_id = $contact_id";
     }
-    $asset_posted = isset($_POST['asset_id']);
-    if ($asset_posted) {
-        $asset_id = ticketClientOwnedId('asset', $_POST['asset_id'], $client_id);
-        $set .= ", ticket_asset_id = $asset_id";
-    }
+    // Its assets - saved, with what changed noted, once the rest is
+    $assets = ticketAssetsPosted($client_id);
     if (isset($_POST['location_id'])) {
         $set .= ", ticket_location_id = " . ticketClientOwnedId('location', $_POST['location_id'], $client_id);
     }
@@ -348,9 +344,9 @@ if (isset($_POST['edit_ticket'])) {
         syncTicketSlaClock($ticket_id);
     }
 
-    // An empty multi-select posts nothing, so the other assets go with the asset field
-    if ($asset_posted) {
-        ticketSetOtherAssets($ticket_id, ticketClientOwnedAssetIds($_POST['additional_assets'] ?? [], $client_id, $asset_id));
+    if ($assets !== null) {
+        $assets_before = [intval($row['ticket_asset_id']), ticketOtherAssetIds($ticket_id, $row['ticket_asset_id'])];
+        ticketAssetsSave($ticket_id, $assets[0], $assets[1], $assets_before);
     }
 
     // ...and the tags with their marker
@@ -370,9 +366,7 @@ if (isset($_POST['edit_ticket'])) {
     if (intval($row['ticket_assigned_to']) !== $assigned_to) {
         if ($assigned_to) {
             logTicketHistory($ticket_id, "$session_name assigned the ticket to " . escapeSql(getFieldById('users', $assigned_to, 'user_name')));
-            if (ticketTeamNotifyOn('assigned_app')) {
-                ticketNotifyAgent($assigned_to, $row, "Ticket " . ticketReference($row) . " - Subject: " . $subject_input . " has been assigned to you by $session_name");
-            }
+            ticketNotifyAgent($assigned_to, $row, "Ticket " . ticketReference($row) . " - Subject: " . $subject_input . " has been assigned to you by $session_name");
             ticketMailAssigned($assigned_to, [$ticket_id], stripslashes($session_name));
         } else {
             logTicketHistory($ticket_id, "$session_name unassigned the ticket");
@@ -547,20 +541,24 @@ if (isset($_GET['delete_ticket_cc'])) {
 
 }
 
-if (isset($_GET['delete_ticket_additional_asset'])) {
+// Takes one asset off a ticket (the x beside it on the ticket page) - its main one too, the first
+// of the others by name taking its place. delete_ticket_additional_asset is the name from before.
+if (isset($_GET['remove_ticket_asset']) || isset($_GET['delete_ticket_additional_asset'])) {
 
     validateCSRFToken();
 
     $row = ticketForRequest($_GET['ticket_id'] ?? 0, 2);
     $ticket_id = intval($row['ticket_id']);
-    $asset_id = intval($_GET['delete_ticket_additional_asset']);
-    $asset_name = (string) getFieldById('assets', $asset_id, 'asset_name');
-
-    mysqli_query($mysqli, "DELETE FROM ticket_assets WHERE ticket_id = $ticket_id AND asset_id = $asset_id");
+    $asset_id = intval($_GET['remove_ticket_asset'] ?? $_GET['delete_ticket_additional_asset']);
+    $main_asset_id = intval($row['ticket_asset_id']);
+    $other_asset_ids = ticketOtherAssetIds($ticket_id, $main_asset_id);
 
     // Named only when it was on this ticket - any other id would say another client's asset name back
-    if (mysqli_affected_rows($mysqli)) {
-        logTicketHistory($ticket_id, "$session_name removed additional asset " . escapeSql($asset_name));
+    if ($asset_id && ($asset_id === $main_asset_id || in_array($asset_id, $other_asset_ids, true))) {
+        $asset_name = (string) getFieldById('assets', $asset_id, 'asset_name');
+        $left = array_values(array_diff($other_asset_ids, [$asset_id]));
+        $new_main = $asset_id === $main_asset_id ? intval(array_shift($left)) : $main_asset_id;
+        ticketAssetsSave($ticket_id, $new_main, $left, [$main_asset_id, $other_asset_ids]);
         logAudit("Ticket", "Edit", "$session_name removed asset " . escapeSql($asset_name) . " from ticket " . escapeSql(ticketReference($row)), $client_id, $ticket_id);
         flashAlert("Removed asset <strong>" . escapeHtml($asset_name) . "</strong> from the ticket", 'error');
     } else {
@@ -577,26 +575,21 @@ if (isset($_POST['edit_ticket_asset'])) {
 
     $row = ticketForRequest($_POST['ticket_id'] ?? 0, 2);
     $ticket_id = intval($row['ticket_id']);
-    $asset_id = ticketClientOwnedId('asset', $_POST['asset'] ?? 0, $client_id);
     $reference = escapeSql(ticketReference($row));
+    $main_asset_id = intval($row['ticket_asset_id']);
+    $before = [$main_asset_id, ticketOtherAssetIds($ticket_id, $main_asset_id)];
 
-    mysqli_query($mysqli, "UPDATE tickets SET ticket_asset_id = $asset_id WHERE ticket_id = $ticket_id");
+    // One field for one or many (a form from before has the main one as asset, and additional_assets[])
+    [$asset_id, $other_asset_ids] = ticketAssetsPosted($client_id, 'asset') ?? $before;
+    $all_ids = array_merge(array_filter([$asset_id]), $other_asset_ids);
+    $names = $all_ids ? array_column(mysqli_fetch_all(mysqli_query($mysqli, "SELECT asset_name FROM assets WHERE asset_id IN (" . implode(',', $all_ids) . ") ORDER BY asset_id = $asset_id DESC, asset_name ASC")), 0) : [];
 
-    // The others, when the form carried them
-    if (isset($_POST['additional_assets']) || isset($_POST['additional_assets_form'])) {
-        ticketSetOtherAssets($ticket_id, ticketClientOwnedAssetIds($_POST['additional_assets'] ?? [], $client_id, $asset_id));
-    } else {
-        // The primary asset is never also one of the others
-        mysqli_query($mysqli, "DELETE FROM ticket_assets WHERE ticket_id = $ticket_id AND asset_id = $asset_id");
-    }
+    ticketAssetsSave($ticket_id, $asset_id, $other_asset_ids, $before);
 
-    $asset_name = $asset_id ? (string) getFieldById('assets', $asset_id, 'asset_name') : '';
-    if ($asset_id !== intval($row['ticket_asset_id'])) {
-        logTicketHistory($ticket_id, $asset_id ? "$session_name set the asset to " . escapeSql($asset_name) : "$session_name removed the asset");
-    }
-    logAudit("Ticket", "Edit", "$session_name " . ($asset_id ? "changed asset to " . escapeSql($asset_name) : "removed the asset") . " for ticket $reference", $client_id, $ticket_id);
+    $names_text = implode(', ', $names);
+    logAudit("Ticket", "Edit", "$session_name " . ($names ? "set the assets to " . escapeSql($names_text) : "removed the assets") . " for ticket $reference", $client_id, $ticket_id);
 
-    flashAlert($asset_id ? "Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> asset set to <strong>" . escapeHtml($asset_name) . "</strong>" : "Removed the asset from ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong>");
+    flashAlert($names ? "Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> assets: <strong>" . escapeHtml($names_text) . "</strong>" : "Removed the assets from ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong>");
 
     redirect();
 
@@ -752,8 +745,8 @@ if (isset($_POST['bulk_assign_ticket'])) {
 
     // One notification and one email for the lot
     if ($count && $assign_to && $assign_to != $session_user_id) {
-        // In the bell unless switched off (Admin > Settings > Notifications)
-        ticketTeamNotifyOn('assigned_app') && mysqli_query($mysqli, "INSERT INTO notifications SET notification_type = 'Ticket', notification = '$count ticket" . ($count === 1 ? ' has' : 's have') . " been assigned to you by $session_name', notification_action = '/agent/tickets.php?assigned=$assign_to', notification_user_id = $assign_to");
+        // In the bell
+        mysqli_query($mysqli, "INSERT INTO notifications SET notification_type = 'Ticket', notification = '$count ticket" . ($count === 1 ? ' has' : 's have') . " been assigned to you by $session_name', notification_action = '/agent/tickets.php?assigned=$assign_to', notification_user_id = $assign_to");
 
         ticketMailAssigned($assign_to, $assigned_ids, stripslashes($session_name));
     }
@@ -1679,9 +1672,7 @@ if (isset($_POST['split_ticket_reply'])) {
     }
     triggerCustomAction('ticket_create', $new_id);
     if ($assigned_to) {
-        if (ticketTeamNotifyOn('assigned_app')) {
-            ticketNotifyAgent($assigned_to, $new, "Ticket " . ticketReference($new) . " - Subject: " . $new['ticket_subject'] . " has been assigned to you by $session_name");
-        }
+        ticketNotifyAgent($assigned_to, $new, "Ticket " . ticketReference($new) . " - Subject: " . $new['ticket_subject'] . " has been assigned to you by $session_name");
         ticketMailAssigned($assigned_to, [$new_id], stripslashes($session_name));
     }
     ticketStatusMovedByAgent($new_id, TICKET_STATUS_NEW, $ticket_status);
@@ -1831,6 +1822,21 @@ if (isset($_POST['change_client_ticket'])) {
         . ($ccs_off ? " - $ccs_off CC" . ($ccs_off === 1 ? '' : 's') . " of the old client taken off" : ''));
 
     redirect(ticketUrl($ticket_id, $client_id));
+
+}
+
+// The board's Sort menu - by priority, or in the order tickets were dragged into (each agent's own, database 4.5.1)
+if (isset($_GET['board_by_hand'])) {
+
+    validateCSRFToken();
+
+    enforceUserPermission('module_support');
+
+    if (!userSetBoardByHand($session_user_id, intval($_GET['board_by_hand']) === 1)) {
+        flashAlert('The board can be sorted once the database update has run - Admin &gt; Maintenance &gt; Update.', 'error');
+    }
+
+    redirect();
 
 }
 
@@ -2290,7 +2296,7 @@ if (isset($_POST['edit_ticket_schedule'])) {
 
     $row = ticketForRequest($_POST['ticket_id'] ?? 0, 2);
     // Typed on the agent's own clock - kept in the company's (functions/user_timezone.php)
-    $schedule = ticketScheduleValue(timezoneFromView(str_replace('T', ' ', trim((string) ($_POST['scheduled_date_time'] ?? '')))));
+    $schedule = ticketScheduleValue(timezoneFromView(str_replace('T', ' ', trim((string) ($_POST['book_at'] ?? $_POST['scheduled_date_time'] ?? '')))));
 
     if ($schedule === '') {
         flashAlert('Pick the date and time for the work.', 'error');
@@ -2303,7 +2309,7 @@ if (isset($_POST['edit_ticket_schedule'])) {
 
     if (function_exists('mitScheduleNotifyFromPost')) { mitScheduleNotifyFromPost($_POST); } // Mountaineer IT: who is emailed for this booking
     // Who does it - given to them first when it's someone new, one who can open the client's tickets - and for how long
-    $schedule_tech = intval($_POST['schedule_tech'] ?? $row['ticket_assigned_to']);
+    $schedule_tech = intval($_POST['book_agent'] ?? $_POST['schedule_tech'] ?? $row['ticket_assigned_to']);
     if ($schedule_tech && $schedule_tech !== intval($row['ticket_assigned_to'])) {
         if (!isset(ticketMentionAgents($row['ticket_client_id'])[$schedule_tech])) {
             flashAlert('That agent can\'t open this client\'s tickets.', 'error');
@@ -2318,7 +2324,7 @@ if (isset($_POST['edit_ticket_schedule'])) {
         ticketMailScheduleAgentCancelled($row);
         $row = ticketForRequest($row['ticket_id'], 2);
     }
-    $schedule_end = date('Y-m-d H:i:s', strtotime($schedule) + ticketScheduleMinutesValue($_POST['schedule_minutes'] ?? 0) * 60);
+    $schedule_end = date('Y-m-d H:i:s', strtotime($schedule) + ticketScheduleMinutesValue($_POST['book_minutes'] ?? $_POST['schedule_minutes'] ?? 0) * 60);
 
     $result = ticketSetSchedule($row, $schedule, intval($_POST['onsite'] ?? 0) ? 1 : 0, $schedule_end);
 

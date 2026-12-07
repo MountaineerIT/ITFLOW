@@ -45,7 +45,7 @@ test('customer thermometer: connect, and a resolved ticket to survey', async ({ 
     const errors = watch(page);
     test.skip(!(await mock(page, '/_reset')), 'the Customer Thermometer stand-in is not installed on this test install');
     await visit(page, 'admin/mit_customer_thermometer.php', errors);
-    await expect(page.locator('a.nav-link[href="/admin/mit_customer_thermometer.php"]'), 'Admin > Integrations menu entry').toHaveCount(1);
+    await expect(page.locator('a.nav-link[href="mit_customer_thermometer.php"]'), 'a tab of Admin > Integrations').toHaveCount(1);
 
     // A wrong key is refused, the right one reads the account's thermometers and lists
     let form = page.locator('form:has(button[name=mit_ct_connect])');

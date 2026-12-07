@@ -11,11 +11,15 @@ const read = (file) => fs.readFileSync(path.join(__dirname, '../..', file), 'utf
 const MIT_VERSION = read('includes/mit_version.php').match(/'MIT_VERSION',\s*'([^']+)'/)[1];
 const APP_VERSION = read('includes/app_version.php').match(/APP_VERSION["'],\s*["']([^"']+)/i)[1];
 
-test('admin menus: our settings and integration pages', async ({ page }) => {
+test('admin menus: our settings pages in Settings, our integrations as Integrations tabs', async ({ page }) => {
     const errors = watch(page);
     await visit(page, 'admin/settings_company.php', errors);
-    for (const file of ['mit_boards.php', 'mit_timesheets.php', 'mit_ninjaone.php', 'mit_qbo.php', 'mit_align.php', 'mit_ai_helper.php']) {
+    for (const file of ['mit_boards.php', 'mit_timesheets.php']) {
         await expect(page.locator(`.app-sidebar a[href="/admin/${file}"]`), `admin menu: ${file}`).toHaveCount(1);
+    }
+    await visit(page, 'admin/integrations.php', errors);
+    for (const file of ['mit_ninjaone.php', 'mit_qbo.php', 'mit_align.php', 'mit_ai_helper.php']) {
+        await expect(page.locator(`a.nav-link[href="${file}"]`), `Integrations tab: ${file}`).toHaveCount(1);
     }
     await expectClean(page, errors);
 });
@@ -56,10 +60,10 @@ test('the calendar loads its script with a version in the address', async ({ pag
     expect(src, 'calendar.js?v=<file time>').toMatch(/calendar\.js\?v=\d+/);
 });
 
-test('our settings pages keep Admin > SETTINGS open, and Account has its Outlook calendar entry', async ({ page }) => {
+test('our settings pages light their Settings entry, and Account has its Outlook calendar entry', async ({ page }) => {
     const errors = watch(page);
     await visit(page, 'admin/mit_boards.php', errors);
-    await expect(page.locator('.app-sidebar li.nav-item.menu-open:has(> a p:text("SETTINGS"))'), 'SETTINGS open on Admin > Settings > Boards').toHaveCount(1);
+    await expect(page.locator('.app-sidebar a.nav-link.active[href="/admin/mit_boards.php"]'), 'Boards lit in the Settings entries').toHaveCount(1);
     await visit(page, 'agent/user/user_details.php', errors);
     await expect(page.locator('a[href="/agent/user/mit_outlook.php"]'), 'Account > Outlook calendar').toHaveCount(1);
 });

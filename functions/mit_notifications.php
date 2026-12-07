@@ -1,23 +1,26 @@
 <?php
 
 /*
- * Mountaineer IT - more on Admin > Settings > Notifications: switches for the emails and app notices that scheduling,
- * assigning and our own features send, as sections of ITFlow's settings page. `mit_settings` notify_<key>
- * ('0' = off; no row = on, so nothing changes until a box is unticked). Sections: one line in `admin/settings_notification.php` after
- * "Emails to clients" (`mitNotificationSections`), saved by one line in `admin/post/settings_notification.php` (`mitNotificationsSave`,
- * only when they were on the page). Checked by `mitNotifyOn($key)` - guarded lines in functions/ticket.php ticketMailSchedule and
- * functions/ticket_fields.php (ticket / recurring ticket assigned), and inside our own senders.
+ * Mountaineer IT - switches for the emails and app notices that scheduling, service boards, purchase orders and timesheets send.
+ * `mit_settings` notify_<key> ('0' = off; no row = on, so nothing changes until a box is unticked). Checked by `mitNotifyOn($key)`
+ * inside our own senders, and the booking defaults by ITFlow's ticketMailSchedule (guarded lines in functions/ticket.php).
+ * Where they are set (26.12.7.1 - ITFlow removed Admin > Settings > Notifications; the user's choice, by topic): the booking defaults
+ * and board notices on Settings > Tickets after "Emails about a ticket" (`mitNotificationSections('tickets')` - one line in
+ * admin/settings_ticket.php, saved with `mitNotificationsSave($_POST)` in admin/post/settings_ticket.php), purchase order notices on
+ * Billing > Purchase Orders (`mitNotificationSections('purchase_order')`, admin/settings_purchase_order.php / its post handler), and
+ * timesheet notices on Admin > Timesheets' Settings tab (`mitNotificationSwitchesHtml('timesheets')`, saved by mit_ts_settings_save).
+ * Each form posts `mit_notify_present` = its group, so a save touches only that group's switches.
  */
 
-/** The switches: key => [section, label, help, column app|tech|client]. */
+/** The switches: key => [section, label, help, column app|tech, group - the page it is on]. */
 function mitNotificationSwitches() {
     return [
-        'board_app' => ['Assigning', 'Ticket landed on or was moved to a service board', 'The bell notice to the board\'s members who have notices on (Admin > Settings > Boards).', 'app'],
-        'board_email' => ['Assigning', 'Ticket landed on or was moved to a service board', 'The email to those members.', 'tech'],
-        'po_app' => ['Procurement', 'Purchase order waiting for approval', 'The bell notice to the approvers.', 'app'],
-        'po_email' => ['Procurement', 'Purchase order waiting for approval', 'The email to the approvers.', 'tech'],
-        'timesheet_app' => ['Timesheets', 'Timesheet notices (sent back, approved, changed by someone else, reminders)', 'The bell notice to the person. When reminders go out is set under Admin > Timesheets.', 'app'],
-        'timesheet_email' => ['Timesheets', 'Timesheet notices (sent back, approved, changed by someone else, reminders)', 'The email to the person.', 'tech'],
+        'board_app' => ['Service boards', 'Ticket landed on or was moved to a service board', 'The bell notice to the board\'s members who have notices on (Settings > Boards).', 'app', 'tickets'],
+        'board_email' => ['Service boards', 'Ticket landed on or was moved to a service board', 'The email to those members.', 'tech', 'tickets'],
+        'po_app' => ['Notices', 'Purchase order waiting for approval', 'The bell notice to the approvers.', 'app', 'purchase_order'],
+        'po_email' => ['Notices', 'Purchase order waiting for approval', 'The email to the approvers.', 'tech', 'purchase_order'],
+        'timesheet_app' => ['Notices', 'Timesheet notices (sent back, approved, changed by someone else, reminders)', 'The bell notice to the person. When reminders go out is set above.', 'app', 'timesheets'],
+        'timesheet_email' => ['Notices', 'Timesheet notices (sent back, approved, changed by someone else, reminders)', 'The email to the person.', 'tech', 'timesheets'],
     ];
 }
 
@@ -26,65 +29,92 @@ function mitNotifyOn($key) {
     return function_exists('mitSetting') ? (string) mitSetting("notify_$key", '1') !== '0' : true;
 }
 
+/** One notice's "In the bell" / "By email" switches, with its help. HTML. */
+function mitNotificationFieldHtml($label, array $columns) {
+    $help = implode(' ', array_map(function ($c) { return $c[1]; }, $columns));
+    $first = reset($columns)[0];
+    $html = '<div class="itflow-settings-field mb-3" data-setting="mit_notify_' . escapeHtml($first) . '"><div class="form-label">' . escapeHtml($label) . '</div><div class="d-flex flex-wrap gap-4">';
+    foreach (['app' => 'In the bell', 'tech' => 'By email'] as $column => $what) {
+        if (isset($columns[$column])) {
+            $key = $columns[$column][0];
+            $html .= '<div class="form-check form-switch mb-0"><input type="checkbox" class="form-check-input" role="switch" name="mit_notify[' . $key . ']" value="1" id="mitNotify_' . $key
+                . '" data-mit-notify="' . $key . '"' . (mitNotifyOn($key) ? ' checked' : '') . '><label class="form-check-label" for="mitNotify_' . $key . '">' . $what . '</label></div>';
+        }
+    }
+    return $html . '</div><div class="form-text">' . escapeHtml($help) . '</div></div>';
+}
+
+/** A group's switches by section: section => label => column => [key, help]. */
+function mitNotificationRows($group) {
+    $rows = [];
+    foreach (mitNotificationSwitches() as $key => [$section, $label, $help, $column, $switch_group]) {
+        if ($switch_group === $group) {
+            $rows[$section][$label][$column] = [$key, $help];
+        }
+    }
+    return $rows;
+}
+
 /**
- * Our switches as sections of ITFlow's settings page (26.10.189 - built like its own: settingsSectionStart, a field per notice with
- * "In the bell" / "By email" switches), after its "Emails to clients" (one line in admin/settings_notification.php).
+ * Our switches as sections of one of ITFlow's settings pages, built like its own (settingsSectionStart): 'tickets' - who is emailed
+ * when a ticket is booked, and the service board notices; 'purchase_order' - the approvers' notices.
  */
-function mitNotificationSections() {
+function mitNotificationSections($group) {
     if (!function_exists('settingsSectionStart')) {
         return '';
     }
     $about = [
-        'Assigning' => 'What a tech hears when a ticket is handed to them or lands on a board they are on.',
-        'Ticket replies' => 'Copies of what clients write, for the other techs on a ticket.',
-        'Procurement' => 'What approvers hear when a purchase order is waiting for them.',
-        'Timesheets' => 'What people hear about their own timesheet.',
+        'Service boards' => 'What a board\'s members hear when a ticket lands on their board. Each member turns theirs on or off in Settings > Boards.',
+        'Notices' => 'What approvers hear when a purchase order is waiting for them.',
     ];
-    $rows = [];
-    foreach (mitNotificationSwitches() as $key => [$section, $label, $help, $column]) {
-        $rows[$section][$label][$column] = [$key, $help];
+    $html = '<input type="hidden" name="mit_notify_present" value="' . escapeHtml($group) . '">';
+    if ($group === 'tickets') {
+        $html .= settingsSectionStart('mit-scheduling', 'Ticket booked, moved or cancelled', 'Who is emailed, with a calendar invite. These are the defaults - the Schedule window and Dispatch show them as ticks to change for one booking. Everyone but the tech also needs "Email clients about their tickets" above. Techs whose Outlook calendar is synced get the booking there either way.')
+            . '<div class="itflow-settings-field" data-setting="mit_schedule" data-mit-notify-section="Scheduling">' . mitScheduleDefaultsTable() . '</div>'
+            . settingsSectionEnd();
     }
-    $html = '<input type="hidden" name="mit_notify_present" value="1">'
-        . settingsSectionStart('mit-scheduling', 'Ticket scheduled, moved or cancelled', 'Who is emailed, with a calendar invite. These are the defaults - the Schedule window and Dispatch show them as ticks to change for one booking. Everyone but the tech also needs "Email clients about their tickets" above. Techs whose Outlook calendar is synced get the booking there either way.')
-        . '<div class="itflow-settings-field" data-setting="mit_schedule" data-mit-notify-section="Scheduling">' . mitScheduleDefaultsTable() . '</div>'
-        . settingsSectionEnd();
-    foreach ($rows as $section => $labels) {
-        $html .= settingsSectionStart('mit-' . strtolower(preg_replace('/[^A-Za-z]+/', '-', $section)), $section, escapeHtml($about[$section] ?? ''))
+    foreach (mitNotificationRows($group) as $section => $labels) {
+        $html .= settingsSectionStart('mit-' . $group . '-' . strtolower(preg_replace('/[^A-Za-z]+/', '-', $section)), $section, escapeHtml($about[$section] ?? ''))
             . '<div data-mit-notify-section="' . escapeHtml($section) . '">';
         foreach ($labels as $label => $columns) {
-            $help = implode(' ', array_map(function ($c) { return $c[1]; }, $columns));
-            $first = reset($columns)[0];
-            $html .= '<div class="itflow-settings-field" data-setting="mit_notify_' . escapeHtml($first) . '"><div class="form-label">' . escapeHtml($label) . '</div><div class="d-flex flex-wrap gap-4">';
-            foreach (['app' => 'In the bell', 'tech' => 'By email'] as $column => $what) {
-                if (isset($columns[$column])) {
-                    $key = $columns[$column][0];
-                    $html .= '<div class="form-check form-switch mb-0"><input type="checkbox" class="form-check-input" role="switch" name="mit_notify[' . $key . ']" value="1" id="mitNotify_' . $key
-                        . '" data-mit-notify="' . $key . '"' . (mitNotifyOn($key) ? ' checked' : '') . '><label class="form-check-label" for="mitNotify_' . $key . '">' . $what . '</label></div>';
-                }
-            }
-            $html .= '</div><div class="form-text">' . escapeHtml($help) . '</div></div>';
+            $html .= mitNotificationFieldHtml($label, $columns);
         }
         $html .= '</div>' . settingsSectionEnd();
     }
-    return $html . '<p class="small text-body-secondary mt-3 mb-0" data-mit-notify-elsewhere>Set elsewhere: new-ticket and SLA alert addresses (Settings &gt; Tickets and SLAs),'
-        . ' Customer Thermometer surveys (Integrations), cron problem alerts (Maintenance &gt; Cron), timesheet reminder days (Admin &gt; Timesheets),'
-        . ' and each board member\'s own notices (Settings &gt; Boards).</p>';
+    return $html;
 }
 
-/** Save the switches (from the Notifications form). */
+/** A group's switches as plain fields, for a page of ours (Admin > Timesheets). HTML. */
+function mitNotificationSwitchesHtml($group) {
+    $html = '<input type="hidden" name="mit_notify_present" value="' . escapeHtml($group) . '">';
+    foreach (mitNotificationRows($group) as $labels) {
+        foreach ($labels as $label => $columns) {
+            $html .= mitNotificationFieldHtml($label, $columns);
+        }
+    }
+    return $html;
+}
+
+/** Save the switches of the group the form posted (mit_notify_present) - returns what changed, as lines for settingsSave / the audit log. */
 function mitNotificationsSave(array $post) {
-    if (empty($post['mit_notify_present'])) {
+    $group = (string) ($post['mit_notify_present'] ?? '');
+    if ($group === '' || $group === '1') {
         return [];
     }
-    // What changed (against what is in force now, defaults included), as lines for ITFlow's settingsSave - its message and audit log
     $changed = [];
     $on = (array) ($post['mit_notify'] ?? []);
     foreach (mitNotificationSwitches() as $key => $switch) {
+        if ($switch[4] !== $group) {
+            continue;
+        }
         $value = empty($on[$key]) ? '0' : '1';
         if ((mitNotifyOn($key) ? '1' : '0') !== $value) {
             $changed[] = $switch[1] . ' (' . ($switch[3] === 'app' ? 'bell' : 'email') . ') ' . ($value === '1' ? 'on' : 'off');
         }
         mitSetSetting("notify_$key", $value);
+    }
+    if ($group !== 'tickets') {
+        return $changed;
     }
     $schedule = (array) ($post['mit_schedule'] ?? []);
     foreach (['remote', 'onsite'] as $mode) {
@@ -97,6 +127,12 @@ function mitNotificationsSave(array $post) {
             mitSetSetting("notify_schedule_{$mode}_$who", $value);
         }
         $extra = implode(', ', mitScheduleEmails((string) ($schedule[$mode]['extra'] ?? '')));
+        $bad = array_filter(preg_split('/[\s,;]+/', (string) ($schedule[$mode]['extra'] ?? '')), function ($word) {
+            return trim($word) !== '' && !filter_var(trim($word), FILTER_VALIDATE_EMAIL);
+        });
+        if ($bad) {
+            $changed[] = ucfirst($mode) . ' bookings: left out ' . implode(', ', array_slice($bad, 0, 3)) . ' - not an email address';
+        }
         if ($extra !== implode(', ', (array) ($now['extra'] ?? []))) {
             $changed[] = ucfirst($mode) . ' bookings: also email ' . ($extra !== '' ? $extra : 'nobody');
         }
@@ -107,7 +143,7 @@ function mitNotificationsSave(array $post) {
 
 /*
  * ---------- who is emailed when a ticket is scheduled ----------
- * Defaults per kind of visit (remote / onsite) on the Notifications page; the Schedule window and Dispatch's dialog show them as ticks to
+ * Defaults per kind of visit (remote / onsite) on Settings > Tickets; the Schedule window and Dispatch's dialog show them as ticks to
  * change for one booking ($GLOBALS['mit_schedule_notify'], set by mitScheduleNotifyFromPost). Read in ITFlow's ticketMailSchedule through
  * mitScheduleNotify (tech, contact, watchers) and mitScheduleExtraRecipients (site contact, client's primary contact, extra addresses). Everyone
  * but the tech also needs ITFlow's "Email clients about their tickets". Cancellations follow the booking's kind.
@@ -293,7 +329,7 @@ function mitScheduleExtraRecipients(array $row, $contact_sent, $watchers_sent) {
     return $out;
 }
 
-/** Who is emailed for remote and onsite bookings - the defaults' table (Notifications page). */
+/** Who is emailed for remote and onsite bookings - the defaults' table (Settings > Tickets). */
 function mitScheduleDefaultsTable() {
     $defaults = ['remote' => mitScheduleDefaults(false), 'onsite' => mitScheduleDefaults(true)];
     $html = '<table class="table table-sm table-bordered mb-0 small" data-mit-schedule-defaults style="max-width: 40rem"><thead><tr><th>Who</th>'
@@ -343,7 +379,7 @@ function mitScheduleNotifyField(array $row) {
     $html .= '</div><input type="text" class="form-control form-control-sm mt-2" name="mit_schedule_notify_extra" data-who="extra" maxlength="1000" placeholder="Also email (commas between)" value="'
         . escapeHtml(implode(', ', $current['extra'])) . '">';
     if (intval($config_ticket_client_general_notifications) !== 1) {
-        $html .= '<div class="form-text">Client notifications are off (Admin > Settings > Notifications) - only the tech is emailed.</div>';
+        $html .= '<div class="form-text">Emails to clients about their tickets are off (Settings > Tickets) - only the tech is emailed.</div>';
     }
     return $html . '</div><script src="' . mitAsset('/agent/js/mit_schedule_notify.js') . '"></script>';
 }

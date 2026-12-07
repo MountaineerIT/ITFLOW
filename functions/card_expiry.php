@@ -10,7 +10,7 @@
  *   - Tells the client and the team about each card on autopay for an active recurring invoice
  *     that is running out: a month before its month, again in it - or once, just after, when it ran
  *     out without a word. The client's primary and billing contacts get an email with a link to add
- *     the new card with no sign-in (guest/guest_card_update.php), when Settings > Invoices says so
+ *     the new card with no sign-in (guest/guest_card_update.php), when Settings > Billing says so
  *     and the client isn't left out of reminders; the team gets a notification each time.
  *
  * The link adds the new card through Stripe's form and puts it in place of the old one on every
@@ -27,12 +27,10 @@ function cardExpiryReady(): bool
     return smsColumnExists('client_saved_payment_methods', 'saved_payment_update_key');
 }
 
-/** Whether clients are emailed about their autopay card running out - Settings > Invoices > Paid online. */
+/** Whether clients are emailed about their autopay card running out - always, once the 4.3.8 update is in (a switch until 4.4.8). */
 function cardExpiryEmailOn(): bool
 {
-    global $mysqli;
-    return settingsColumnExists($mysqli, 'config_invoice_card_expiry_reminders')
-        && intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_invoice_card_expiry_reminders FROM settings WHERE company_id = 1"))[0] ?? 0) === 1;
+    return cardExpiryReady();
 }
 
 /** A card as saved_payment_description keeps it, from Stripe's card - "visa - 4242 | Exp 9/2028" (billingCardParts() reads it). */
@@ -204,7 +202,7 @@ function cardExpiryNightly(?int $now = null): array
         $why = '';
         $sent = [];
         if (!$email_on) {
-            $why = cardExpiryEmailOn() ? "email isn't set up" : "emailing clients about it is off in Settings > Invoices";
+            $why = "email isn't set up";
         } elseif (!intval($card['client_reminders'])) {
             $why = 'the client is left out of reminders';
         } elseif ($stale) {
@@ -305,7 +303,7 @@ function cardUpdateCheckoutStart(array $card, $name, $email, &$error = ''): stri
             'currency' => strtolower($entry['recurring'][0]['currency'] ?: ($card['client_currency_code'] ?: 'usd')),
             'customer' => $customer,
             'payment_method_types' => ['card'],
-            'return_url' => "https://$config_base_url/guest/guest_post.php?guest_card_update_done=1&card=$card_id&key=" . rawurlencode((string) $card['saved_payment_update_key']) . '&session_id={CHECKOUT_SESSION_ID}',
+            'return_url' => "https://$config_base_url/guest/guest_post.php?guest_card_update_done=1&card=$card_id&key=" . rawurlencode((string) $card['saved_payment_update_key']) . '&checkout={CHECKOUT_SESSION_ID}',   // not session_id - see client/post.php
             'metadata' => $ids + [
                 'itflow_consent_name' => $name,
                 'itflow_consent_email' => $email,
@@ -399,17 +397,9 @@ function cardUpdateFinish(array $card, $session_id): array
             return $fail("We couldn't confirm your card with Stripe just now - reload this page in a minute, or get in touch.");
         }
 
-        // The new card - saved once, however often it comes back
-        $provider_id = intval($provider['payment_provider_id']);
-        $pm_sql = escapeSql($pm_id);
+        // The new card - saved once, however often it comes back; the same card with a new expiry is the old one, kept up to date
         $description = cardDescription($pm->card ?? null);
-        $new_id = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT saved_payment_id FROM client_saved_payment_methods
-            WHERE saved_payment_client_id = $client_id AND saved_payment_provider_id = $provider_id AND saved_payment_provider_method = '$pm_sql' LIMIT 1"))[0] ?? 0);
-        if (!$new_id) {
-            mysqli_query($mysqli, "INSERT INTO client_saved_payment_methods SET saved_payment_provider_method = '$pm_sql', saved_payment_description = '" . escapeSql($description) . "',
-                saved_payment_client_id = $client_id, saved_payment_provider_id = $provider_id, saved_payment_created_at = NOW(), saved_payment_checked_at = NOW()");
-            $new_id = intval(mysqli_insert_id($mysqli));
-        }
+        $new_id = billingStripeCardSave($stripe, $client_id, $customer, $pm);
 
         // Every recurring invoice of the client's the old card paid - paused ones too, which would fail on it
         mysqli_query($mysqli, "UPDATE recurring_payments JOIN recurring_invoices ON recurring_invoice_id = recurring_payment_recurring_invoice_id

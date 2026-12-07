@@ -320,6 +320,9 @@ $company_week = mitTsCompanySchedule();
                     </div>
                 <?php } ?>
 
+                <h6 class="text-secondary mt-2" data-mit-ts-notices>Notices</h6>
+                <div class="mb-3"><?= mitNotificationSwitchesHtml('timesheets') ?></div>
+
                 <button type="submit" name="mit_ts_settings_save" class="btn btn-primary mb-3"><i class="fas fa-check me-2"></i>Save settings</button>
             </form>
         </div>

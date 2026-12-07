@@ -6,7 +6,7 @@
  *                                 so and leaving the page asks first; Undo
  *                                 changes puts it back. A form sent back with
  *                                 something wrong counts as changed.
- *   #setting=<name>               that setting is scrolled to, focused and lit
+ *   #setting=<name>               that setting is scrolled to, focused and lit - or its window opened, for one in a window (.ajax-modal)
  *                                 up - on its tab, when the page has tabs
  *   [data-settings-find]          Find a setting, on the overview
  *   [data-settings-preview=<id>]  a picked picture shown in the <img> with
@@ -17,6 +17,8 @@
  *                                 language, currency and timezone write them
  *   [data-settings-next]          the number the next ticket, invoice... gets
  *   [data-settings-depends-on=name]  faded while that switch is off
+ *   [data-settings-untracked]     a field sent with a button, not saved -
+ *                                 changing it isn't a change to save
  *
  * Loaded on every admin page (includes/footer.php); it does nothing where
  * none of these are.
@@ -28,7 +30,7 @@
     function serialize(form) {
         var parts = [];
         Array.prototype.forEach.call(form.elements, function (el) {
-            if (!el.name || el.disabled || el.name === 'csrf_token' || ['submit', 'button', 'reset'].indexOf(el.type) !== -1) {
+            if (!el.name || el.disabled || el.name === 'csrf_token' || ['submit', 'button', 'reset'].indexOf(el.type) !== -1 || el.hasAttribute('data-settings-untracked')) {
                 return;
             }
             if (el.type === 'file') {
@@ -129,6 +131,11 @@
             target = field ? (field.closest('.mb-3, .form-check, .col-md-6, .col-sm-6, .col') || field) : null;
         }
         if (!target) {
+            return;
+        }
+        // A setting kept in a window of its own - the default labor cost, Users' menu - opens it
+        if (target.classList.contains('ajax-modal')) {
+            target.click();
             return;
         }
         var pane = target.closest('.tab-pane');

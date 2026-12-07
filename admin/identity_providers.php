@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > Identity Providers - the ways agents and client contacts sign in besides their ITFlow
+ * Admin > Integrations > Identity Providers - the ways agents and client contacts sign in besides their ITFlow
  * password (functions/identity_provider.php): Microsoft 365, Google Workspace and Nextcloud, each
  * a button on the sign-in page, and IMAP, which checks the password typed there with a mail
  * server. Each row says what it is, who it signs in and on which email domains, whether it is
@@ -48,6 +48,7 @@ $add_url = 'modals/identity_provider/identity_provider_edit.php?kind=';
 
 ?>
 
+<?= adminNavGroupTabsHtml('integrations') ?>
 <?php if (file_exists(__DIR__ . '/includes/mit_m365_signin_card.php')) { require __DIR__ . '/includes/mit_m365_signin_card.php'; } // Mountaineer IT: set up "Sign in with Microsoft" automatically ?>
 
 <div class="card">

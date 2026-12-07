@@ -245,6 +245,10 @@ function filesItemMenu($item) {
             $html .= "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-url=\"modals/file/file_rename.php?id=$id\"><i class=\"fas fa-fw fa-pen me-2\"></i>Rename</a>";
             $html .= "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-url=\"modals/file/file_move.php?id=$id\"><i class=\"fas fa-fw fa-folder-open me-2\"></i>Move</a>";
             $html .= linkPickerButton('file', $id, '', 'Link', 'dropdown-item', 'fas fa-fw fa-link me-2');
+            // An uploaded .md can't be edited as a file - it can as a document
+            if (documentMarkdownReady() && in_array(strtolower((string) ($item['row']['file_ext'] ?? '')), markdownUploadExtensions(), true)) {
+                $html .= "<a class=\"dropdown-item ajax-modal\" href=\"#\" data-modal-url=\"modals/file/file_make_document.php?id=$id\"><i class=\"fab fa-fw fa-markdown me-2\"></i>Make it a document</a>";
+            }
         }
         $html .= function_exists('mitDiagramFileMenu') ? mitDiagramFileMenu($item) : ''; // Mountaineer IT: Edit diagram, Earlier versions (draw.io)
         $archive_name = 'file';
@@ -359,11 +363,6 @@ $preview = []; // the grid's previewer payload
                             <i class="fas fa-fw fa-puzzle-piece me-2"></i>Document from Template
                         </a>
                         <?= function_exists('mitDiagramNewMenuItem') ? mitDiagramNewMenuItem($client_id, $folder_id) : '' // Mountaineer IT: a draw.io diagram ?>
-                        <?php if (documentMarkdownReady()) { ?>
-                            <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/document/document_import_markdown.php?client_id=<?= $client_id ?>&folder_id=<?= $folder_id ?>">
-                                <i class="fab fa-fw fa-markdown me-2"></i>Import Markdown Files
-                            </a>
-                        <?php } ?>
                         <div class="dropdown-divider"></div>
                         <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/folder/folder_add.php?client_id=<?= $client_id ?>&current_folder_id=<?= $folder_id ?>">
                             <i class="fas fa-fw fa-folder-plus me-2"></i>New Folder
@@ -598,7 +597,11 @@ $preview = []; // the grid's previewer payload
                                 } else {
                                     $mime = $row['file_mime_type'];
                                     $excerpt = '';
-                                    if (!in_array($mime, getInlineViewableMimeTypes(), true)) {
+                                    if (in_array(strtolower($row['file_ext']), markdownUploadExtensions(), true) && strpos((string) $mime, 'text/') === 0) {
+                                        // Shown as the Markdown reads (agent/ajax.php get_file_markdown)
+                                        $kind = 'markdown';
+                                        $excerpt = getFileTextExcerpt($client_id, $row['file_reference_name']);
+                                    } elseif (!in_array($mime, getInlineViewableMimeTypes(), true)) {
                                         $kind = 'none';
                                     } elseif ($mime === 'application/pdf') {
                                         $kind = 'pdf';
@@ -608,7 +611,7 @@ $preview = []; // the grid's previewer payload
                                     } else {
                                         $kind = 'image';
                                     }
-                                    $preview_url = "file.php?file_id=$id&action=view";
+                                    $preview_url = $kind === 'markdown' ? "ajax.php?get_file_markdown=$id" : "file.php?file_id=$id&action=view";
                                     $action_url = "file.php?file_id=$id";
                                     $meta = strtoupper($row['file_ext']) . ' · ' . formatBytes($item['size']);
                                 }

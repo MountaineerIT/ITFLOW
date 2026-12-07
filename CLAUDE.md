@@ -1885,6 +1885,37 @@ model: see DEPLOYMENT.md.
   includes/cron_jobs.php) and stray crontab lines, API / service accounts off the agent seats. Clean merge; the impact report's three "act on" were a
   word match (cron's dispatch beat), ITFlow's own service accounts and markdownSaveImages' new optional `$folder` (ours passes the default). 26.12.4.1 was
   never promoted, so its notes go out under 26.12.5.1.
+- ITFlow 26.12.6 + 26.12.7 (Dec 7, 26.12.7.1 - master, 29 commits; database 4.4.3 -> 4.5.2): a shorter admin (Settings 6 entries, Users / Lists /
+  Integrations / Update hold their pages as tabs - `adminNavGroups()` / `adminNavGroupTabsHtml()` in functions/settings.php; Settings > Tickets has
+  Ticket Statuses / SLAs / Email Rules as tabs, Billing has Quotes / Purchase Orders / Taxes / Payment Methods; one tile grid on the overview), about 40
+  settings dropped or folded (4.4.8, 4.5.0), several made each agent's own (4.5.0 start page / timer; 4.5.1 user_config_notify_assigned_email,
+  _notify_helper_replies, _board_by_hand; 4.5.2 the weekly summary), the login key gone (4.4.9), API keys only in the X-API-Key header (a key in the
+  address refused - apiKeyInAddressAccepted(); the user chose to move MSP Align to the header rather than keep accepting it), booking fields renamed for
+  web application firewalls (book_at / book_minutes / book_onsite / book_agent - the old names still accepted; tests use the new), linked assets,
+  warranty lookup, a Vendors permission, every post packed past WAFs (js/http.js). The user's choices: ITFlow's per-agent assignment / helper emails
+  (ours were already retired in 26.12); our notice rows by topic. What of ours moved:
+  - Notifications page removed: `mitNotificationSections($group)` (functions/mit_notifications.php) - 'tickets' (booking email defaults
+    `#section-mit-scheduling` + board notices `#section-mit-tickets-service-boards`, one line after ITFlow's "Emails about a ticket" section in
+    `admin/settings_ticket.php`, saved by `mitNotificationsSave($_POST)` merged into `$mit_changed` in admin/post/settings_ticket.php) and
+    'purchase_order' (one line before the save bar in `admin/settings_purchase_order.php`; `$mit_lines` passed to its settingsSave); timesheets through
+    `mitNotificationSwitchesHtml('timesheets')` on Admin > Timesheets' Settings tab (`[data-mit-ts-notices]`, saved by mit_ts_settings_save). Each form
+    posts `mit_notify_present` = its group; a save touches only that group (switch tuples carry the group as their 5th item).
+  - Integrations: `mitIntegrationPages()` / `mitIntegrationCards()` (functions/mit_settings_index.php) - one `array_merge` in adminNavGroups'
+    integrations pages and one line at the end of `integrationsOverview()`; each of our six admin pages prints `adminNavGroupTabsHtml('integrations')`
+    above its card. `admin/includes/mit_integrations_nav.php` deleted. Our settings pages lost their 'group' key.
+  - Quick ticket settings gone (a quick ticket starts as New Ticket does): our board field (`mitQuickTicketBoardField`, "Board quick tickets land on")
+    sits at the end of Settings > Tickets' New tickets section.
+  - Microsoft 365 mail: Connect asks for the account (`prompt=select_account`, ITFlow's - our mitM365ConnectPrompt removed); Test OAuth for Microsoft
+    is ITFlow's mailMicrosoftCheck; its new `mailMicrosoftExchangeToken` (functions/mail_graph.php) passes its fields through mitMicrosoftTokenFields
+    (one line), and admin/oauth_microsoft_mail_callback.php builds `$mit_token_fields` for ITFlow's mailGraphHttp.
+  - calendarSources needs a 'part' (moduleOn) - our Outlook busy source has 'calendar'. Project bookings are ITFlow's PROJECT_TICKET_COLOR (#8e44ad).
+  - Tests: PO approval is `config_po_approval_over` alone (NULL = none, 0 = every one), reminders are `config_invoice_reminder_days` alone, the quotes'
+    From address went into the Billing one; scenario-api-key-ways expects a key in the address refused and flagged (`api_key_address_at`).
+  - Functional pass (Dec 7, 4 testers): the Tickets toolbar's buttons column always takes its own width at 992 px+ (`mitListViewResetButton`'s
+    <style>, keyed on our Reset link - ITFlow's Kanban Sort menu let the client filter cover Reset); a refused "Logo on ITFlow's screens"
+    upload says why (`$GLOBALS['mit_brand_logo_problem']` -> `mitBrandLogoProblem()`, one line after settingsSaid in admin/post/settings_company.php);
+    MSP Align's card says Off when set up but switched off; a bad "Also email" address is reported in the save message. Tests: smoke 03 (Theme
+    in Company Details, Reset), 79 / 87 (the new admin menu), the integrations' specs look for their tab; scenario-board-quiet runs on a copy.
 - AI helper and ITFlow's Knowledge Base (Nov 22, 26.12.1 - the user's request: Ask Bob reads the new Knowledge Base; Write up can save to it,
   published or draft). Library: M070 `mit_ai_sources.kb_article_id` (UNIQUE, FK kb_articles CASCADE); `mitAiKbColumn` / `mitAiKbReady` (kbOn() + the
   column), `mitAiKbSource` - published (`kb_article_published_at` set), unarchived articles only (the user's choice), client 0 (any agent with Support view

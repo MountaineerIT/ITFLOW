@@ -15,7 +15,7 @@ if (!function_exists('mitQboReady') || !mitQboReady()) {
     exit(0);
 }
 $tag = 'ZZqbonight' . date('His');
-$saved = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_send_invoice_reminders, config_invoice_reminder_days FROM settings WHERE company_id = 1"));
+$saved = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_invoice_reminder_days FROM settings WHERE company_id = 1"));
 [$client_id, $contact_id] = scenarioMakeClient("$tag client");
 mysqli_query($mysqli, "UPDATE contacts SET contact_billing = 1 WHERE contact_id = $contact_id");
 mysqli_query($mysqli, "UPDATE clients SET client_reminders = 1 WHERE client_id = $client_id");
@@ -41,7 +41,7 @@ $in_quickbooks = function ($invoice_id) use ($mysqli, $tag, &$batches) {
 $yesterday = date('Y-m-d', strtotime('-1 day'));
 $ids = [];
 try {
-    mysqli_query($mysqli, "UPDATE settings SET config_send_invoice_reminders = 1, config_invoice_reminder_days = '1' WHERE company_id = 1");
+    mysqli_query($mysqli, "UPDATE settings SET config_invoice_reminder_days = '1' WHERE company_id = 1");
     // Reminders: one late a day, three ways
     $ids['control'] = $invoice('reminder control', $yesterday);
     $ids['sent'] = $invoice('reminder in QuickBooks', $yesterday);
@@ -91,8 +91,7 @@ try {
     scenarioCheck('... the shared email lists both, not the one in QuickBooks',
         [strpos($c_mail, $numbers($ids['c_one'])) !== false, strpos($c_mail, $numbers($ids['c_two'])) !== false, strpos($c_mail, $numbers($ids['c_qbo'])) !== false], [true, true, false]);
 } finally {
-    mysqli_query($mysqli, "UPDATE settings SET config_send_invoice_reminders = " . intval($saved['config_send_invoice_reminders']) . ",
-        config_invoice_reminder_days = '" . escapeSql((string) $saved['config_invoice_reminder_days']) . "' WHERE company_id = 1");
+    mysqli_query($mysqli, "UPDATE settings SET config_invoice_reminder_days = '" . escapeSql((string) $saved['config_invoice_reminder_days']) . "' WHERE company_id = 1");
     foreach ($ids as $id) {
         mysqli_query($mysqli, "DELETE FROM mit_qbo_batch_invoices WHERE invoice_id = $id");
         mysqli_query($mysqli, "DELETE FROM mit_qbo_manual WHERE invoice_id = $id");

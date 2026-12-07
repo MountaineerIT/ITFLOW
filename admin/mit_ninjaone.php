@@ -33,6 +33,8 @@ $badge = function ($outcome) use ($outcomes) {
 
 ?>
 
+<?= function_exists('adminNavGroupTabsHtml') ? adminNavGroupTabsHtml('integrations') : '' ?>
+
 <div class="card">
     <div class="card-header bg-dark py-2 d-flex flex-wrap align-items-center gap-2">
         <h3 class="card-title mt-2 me-auto"><i class="fas fa-fw fa-satellite-dish me-2"></i>NinjaOne</h3>

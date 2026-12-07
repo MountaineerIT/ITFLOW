@@ -19,10 +19,10 @@ $mit_usage_settings = mitUsageSettings();
                 <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
 
                 <p class="text-body-secondary">Recurring invoice lines marked as usage take their quantity from the client's count on the snapshot day when the
-                    invoice is made, and wait as Drafts in Billing &gt; Usage Review.</p>
+                    invoice is made (set a line's "Quantity from" to "Counted by an integration" in its Edit Line window).</p>
 
                 <div class="row g-3">
-                    <div class="col-md-4">
+                    <div class="col-md-4" data-setting="mit_usage_snapshot_day">
                         <label class="form-label">Snapshot day of the month</label>
                         <input type="number" class="form-control" name="mit_usage_snapshot_day" min="1" max="28" value="<?= $mit_usage_settings['snapshot_day'] ?>" required>
                         <div class="form-text">The count on or before this day is billed (1 - 28).</div>

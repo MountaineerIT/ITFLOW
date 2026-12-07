@@ -29,6 +29,8 @@ $due = $settings['enabled'] && $missing === '' ? count(mitCtDueTickets(100)) : 0
 
 ?>
 
+<?= function_exists('adminNavGroupTabsHtml') ? adminNavGroupTabsHtml('integrations') : '' ?>
+
 <div class="card">
     <div class="card-header bg-dark py-2 d-flex flex-wrap align-items-center gap-2">
         <h3 class="card-title mt-2 me-auto"><i class="fas fa-fw fa-thermometer-half me-2"></i>Customer Thermometer</h3>

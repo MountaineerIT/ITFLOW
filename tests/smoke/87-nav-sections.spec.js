@@ -41,7 +41,7 @@ test('side menu sections fold, are remembered, and the current one stays open', 
     await expect(page.locator('.app-sidebar a[href="/agent/invoices.php"]'), 'the section of the page you are on shows anyway').toBeVisible();
 
     await visit(page, 'admin/users.php', errors);
-    const access = page.locator('.app-sidebar li.nav-header[data-mit-nav-section="ACCESS"]');
+    const access = page.locator('.app-sidebar li.nav-header[data-mit-nav-section="SETUP"]');
     await expect(access, 'the admin menu folds too').toHaveAttribute('role', 'button');
     await expect(access, 'and does not take the agent menu\'s folds').toHaveAttribute('aria-expanded', 'true');
 

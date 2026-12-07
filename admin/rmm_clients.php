@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Admin > RMM Providers > a provider's clients (functions/rmm.php). Each of the RMM's clients
+ * Admin > Integrations > RMM Providers > a provider's clients (functions/rmm.php). Each of the RMM's clients
  * is linked to the ITFlow client its devices go to, or not linked yet - with the client of the
  * same name suggested. Linking brings that client's devices in straight away; after that,
  * every 15 minutes (cron/rmm_sync.php) or with Sync now. The handlers are admin/post/rmm.php.
@@ -208,7 +208,7 @@ $devices_in = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FRO
                     <td class="d-none d-md-table-cell text-nowrap">
                         <div><?= number_format(intval($row['rmm_client_devices'])) ?> in <?= escapeHtml($short) ?></div>
                         <?php if ($linked) { ?>
-                            <div class="small"><a href="../agent/assets.php?client_id=<?= $client_id ?>&amp;rmm=any"><?= number_format(intval($row['assets_in'])) ?> asset<?= intval($row['assets_in']) === 1 ? '' : 's' ?></a>
+                            <div class="small"><?= moduleLink('itdoc', "../agent/assets.php?client_id=$client_id&amp;rmm=any", number_format(intval($row['assets_in'])) . ' asset' . (intval($row['assets_in']) === 1 ? '' : 's')) ?>
                                 <?php if ($overdue) { ?><span class="text-danger-emphasis ms-1" title="Not heard from for longer than <?= escapeHtml($short) ?>'s overdue time"><?= $overdue ?> overdue</span><?php } ?>
                                 <?php if ($deleted) { ?><span class="text-body-secondary ms-1" title="Their assets were deleted in ITFlow, so they aren't brought in again"><?= $deleted ?> deleted</span><?php } ?>
                             </div>

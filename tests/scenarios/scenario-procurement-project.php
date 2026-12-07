@@ -14,9 +14,9 @@ $client_id = scenarioClient();
 [$other_client] = scenarioMakeClient('ZZ Scenario other ' . date('His'));
 $vendor = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT vendor_id FROM vendors WHERE vendor_client_id = 0 AND vendor_archived_at IS NULL ORDER BY vendor_id LIMIT 1"))[0] ?? 0);
 $made = ['items' => [], 'pos' => [], 'projects' => []];
-$old_approval = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_po_approval FROM settings WHERE company_id = 1"))[0] ?? 0);
+$old_approval = scenarioValue("SELECT config_po_approval_over FROM settings WHERE company_id = 1"); // no amount = no approval (ITFlow 4.4.8)
 // Before poSettings() first reads it (it keeps it for the request)
-mysqli_query($mysqli, "UPDATE settings SET config_po_approval = 0 WHERE company_id = 1");
+mysqli_query($mysqli, "UPDATE settings SET config_po_approval_over = NULL WHERE company_id = 1");
 $item = function (array $fields) use (&$made) {
     return $made['items'][] = mitProcAddItem($fields + ['vendor_id' => 0, 'project_id' => 0, 'product_id' => 0]);
 };
@@ -83,7 +83,7 @@ try {
     $result = mitPoSetProject(poRow($po2), [], $prj);
     scenarioCheck('a cancelled PO is refused', [$result['changed'], array_keys($result['problems'])], [0, ['PO']]);
 } finally {
-    mysqli_query($mysqli, "UPDATE settings SET config_po_approval = $old_approval WHERE company_id = 1");
+    mysqli_query($mysqli, "UPDATE settings SET config_po_approval_over = " . ($old_approval === null ? "NULL" : floatval($old_approval)) . " WHERE company_id = 1");
     foreach (array_filter($made['pos']) as $id) {
         mysqli_query($mysqli, "DELETE FROM logs WHERE log_type = 'Purchase Order' AND log_entity_id = " . intval($id));
         mysqli_query($mysqli, "DELETE FROM purchase_orders WHERE po_id = " . intval($id));

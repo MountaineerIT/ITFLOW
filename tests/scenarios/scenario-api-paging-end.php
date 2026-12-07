@@ -7,9 +7,14 @@
  */
 require __DIR__ . '/bootstrap.php';
 $api_host = (string) $GLOBALS['config_base_url'];
-$call = function ($path) use ($api_host) {
+$call = function ($path) use ($api_host, &$key) {
+    // The key goes in the X-API-Key header - ITFlow 26.12.7 refuses one in the address
+    parse_str((string) parse_url($path, PHP_URL_QUERY), $query);
+    $sent = (string) ($query['api_key'] ?? $key);
+    unset($query['api_key']);
+    $path = strtok($path, '?') . ($query ? '?' . http_build_query($query) : '');
     $ch = curl_init("http://$api_host/api/v1/$path");
-    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_RESOLVE => ["$api_host:80:127.0.0.1"], CURLOPT_PROXY => '', CURLOPT_NOPROXY => '*',
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_RESOLVE => ["$api_host:80:127.0.0.1"], CURLOPT_PROXY => '', CURLOPT_NOPROXY => '*', CURLOPT_HTTPHEADER => ["X-API-Key: $sent"],
         CURLOPT_USERAGENT => 'scenario-paging', CURLOPT_TIMEOUT => 20]);
     $text = (string) curl_exec($ch);
     curl_close($ch);

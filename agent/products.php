@@ -22,7 +22,7 @@ require_once "includes/inc_all.php";
 // Perms
 enforceUserPermission('module_sales');
 $can_edit = lookupUserPermission('module_sales') >= 2;
-$can_delete = lookupUserPermission('module_sales') >= 3 && !empty($config_destructive_deletes_enable);
+$can_delete = lookupUserPermission('module_sales') >= 3;
 
 // Tabs
 $views = [
@@ -388,7 +388,7 @@ $add_type = in_array($view, ['product', 'hardware', 'stocked', 'reorder'], true)
                         </td>
                         <td class="d-none d-xl-table-cell">
                             <?php if ($row['vendor_name']) { ?>
-                                <a class="text-reset" href="vendor.php?vendor_id=<?= intval($row['product_vendor_id']) ?>"><?= escapeHtml($row['vendor_name']) ?></a>
+                                <?= vendorNameHtml($row['product_vendor_id'], $row['vendor_name'], 'text-reset') ?>
                                 <?php if ($row['product_vendor_part']) { ?><div class="small text-body-secondary font-monospace"><?= escapeHtml($row['product_vendor_part']) ?></div><?php } ?>
                             <?php } else { ?>
                                 <span class="text-body-secondary">-</span>

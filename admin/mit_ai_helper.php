@@ -27,6 +27,8 @@ $rule_names = ['labelled' => 'Labelled as a password or key', 'sentence' => 'A s
 
 ?>
 
+<?= function_exists('adminNavGroupTabsHtml') ? adminNavGroupTabsHtml('integrations') : '' ?>
+
 <div class="card">
     <div class="card-header bg-dark py-2">
         <h3 class="card-title mt-2"><i class="fas fa-fw fa-robot me-2"></i>AI helper</h3>

@@ -20,8 +20,8 @@ $product = function ($name, $stock) use ($mysqli) {
 };
 $vendor = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT vendor_id FROM vendors WHERE vendor_client_id = 0 AND vendor_archived_at IS NULL ORDER BY vendor_id LIMIT 1"))[0] ?? 0);
 $made = ['products' => [], 'invoices' => [], 'quotes' => [], 'items' => [], 'pos' => []];
-$old_approval = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_po_approval FROM settings WHERE company_id = 1"))[0] ?? 0);
-mysqli_query($mysqli, "UPDATE settings SET config_po_approval = 0 WHERE company_id = 1"); // before poSettings() reads it
+$old_approval = scenarioValue("SELECT config_po_approval_over FROM settings WHERE company_id = 1"); // no amount = no approval (ITFlow 4.4.8)
+mysqli_query($mysqli, "UPDATE settings SET config_po_approval_over = NULL WHERE company_id = 1"); // before poSettings() reads it
 // An item on an ordered PO of its own - its line id
 $ordered = function ($order_item_id) use ($vendor, &$made) {
     $po_id = $made['pos'][] = poCreate($vendor, [$order_item_id], $error);
@@ -93,7 +93,7 @@ try {
     scenarioCheck('received after the cancel: not put back twice', productOnHand($pid), 5.0);
 } finally {
     $_POST = [];
-    mysqli_query($mysqli, "UPDATE settings SET config_po_approval = $old_approval WHERE company_id = 1");
+    mysqli_query($mysqli, "UPDATE settings SET config_po_approval_over = " . ($old_approval === null ? "NULL" : floatval($old_approval)) . " WHERE company_id = 1");
     foreach (array_filter($made['pos']) as $id) {
         mysqli_query($mysqli, "DELETE FROM logs WHERE log_type = 'Purchase Order' AND log_entity_id = " . intval($id));
         mysqli_query($mysqli, "DELETE FROM purchase_orders WHERE po_id = " . intval($id));

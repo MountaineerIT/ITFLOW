@@ -126,7 +126,6 @@ if (!$has("SELECT 1 FROM business_holidays WHERE holiday_date = '2026-10-12'")) 
 mysqli_query($mysqli, "UPDATE settings SET config_smtp_provider = 'standard_smtp', config_smtp_host = '127.0.0.1', config_smtp_port = 25, config_smtp_encryption = '',
     config_mail_from_email = 'noreply@mountaineerit.test', config_mail_from_name = 'Mountaineer IT Test',
     config_invoice_from_email = 'billing@mountaineerit.test', config_invoice_from_name = 'Billing',
-    config_quote_from_email = 'sales@mountaineerit.test', config_quote_from_name = 'Sales',
     config_ticket_from_email = 'support@mountaineerit.test', config_ticket_from_name = 'Support',
     config_ticket_client_general_notifications = 1, config_mileage_rate = 0.70 WHERE company_id = 1");
 

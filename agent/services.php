@@ -35,7 +35,7 @@ if (($_GET['canned_date'] ?? '') === 'custom' && empty($_GET['dtf'])) {
 }
 
 $can_edit = serviceCan(2);
-$can_delete = serviceCan(3) && !empty($config_destructive_deletes_enable);
+$can_delete = serviceCan(3);
 
 // Client (all clients)
 $client_filter = 0;
@@ -387,9 +387,11 @@ $link_icons = ['asset' => ['fa-desktop', 'asset', 'assets'], 'credential' => ['f
                                         <i class="fas fa-fw fa-external-link-alt text-secondary me-2"></i>Open in a New Tab
                                     </a>
                                     <?php if ($can_edit && !$is_archived) { ?>
+                                        <?php if (moduleOn('ticketing')) { ?>
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="<?= escapeHtml('modals/ticket/ticket_add.php?' . http_build_query(['client_id' => $row_client_id, 'service_id' => $service_id])) ?>">
                                             <i class="fas fa-fw fa-life-ring text-secondary me-2"></i>Report a Problem
                                         </a>
+                                        <?php } ?>
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/service/service_edit.php?id=<?= $service_id ?>">
                                             <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                         </a>

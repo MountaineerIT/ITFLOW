@@ -39,7 +39,7 @@ test('NinjaOne device counts', async ({ page }) => {
     test.skip(!mock || mock.status() !== 404 || /text\/html/i.test(mock.headers()['content-type'] || ''), 'the usage stand-ins are not installed on this test install');
     await visit(page, 'admin/mit_usage_connectors.php', errors);
     await expect(page.locator('input[name=usage_ninjaone_on]'), 'the usage connectors form').toHaveCount(1);
-    await expect(page.locator('a.nav-link[href="/admin/mit_usage_connectors.php"]'), 'Admin > Integrations menu entry').toHaveCount(1);
+    await expect(page.locator('a.nav-link[href="mit_usage_connectors.php"]'), 'a tab of Admin > Integrations').toHaveCount(1);
     made.ninjaWasOn = await page.locator('input[name=usage_ninjaone_on]').isChecked();
     await page.locator('input[name=usage_ninjaone_on]').check();
     await submit(page.locator('form:has(button[name=mit_usage_ninjaone_save])'), 'mit_usage_ninjaone_save');

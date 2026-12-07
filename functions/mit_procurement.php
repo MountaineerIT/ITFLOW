@@ -200,7 +200,7 @@ function mitPoSeenTotalProblem(array $po) {
 }
 
 /**
- * Hook in ITFlow's poTell: our switches for the approvers' notices (Admin > Settings > Notifications - po_app / po_email),
+ * Hook in ITFlow's poTell: our switches for the approvers' notices (Settings > Billing > Purchase Orders - po_app / po_email),
  * which are poTell's calls with $email on. Returns [bell, email].
  */
 function mitPoTellSwitches($email) {

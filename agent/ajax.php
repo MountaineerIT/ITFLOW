@@ -280,7 +280,7 @@ if (isset($_POST['tag_picker_set']) || isset($_POST['tag_picker_create'])) {
 
     if (isset($_POST['tag_picker_create'])) {
 
-        // Making tags is an admin job everywhere else (Admin > Tags), so it is here too
+        // Making tags is an admin job everywhere else (Admin > Lists > Tags), so it is here too
         $name = trim((string) ($_POST['name'] ?? ''));
         if (!$session_is_admin || $name === '' || mb_strlen($name) > 200) {
             http_response_code(403);
@@ -1691,6 +1691,21 @@ if (isset($_GET['get_document_content'])) {
 }
 
 /*
+ * An uploaded .md file as its Markdown reads, for the files grid's previewer and the file's quick
+ * look - made safe by markdownToHtml(). The pictures it points to that are in the client's Files
+ * show from there (functions/markdown_upload.php).
+ */
+if (isset($_GET['get_file_markdown'])) {
+    header('Content-Type: application/json');
+
+    // Whoever can open the files list can preview its files
+    enforceUserPermission('module_client');
+
+    echo json_encode(['content' => fileMarkdownPreviewHtml(intval($_GET['get_file_markdown']))]);
+    exit;
+}
+
+/*
  * Returns ordered list of active contacts for a specified client
  */
 if (isset($_GET['get_client_contacts'])) {
@@ -2049,7 +2064,7 @@ if (isset($_GET['get_readable_pass'])) {
 /*
  * The ticket board (agent/ticket_kanban.php, js/tickets_kanban.js).
  *
- * Moving a column reorders the statuses - only when the admin allows it.
+ * Moving a column reorders the statuses - for whoever can edit tickets.
  * Moving a card changes its status the way the ticket page does: into
  * Resolved resolves it (open tasks first, and the client is told), out of
  * Resolved reopens it, anything else is a status change. New is set when a
@@ -2062,7 +2077,7 @@ if (isset($_POST['update_kanban_status_position'])) {
 
     header('Content-Type: application/json');
 
-    if (lookupUserPermission('module_support') < 2 || intval($config_ticket_moving_columns) !== 1) {
+    if (lookupUserPermission('module_support') < 2) {
         http_response_code(403);
         echo json_encode(['error' => 'Columns cannot be moved here.']);
         exit;
@@ -2138,9 +2153,9 @@ if (isset($_POST['update_kanban_ticket'])) {
         }
     }
 
-    // The column's order, when the admin keeps one. Setting ticket_updated_at to
+    // The column's order, when the agent sorts the board by hand. Setting ticket_updated_at to
     // itself stops ON UPDATE moving it - reordering a board is not activity.
-    if (intval($config_ticket_ordering) === 1) {
+    if (userTicketPreferences($session_user_id)['board_by_hand']) {
         $scope = clientScopeSql('ticket_client_id');
         foreach (array_values((array) ($_POST['order'] ?? [])) as $position => $order_ticket_id) {
             $order_ticket_id = intval($order_ticket_id);
@@ -2389,6 +2404,51 @@ if (isset($_GET['asset_duplicate_check'])) {
 
     echo json_encode(['message' => $message]);
     exit;
+}
+
+/*
+ * Warranty lookup (functions/warranty.php, js/warranty_lookup.js). warranty_lookup: asset_ids[] -
+ * up to 25 assets, looked up and their empty dates filled, for Assets' bulk window; or make, model
+ * and serial - what the asset form has typed, looked up for the form to fill in. warranty_hp_check:
+ * an HP job asked after, with the same asset_ids[] or serial. Answers {results} or {answer}, an HP
+ * job not finished {done: false}, and anything refused {error}.
+ */
+if (isset($_POST['warranty_lookup']) || isset($_POST['warranty_hp_check'])) {
+    validateCSRFToken();
+    header('Content-Type: application/json');
+    if (!moduleOn('itdoc')) {
+        exit(json_encode(['error' => moduleOffText('itdoc')]));
+    }
+    if (lookupUserPermission('module_support') < 2) {
+        exit(json_encode(['error' => 'Looking up warranties takes Support at Modify in your role.']));
+    }
+    if (!warrantyAnyReady()) {
+        exit(json_encode(['error' => 'Warranty lookup isn\'t set up - Admin > Integrations > Warranty Lookup.']));
+    }
+    session_write_close(); // a lookup can take a while - other pages needn't wait on it
+    $asset_ids = array_slice(array_map('intval', (array) ($_POST['asset_ids'] ?? [])), 0, 25);
+
+    if (isset($_POST['warranty_hp_check'])) {
+        $job = (string) $_POST['warranty_hp_check'];
+        if ($asset_ids) {
+            $check = warrantyAssetsHpCheck($job, $asset_ids);
+            exit(json_encode($check['done'] ? ['done' => true, 'results' => $check['results']] : ['done' => false]));
+        }
+        $serial = strtoupper(trim((string) ($_POST['serial'] ?? '')));
+        $check = warrantyHpCheck($job, [$serial]);
+        if (!$check['done']) {
+            exit(json_encode(['done' => false]));
+        }
+        $result = $check['error'] !== '' ? warrantyNotFound($check['error'], 'error') : ($check['results'][$serial] ?? warrantyNotFound("doesn't know serial number $serial"));
+        exit(json_encode(['done' => true, 'answer' => warrantyFormAnswer('hp', $result)]));
+    }
+
+    if ($asset_ids) {
+        exit(json_encode(['results' => warrantyAssetsLookup($asset_ids)]));
+    }
+    $maker = warrantyMaker($_POST['make'] ?? '', $_POST['model'] ?? '');
+    $result = warrantyLookup(['form' => ['maker' => $maker, 'serial' => mb_substr((string) ($_POST['serial'] ?? ''), 0, 60)]])['form'];
+    exit(json_encode(['answer' => warrantyFormAnswer($maker, $result)]));
 }
 
 if (isset($_GET['client_duplicate_check'])) {

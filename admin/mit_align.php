@@ -23,6 +23,8 @@ $writes = array_values(array_filter($settings['scopes'], fn($scope) => str_ends_
 
 ?>
 
+<?= function_exists('adminNavGroupTabsHtml') ? adminNavGroupTabsHtml('integrations') : '' ?>
+
 <div class="card">
     <div class="card-header bg-dark py-2 d-flex flex-wrap align-items-center gap-2">
         <h3 class="card-title mt-2 me-auto"><i class="fas fa-fw fa-compass me-2"></i>MSP Align</h3>

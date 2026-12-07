@@ -67,7 +67,7 @@ test('MSP Align: connect, sync, and its data on the client, asset and license pa
 
     // Connect: the key is tested and its scopes shown
     await visit(page, 'admin/mit_align.php', errors);
-    await expect(page.locator('a.nav-link[href="/admin/mit_align.php"]'), 'Admin > Integrations menu entry').toHaveCount(1);
+    await expect(page.locator('a.nav-link[href="mit_align.php"]'), 'a tab of Admin > Integrations').toHaveCount(1);
     const form = page.locator('form:has(button[name=mit_align_save])');
     await fillForm(form, { align_url: MOCK, align_key: 'msa_test', align_enabled: true });
     await submit(form, 'mit_align_save');

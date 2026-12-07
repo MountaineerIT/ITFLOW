@@ -29,6 +29,7 @@ enforceUserPermission('module_support');
 
 $network_id = intval($_GET['network_id'] ?? 0);
 $network = networkRow($network_id);
+$network = $network ? vendorRedact($network, $network['network_vendor_id']) : $network;
 
 if (!$network || ($client_url && intval($network['network_client_id']) !== intval($client_id))) {
 
@@ -45,7 +46,7 @@ if (!$network || ($client_url && intval($network['network_client_id']) !== intva
     $can_edit = networkCan(2) && !$is_archived;
     $network_tags_display = tagPills('network', $network_id, tagsForRecord('network', $network_id), "networks.php?client_id=$client_id&", $can_edit);
     $can_restore = networkCan(2);
-    $can_delete = networkCan(3) && !empty($config_destructive_deletes_enable);
+    $can_delete = networkCan(3);
     $csrf = $_SESSION['csrf_token'];
 
     // Override Tab Title // No Sanitizing needed as this var will only be used in the tab title
