@@ -55,7 +55,7 @@ test('recurring ticket on the third Wednesday: offered, saved, shown in Edit, an
     }
     second.setDate(second.getDate() + 7); // the second Tuesday of the month after
     const token = await page.locator('input[name=csrf_token]').first().inputValue();
-    await db.pagePost(page, '/agent/post.php', { csrf_token: token, bulk_edit_recurring_ticket_next_run_date: '1', next_run_date: ymd(second), 'recurring_ticket_ids[]': [String(made.id)] });
+    await db.pagePost(page, '/agent/post.php', { csrf_token: token, bulk_edit_recurring_tickets: '1', next_run_date: ymd(second), 'recurring_ticket_ids[]': [String(made.id)] });
     expect(db.val(`SELECT recurring_ticket_next_run FROM recurring_tickets WHERE recurring_ticket_id = ${made.id}`), 'moved').toBe(ymd(second));
     expect(db.val(`SELECT recurring_ticket_by_day FROM recurring_tickets WHERE recurring_ticket_id = ${made.id}`), 'the rule follows: the second Tuesday').toBe('2TU');
     await expectClean(page, errors);

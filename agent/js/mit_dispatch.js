@@ -49,7 +49,7 @@
         boardPick.addEventListener('change', function () {
             board = boardPick.value;
             saveBoard().finally(function () {
-                window.location.reload(); // the queue, the board, Workload and This week all follow it
+                window.location.reload(); // the queue, the board and Workload all follow it
             });
         });
     }

@@ -5,7 +5,7 @@ const { test, expect } = require('@playwright/test');
 const { watch, visit, expectClean, fetchText, getJson, csrf, openModal, fillForm, submit } = require('./helpers');
 
 test('Tickets list remembers the view, and Reset forgets it', async ({ page }) => {
-    const pill = () => page.locator('.card-header nav a.nav-link.active, nav.nav a.nav-link.active').first().innerText();
+    const pill = () => page.locator('.card-header nav a.nav-link.active, nav.nav:not(.itflow-asset-tabs) a.nav-link.active').first().innerText();
     const go = (selector) => Promise.all([page.waitForNavigation(), page.click(selector)]);
 
     await visit(page, 'agent/tickets.php');
@@ -84,7 +84,7 @@ test('timesheets: who is behind, and reminding them', async ({ page }) => {
     await expectClean(page, errors);
 });
 
-test('Dispatch: our board picker narrows ITFlow\'s queue, Workload and This week; cards carry the board', async ({ page }) => {
+test('Dispatch: our board picker narrows ITFlow\'s queue and Workload; cards carry the board', async ({ page }) => {
     const errors = watch(page);
     const db = require('./mitdb');
     await visit(page, 'agent/dispatch.php', errors);
@@ -102,7 +102,7 @@ test('Dispatch: our board picker narrows ITFlow\'s queue, Workload and This week
         expect(onTwo.find((t) => t.id === id).mit_board, 'the card names its board').toBeTruthy();
         expect((await queue('3')).map((t) => t.id), 'not on another board').not.toContain(id);
         expect((await queue('all')).map((t) => t.id), 'on All boards').toContain(id);
-        for (const url of ['ajax.php?dispatch_workload=1&board=2&agents=1', 'ajax.php?dispatch_week=1&board=2&agents=1&first_day=1']) {
+        for (const url of ['ajax.php?dispatch_workload=1&board=2&agents=1']) {
             const { status, text } = await fetchText(page, url);
             expect(status, url).toBe(200);
             expect(() => JSON.parse(text), `${url}: ${text.slice(0, 200)}`).not.toThrow();

@@ -27,7 +27,7 @@ test('admin menus: our settings pages in Settings, our integrations as Integrati
 test('Billing menu: To Bill (ITFlow\'s Unbilled Time with parts), no separate Unbilled Parts', async ({ page }) => {
     const errors = watch(page);
     await visit(page, 'agent/invoices.php', errors);
-    await expect(page.locator('.app-sidebar a[href="/agent/unbilled_time.php"]'), 'Billing > To Bill').toContainText('To Bill');
+    await expect(page.locator('nav.itflow-asset-tabs a[href^="unbilled_time.php"]'), 'Invoices > To Bill tab (ITFlow 26.12.8)').toContainText('To Bill');
     await expect(page.locator('.app-sidebar a[href="/agent/mit_unbilled_parts.php"]'), 'the old entry is gone').toHaveCount(0);
 });
 

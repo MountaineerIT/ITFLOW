@@ -67,7 +67,7 @@ const doors = [
     ['remove tax', null, (inv) => ['GET', `post.php?billing_remove_tax=${inv.id}&type=invoice`]],
     ['mark sent', null, (inv) => ['POST', 'post.php', { mark_invoice_sent: '1', invoice_id: inv.id, sent_method: SENT_METHOD }]],
     // While connected QuickBooks emails every invoice; after a disconnect ITFlow does again, except those still in a batch
-    ['email (after a disconnect)', null, (inv) => ['POST', 'post.php', { email_invoice: '1', invoice_id: inv.id, quick_send: '1' }], { disconnected: true }],
+    ['email (after a disconnect)', null, (inv) => ['POST', 'post.php', { email_invoice: '1', invoice_id: inv.id, extra_emails: 'smoke-66@example.invalid' }], { disconnected: true }],
     ['line order (ajax)', null, (inv) => ['POST', 'ajax.php', { billing_items_order: '1', type: 'invoice', doc_id: inv.id,
         items: db.rows(`SELECT item_id FROM invoice_items WHERE item_invoice_id = ${inv.id} ORDER BY item_id DESC`).map((r) => r.item_id).join(',') }]],
     ['unbilled time onto it', (inv) => { inv.ticket = ticket(inv.client); },

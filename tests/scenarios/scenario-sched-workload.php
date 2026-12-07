@@ -1,7 +1,7 @@
 <?php
 /*
  * Dispatch's queue, Workload and "This week" are ITFlow's own since 26.12 (functions/dispatch.php). Ours on them: the service-board
- * picker (?board= - mitDispatchBoardSql, one line each in dispatchQueue / dispatchWorkload / dispatchWeekStats): All shows every board,
+ * picker (?board= - mitDispatchBoardSql, one line each in dispatchQueue / dispatchWorkload): All shows every board,
  * one board only its tickets, "My boards" the boards the agent is on - and each queue card carries its board's tag (mitDispatchQueueBoards).
  * Two of the tech's tickets: one on the admin's board, one on the default board.
  */
@@ -46,17 +46,6 @@ $open_for = function ($choice) use ($with_board, $tech, $admin) {
         return null;
     });
 };
-$inbound_for = function ($choice) use ($with_board, $tech, $admin) {
-    return $with_board($choice, function () use ($tech, $admin) {
-        $today = date('Y-m-d');
-        foreach (dispatchWeekStats([$admin, $tech])['days'] as $d) {
-            if ($d['date'] === $today) {
-                return $d['inbound'];
-            }
-        }
-        return null;
-    });
-};
 $queue = function ($choice) use ($with_board, $tag) {
     return $with_board($choice, function () use ($tag) {
         return dispatchQueue('unbooked', ['q' => $tag])['tickets'];
@@ -64,7 +53,6 @@ $queue = function ($choice) use ($with_board, $tag) {
 };
 try {
     $before = ['all' => $open_for('all'), 'one' => $open_for((string) $board), 'mine' => $open_for('mine')];
-    $before_in = ['all' => $inbound_for('all'), 'one' => $inbound_for((string) $board)];
     $on_board = $new_ticket("$tag on board", $tech);
     $on_default = $new_ticket("$tag on default", $tech);
     mitBoardMove($on_board, $board);
@@ -86,8 +74,6 @@ try {
     scenarioCheck('Workload: All counts both of the tech\'s tickets', $open_for('all') - $before['all'], 2);
     scenarioCheck('Workload: one board counts its ticket only', $open_for((string) $board) - $before['one'], 1);
     scenarioCheck('Workload: My boards likewise', $open_for('mine') - $before['mine'], 1);
-    scenarioCheck('This week: inbound today, All +2', $inbound_for('all') - $before_in['all'], 2);
-    scenarioCheck('This week: inbound today, one board +1', $inbound_for((string) $board) - $before_in['one'], 1);
 } finally {
     unset($_GET['board']);
     foreach ($tickets as $id) {
