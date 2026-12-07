@@ -983,7 +983,7 @@ function mitQuickTicketBoardField() {
         $boards[(string) $id] = $board['board_name'];
     }
     return settingsSelect('mit_quick_ticket_board', (string) intval(mitSetting('quick_ticket_board', '0')), $boards,
-        ['icon' => 'fa-columns', 'label' => 'Board it lands on', 'help' => 'With Assigned to Nobody, the board\'s round-robin may pick someone.']);
+        ['icon' => 'fa-columns', 'label' => 'Board quick tickets land on', 'help' => 'The + in the top bar. A quick ticket nobody is assigned may be picked by the board\'s round-robin.']);
 }
 
 /** Returns the change line for settingsSave's $also_changed, or []. */

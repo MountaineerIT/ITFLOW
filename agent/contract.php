@@ -380,12 +380,12 @@ if (!$contract || ($client_url && intval($contract['contract_client_id']) !== in
                                 if ($contract['contract_rate_standard'] !== null) {
                                     echo $money($contract['contract_rate_standard']) . '/hr';
                                 } elseif ($usual['rate'][0] !== null) {
-                                    echo '<span title="What it leaves empty - another contract in force for the client, else the default in Admin > Settings > Defaults">' . $money($usual['rate'][0]) . '/hr' . $usual_from($usual['rate'][1]) . '</span>';
+                                    echo '<span title="What it leaves empty - another contract in force for the client, else the default in Admin > Settings > Billing">' . $money($usual['rate'][0]) . '/hr' . $usual_from($usual['rate'][1]) . '</span>';
                                 } else {
                                     echo '<span class="text-body-secondary">No rate</span>';
                                 }
                             ?></div>
-                            <div class="small text-body-secondary" title="For tickets opened outside the business days and hours in Admin > SLAs" data-contract-after-hours><?php
+                            <div class="small text-body-secondary" title="For tickets opened outside the business days and hours in Admin > Settings > Tickets > SLAs" data-contract-after-hours><?php
                                 if ($contract['contract_rate_after_hours'] !== null) {
                                     echo $money($contract['contract_rate_after_hours']) . '/hr after hours';
                                 } elseif ($usual['after_hours'][0] !== null) {
@@ -404,6 +404,7 @@ if (!$contract || ($client_url && intval($contract['contract_client_id']) !== in
                             ?></div>
                         </div>
                     </div>
+                    <?php if (moduleOn('ticketing')) { // SLAs are ticketing's ?>
                     <div class="small text-body-secondary text-uppercase fw-semibold mt-3 mb-1">SLA by priority</div>
                     <div class="table-responsive">
                         <table class="table table-sm table-borderless mb-0" data-contract-slas>
@@ -430,6 +431,7 @@ if (!$contract || ($client_url && intval($contract['contract_client_id']) !== in
                             </tbody>
                         </table>
                     </div>
+                    <?php } ?>
                 </div>
                 <div class="card-footer small text-body-secondary" data-contract-in-force>
                     <i class="fas fa-fw <?= $in_force ? 'fa-check-circle text-success' : 'fa-info-circle' ?> me-1"></i>
@@ -558,7 +560,7 @@ if (!$contract || ($client_url && intval($contract['contract_client_id']) !== in
                                     $reference = $use['ticket_prefix'] . $use['ticket_number']; ?>
                                     <li class="list-group-item px-0 d-flex align-items-center gap-2">
                                         <div class="flex-grow-1 min-w-0">
-                                            <a class="d-block text-truncate" href="ticket.php?client_id=<?= $client_id ?>&ticket_id=<?= intval($use['ticket_id']) ?>"><span class="font-monospace small me-1"><?= escapeHtml($reference) ?></span><?= escapeHtml($use['ticket_subject']) ?></a>
+                                            <?= moduleLink('ticketing', "ticket.php?client_id=$client_id&amp;ticket_id=" . intval($use['ticket_id']), '<span class="font-monospace small me-1">' . escapeHtml($reference) . '</span>' . escapeHtml($use['ticket_subject']), 'class="d-block text-truncate"') ?>
                                             <div class="small text-body-secondary">
                                                 Drawn <?= escapeHtml(date('M j, Y', strtotime($use['drawn_at']))) ?>
                                                 <?= intval($use['covered']) ? '' : ' &middot; <span class="text-warning-emphasis">part - the rest is billed</span>' ?>

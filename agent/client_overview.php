@@ -31,7 +31,7 @@ $favorites = clientOverviewFavorites($client_id, $access);
 $upcoming = clientOverviewUpcoming($client_id, $access);
 $asset_summary = $access['docs'] ? clientOverviewAssets($client_id) : null;
 $rmm_summary = $access['docs'] ? rmmClientSummary($client_id) : null;
-$shared_items = clientOverviewSharedItems($client_id);
+$shared_items = $access['docs'] ? clientOverviewSharedItems($client_id) : [];
 $activity = clientOverviewActivity($client_id);
 $money = $access['financial'] ? clientOverviewMoney($client_id, $balance, $recurring_monthly) : null;
 $open_invoices = $access['sales'] ? clientOverviewOpenInvoices($client_id) : null;
@@ -642,7 +642,7 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
                         <?php if ($overview_from !== '') { ?>
                             <span class="small text-body-tertiary text-truncate" data-overview-terms-contract title="While it is in force, the contract's rates and net terms apply - the defaults for what it leaves empty"><i class="fas fa-file-contract me-1" aria-hidden="true"></i>From <?= escapeHtml($overview_from) ?></span>
                         <?php } else { ?>
-                            <span class="small text-body-tertiary text-truncate" data-overview-terms-default title="No contract in force sets them - the defaults in Admin > Settings > Defaults apply"><i class="fas fa-sliders-h me-1" aria-hidden="true"></i>The defaults</span>
+                            <span class="small text-body-tertiary text-truncate" data-overview-terms-default title="No contract in force sets them - the defaults in Admin > Settings > Billing apply"><i class="fas fa-sliders-h me-1" aria-hidden="true"></i>The defaults</span>
                         <?php } ?>
                         <?php
                         $overview_tax = taxClient($client_id);

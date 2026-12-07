@@ -16,8 +16,9 @@
  * there is nothing to change about it until cron has run once.
  */
 
-// The list: by schedule until a heading is clicked - the every-minute jobs, then the day's in the order they run
-$sort = "schedule";
+// The list: by schedule until a heading is clicked - the every-minute jobs, then the day's in the order they run.
+// Its key is when, not schedule: a web application firewall takes a value starting sched for the Unix command.
+$sort = "when";
 $order = "ASC";
 
 require_once "includes/inc_all_admin.php";
@@ -233,23 +234,26 @@ $command_block = function () use ($cron_command) {
 };
 $owner_note = $file_owner !== '' ? ' (<code>' . escapeHtml($file_owner) . '</code> here)' : '';
 
-// The list - only these sort; anything else asked for falls back to the schedule
+// The list - only these sort; anything else asked for falls back to the schedule (schedule is when's name from before)
+if ($sort === 'schedule') {
+    $sort = 'when';
+}
 $sort_keys = [
     'job' => function ($job) { return strtolower($job['label']); },
-    'schedule' => function ($job) { return $job['schedule'] === 'Daily' ? 100000 + intval(substr($job['daily_at'], 0, 2)) * 60 + intval(substr($job['daily_at'], 3, 2)) : $job['interval_minutes']; },
+    'when' => function ($job) { return $job['schedule'] === 'Daily' ? 100000 + intval(substr($job['daily_at'], 0, 2)) * 60 + intval(substr($job['daily_at'], 3, 2)) : $job['interval_minutes']; },
     'last_run' => function ($job) { return $job['last_run_at'] ? strtotime($job['last_run_at']) : 0; },
     // What needs a look first
     'status' => function ($job) { return array_search($job['state'], ['failed', 'lost', 'queued', 'running', 'paused', 'skipped', 'never', 'completed', 'unused'], true); },
 ];
 if (!isset($sort_keys[$sort])) {
-    $sort = 'schedule';
+    $sort = 'when';
 }
 uasort($jobs, function ($a, $b) use ($sort_keys, $sort, $order) {
     $compared = $sort_keys[$sort]($a) <=> $sort_keys[$sort]($b);
     return ($order === 'DESC' ? -$compared : $compared) ?: $a['position'] <=> $b['position'];
 });
 // A heading sorts its own way round first - names A to Z, the latest run and what needs a look at the top - then the other
-$sort_first = ['job' => 'ASC', 'schedule' => 'ASC', 'last_run' => 'DESC', 'status' => 'ASC'];
+$sort_first = ['job' => 'ASC', 'when' => 'ASC', 'last_run' => 'DESC', 'status' => 'ASC'];
 $sort_link = function ($column, $label) use ($sort_first) {
     return sortLink($column, $label, $sort_first[$column] ?? null);
 };
@@ -339,7 +343,7 @@ $status_looks = [
                             <?php if ($state !== 'off') { ?>
                                 <p class="mb-0 mt-2 small text-warning-emphasis"><i class="fas fa-fw fa-exclamation-circle me-1"></i>Cron is switched off here as well, so its jobs do nothing when it runs until it's turned on.</p>
                             <?php } ?>
-                            <div class="d-flex flex-wrap gap-2 mt-3">
+                            <div class="d-flex flex-wrap gap-2 mt-3" data-setting="config_enable_cron">
                                 <a class="btn <?= $state === 'off' ? 'btn-primary' : 'btn-outline-primary' ?>" href="post.php?enable_cron=1&amp;csrf_token=<?= $csrf ?>" data-cron-switch="on">
                                     <i class="fas fa-fw fa-power-off me-2"></i>Turn Cron On
                                 </a>
@@ -387,7 +391,7 @@ $status_looks = [
                     <thead class="table-light text-nowrap">
                     <tr>
                         <th class="ps-3" colspan="2"><?= $sort_link('job', 'Job') ?></th>
-                        <th class="d-none d-md-table-cell"><?= $sort_link('schedule', 'Schedule') ?></th>
+                        <th class="d-none d-md-table-cell"><?= $sort_link('when', 'Schedule') ?></th>
                         <th class="d-none d-md-table-cell"><?= $sort_link('last_run', 'Last run') ?></th>
                         <th><?= $sort_link('status', 'Status') ?></th>
                         <th></th>
@@ -550,7 +554,7 @@ $status_looks = [
                 <li class="list-group-item d-flex justify-content-between gap-3">
                     <span class="text-body-secondary">Times are in</span>
                     <span class="text-end">
-                        <a href="settings_localization.php" class="fw-semibold"><?= escapeHtml($session_timezone) ?></a>
+                        <a href="settings_company.php#setting=config_timezone" class="fw-semibold"><?= escapeHtml($session_timezone) ?></a>
                         <span class="d-block text-body-secondary"><?= date('g:i A') ?> now</span>
                     </span>
                 </li>
@@ -579,17 +583,15 @@ $status_looks = [
                 <?php } ?>
                 <form action="post.php" method="post" autocomplete="off">
                     <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
-                    <div class="form-check form-switch mb-2">
-                        <input class="form-check-input" type="checkbox" role="switch" id="cronAlertEmail" name="cron_alert_email" value="1" <?= intval($alert_settings['config_cron_alert_email'] ?? 1) === 1 ? 'checked' : '' ?>>
-                        <label class="form-check-label" for="cronAlertEmail">Email alerts</label>
-                    </div>
-                    <label class="form-label" for="cronAlertTo">Send to</label>
-                    <div class="input-group">
-                        <span class="input-group-text"><i class="fas fa-fw fa-envelope"></i></span>
-                        <input type="text" class="form-control" id="cronAlertTo" name="cron_alert_to" maxlength="500" placeholder="Every active admin" value="<?= escapeHtml($alert_to) ?>">
-                    </div>
-                    <div class="form-text">
-                        Email addresses, with commas between. Left empty, they go to every active admin<?= $alert_admins ? ' - ' . escapeHtml(implode(', ', array_keys($alert_admins))) : '' ?>.
+                    <div data-setting="config_cron_alert_to" id="setting-config_cron_alert_to">
+                        <label class="form-label" for="cronAlertTo">Send to</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-fw fa-envelope"></i></span>
+                            <input type="text" class="form-control" id="cronAlertTo" name="cron_alert_to" maxlength="500" placeholder="Every active admin" value="<?= escapeHtml($alert_to) ?>">
+                        </div>
+                        <div class="form-text">
+                            Email addresses, with commas between. Left empty, they go to every active admin<?= $alert_admins ? ' - ' . escapeHtml(implode(', ', array_keys($alert_admins))) : '' ?>.
+                        </div>
                     </div>
                     <div class="d-flex flex-wrap gap-2 mt-3">
                         <button type="submit" name="edit_cron_alerts" class="btn btn-sm btn-primary"><i class="fas fa-fw fa-check me-1"></i>Save</button>
@@ -632,7 +634,7 @@ $status_looks = [
 
         <?php if ($cron_on) { // off, the card at the top turns it back on ?>
         <!-- The switch that stops every job at once -->
-        <div class="card mb-3">
+        <div class="card mb-3" data-setting="config_enable_cron">
             <div class="card-header py-3">
                 <h3 class="card-title"><i class="fas fa-fw fa-power-off me-2"></i>Turning cron off</h3>
             </div>

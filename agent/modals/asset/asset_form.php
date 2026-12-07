@@ -23,7 +23,7 @@
 
 isset($mysqli) || die("Direct file access is not allowed");
 
-// Status - from Admin > Categories, keeping one the asset has that is archived or isn't a status any more
+// Status - from Admin > Lists > Categories, keeping one the asset has that is archived or isn't a status any more
 $status_colors = [];
 foreach (categoryPicker('asset_status', [html_entity_decode($asset_status)]) as $status_name => $status_row) {
     $status_colors[$status_name] = assetStatusColor($status_name, $status_row['category_color'] ?? '');
@@ -509,8 +509,14 @@ $asset_form_icons = [
             <div class="input-group">
                 <span class="input-group-text"><i class="fas fa-shield-alt fa-fw"></i></span>
                 <input type="date" class="form-control" name="warranty_expire" max="2999-12-31" value="<?= $asset_warranty_expire ?>">
+                <?php if (warrantyAnyReady()) { // From its manufacturer, by its serial number (js/warranty_lookup.js) ?>
+                    <button type="button" class="btn btn-outline-secondary" data-warranty-lookup title="Look up its warranty with its manufacturer - Dell, HP or Lenovo - by its serial number" aria-label="Look up its warranty"><i class="fas fa-fw fa-search"></i></button>
+                <?php } ?>
             </div>
         </div>
+        <?php if (warrantyAnyReady()) { ?>
+            <div class="col-12 small" data-warranty-note></div>
+        <?php } ?>
     </div>
 </div>
 

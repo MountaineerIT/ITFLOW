@@ -2,7 +2,9 @@
 
 /*
  * Admin > Settings > Mail (admin/settings_mail.php). Each tab's form saves on
- * its own and comes back to its tab; what changed is in the audit log, from
+ * its own and comes back to its tab - Sending with the addresses and names
+ * emails come from, which were a tab of their own until 26.12.7, as the tests
+ * were; what changed is in the audit log, from
  * what to what - passwords, the OAuth secret and the refresh token only as
  * changed. Those are never sent to the page: left empty, they stay as saved.
  * A server that isn't a name, a port that isn't one, an address that isn't an
@@ -13,12 +15,46 @@
 
 defined('FROM_POST_HANDLER') || die("Direct file access is not allowed");
 
-// Saves and tests return to the tab they were submitted from (see settings_mail.php)
-$mail_tabs = ['sending', 'receiving', 'oauth', 'from', 'tests', 'previews'];
+// Saves and tests return to the tab they were submitted from (see settings_mail.php) - a page
+// open from before 26.12.7, on From Addresses or Tests, to Sending
+$mail_tabs = ['sending', 'receiving', 'oauth', 'previews'];
 $mail_tab_redirect = 'settings_mail.php';
-if (isset($_POST['tab']) && in_array($_POST['tab'], $mail_tabs, true)) {
-    $mail_tab_redirect .= '?tab=' . $_POST['tab'];
+$mail_tab_posted = in_array($_POST['tab'] ?? '', ['from', 'tests'], true) ? 'sending' : ($_POST['tab'] ?? '');
+if (in_array($mail_tab_posted, $mail_tabs, true)) {
+    $mail_tab_redirect .= '?tab=' . $mail_tab_posted;
 }
+
+/*
+ * The addresses and names emails come from, as sent - an address that isn't
+ * one comes back saying so; a name is kept as typed, bar line breaks and the
+ * like. [before, after, errors], for what was sent.
+ */
+$mail_from_check = function (array $post) {
+    $columns = [];
+    foreach (['mail', 'invoice', 'ticket'] as $box) {
+        if (array_key_exists("config_{$box}_from_email", $post) || array_key_exists("config_{$box}_from_name", $post)) {
+            $columns[$box] = ["config_{$box}_from_email", "config_{$box}_from_name"];
+        }
+    }
+    $before = $columns ? settingsCurrent(array_merge(...array_values($columns))) : [];
+    $after = [];
+    $errors = [];
+    foreach ($columns as [$email_key, $name_key]) {
+        $email = trim((string) ($post[$email_key] ?? $before[$email_key]));
+        $name = trim(preg_replace('/\s+/u', ' ', preg_replace('/[\x00-\x1F\x7F]/u', ' ', (string) ($post[$name_key] ?? $before[$name_key]))));
+        if (($problem = settingsEmailProblem($email)) !== '') {
+            $errors[$email_key] = $problem;
+        } elseif (mb_strlen($email) > 200) {
+            $errors[$email_key] = 'Up to 200 characters.';
+        }
+        if (mb_strlen($name) > 200) {
+            $errors[$name_key] = 'Up to 200 characters.';
+        }
+        $after[$email_key] = $email;
+        $after[$name_key] = $name;
+    }
+    return [$before, $after, $errors];
+};
 
 if (!defined('MICROSOFT_OAUTH_BASE_URL')) {
     define('MICROSOFT_OAUTH_BASE_URL', 'https://login.microsoftonline.com/');
@@ -47,6 +83,14 @@ if (isset($_POST['edit_mail_smtp_settings']) || isset($_POST['edit_mail_imap_set
         }
     }
 
+    // Sending's Sent from - the addresses and names emails come from
+    if ($server === 'smtp') {
+        [$from_before, $from_after, $from_errors] = $mail_from_check($_POST);
+        $before += $from_before;
+        $after += $from_after;
+        $errors += $from_errors;
+    }
+
     if ($errors) {
         settingsRefuse('mail', $errors, $mail_tab_redirect);
     }
@@ -62,7 +106,8 @@ if (isset($_POST['edit_mail_smtp_settings']) || isset($_POST['edit_mail_imap_set
  * while Microsoft isn't picked), and the refresh token. No ID forgets the app:
  * its secret and token go too. A changed app or token makes what ITFlow last
  * signed in with useless, so that is fetched afresh when next needed.
- * Connect Microsoft 365 saves the same way, then goes to Microsoft to sign in.
+ * Connect Microsoft 365 saves the same way, then goes to Microsoft to sign in,
+ * asking for the permissions The app has says it was given (functions/mail_graph.php).
  */
 if (isset($_POST['edit_mail_oauth_settings']) || isset($_POST['oauth_connect_microsoft_mail'])) {
 
@@ -158,10 +203,14 @@ if (isset($_POST['edit_mail_oauth_settings']) || isset($_POST['oauth_connect_mic
         $state = sha1(uniqid((string) mt_rand(), true));
     }
 
+    // Graph's permissions or Exchange's, as the app was given - the callback redeems the sign-in for the same
+    $way = ($_POST['oauth_connect_way'] ?? '') === 'exchange' ? 'exchange' : 'graph';
+
     $_SESSION['mail_oauth_state'] = $state;
     $_SESSION['mail_oauth_state_expires_at'] = time() + 600;
+    $_SESSION['mail_oauth_way'] = $way;
 
-    $scope = 'offline_access openid profile https://outlook.office.com/IMAP.AccessAsUser.All https://outlook.office.com/SMTP.Send';
+    $scope = mailMicrosoftConnectScope($way);
 
     $authorize_url = MICROSOFT_OAUTH_BASE_URL . rawurlencode($config_mail_oauth_tenant_id) . '/oauth2/v2.0/authorize?'
         . http_build_query([
@@ -171,48 +220,21 @@ if (isset($_POST['edit_mail_oauth_settings']) || isset($_POST['oauth_connect_mic
             'response_mode' => 'query',
             'scope' => $scope,
             'state' => $state,
-            'prompt' => function_exists('mitM365ConnectPrompt') ? mitM365ConnectPrompt($config_mail_oauth_client_id) : 'consent', // Mountaineer IT
+            // Which account to sign in as - not the consent screen, which a mailbox that may not approve apps can't get past even when an admin has
+            'prompt' => 'select_account',
         ], '', '&', PHP_QUERY_RFC3986);
 
-    logAudit("Settings", "Edit", "$session_name started connecting Microsoft 365 for mail");
+    logAudit("Settings", "Edit", "$session_name started connecting Microsoft 365 for mail" . ($way === 'graph' ? ' through Microsoft Graph' : ' by SMTP and IMAP'));
 
     redirect($authorize_url);
 }
 
-/*
- * The addresses and names emails come from. An address that isn't one comes
- * back saying so; a name is kept as typed, bar line breaks and the like.
- */
+// From Addresses' own Save, on a page open from before 26.12.7 - saved as Sending saves them
 if (isset($_POST['edit_mail_from_settings'])) {
 
     validateCSRFToken();
 
-    $boxes = ['mail', 'invoice', 'quote', 'ticket'];
-    $columns = [];
-    foreach ($boxes as $box) {
-        $columns[] = "config_{$box}_from_email";
-        $columns[] = "config_{$box}_from_name";
-    }
-    $before = settingsCurrent($columns);
-
-    $after = [];
-    $errors = [];
-    foreach ($boxes as $box) {
-        $email_key = "config_{$box}_from_email";
-        $name_key = "config_{$box}_from_name";
-        $email = trim((string) ($_POST[$email_key] ?? $before[$email_key]));
-        $name = trim(preg_replace('/\s+/u', ' ', preg_replace('/[\x00-\x1F\x7F]/u', ' ', (string) ($_POST[$name_key] ?? $before[$name_key]))));
-        if (($problem = settingsEmailProblem($email)) !== '') {
-            $errors[$email_key] = $problem;
-        } elseif (mb_strlen($email) > 200) {
-            $errors[$email_key] = 'Up to 200 characters.';
-        }
-        if (mb_strlen($name) > 200) {
-            $errors[$name_key] = 'Up to 200 characters.';
-        }
-        $after[$email_key] = $email;
-        $after[$name_key] = $name;
-    }
+    [$before, $after, $errors] = $mail_from_check($_POST);
     if ($errors) {
         settingsRefuse('mail', $errors, $mail_tab_redirect);
     }
@@ -254,8 +276,8 @@ if (isset($_POST['test_email_smtp'])) {
 
     $test_email = intval($_POST['test_email']);
 
-    // From the mailbox picked - the system's, invoices', quotes' or tickets' (emailTestSend(), functions/email.php)
-    $mailbox = [1 => 'system', 2 => 'invoice', 3 => 'quote'][$test_email] ?? 'ticket';
+    // From the mailbox picked - the system's, billing's or tickets' (emailTestSend(), functions/email.php)
+    $mailbox = [1 => 'system', 2 => 'invoice'][$test_email] ?? 'ticket';
     $to = trim((string) ($_POST['email_to'] ?? ''));
 
     if (!emailReady()) {
@@ -476,18 +498,22 @@ if (isset($_POST['test_oauth_token_refresh'])) {
         redirect($mail_tab_redirect);
     }
 
-    $token_url = 'https://oauth2.googleapis.com/token';
+    // Microsoft 365: through Graph for what the app has its permission for, SMTP and IMAP only for the rest (functions/mail_graph.php)
     if ($provider === 'microsoft_oauth') {
-        $token_url = MICROSOFT_OAUTH_BASE_URL . rawurlencode($oauth_tenant_id) . "/oauth2/v2.0/token";
+        $check = mailMicrosoftCheck($config_smtp_provider === 'microsoft_oauth', $config_imap_provider === 'microsoft_oauth');
+        logAudit("Settings", "Edit", "$session_name tested OAuth token refresh for Microsoft 365 mail settings");
+        flashAlert(($check['ok'] ? 'OAuth token refresh successful for Microsoft 365. ' : '<strong>OAuth token test failed:</strong> ') . escapeHtml($check['message']), $check['ok'] ? 'success' : 'error');
+        redirect($mail_tab_redirect);
     }
 
-    // Mountaineer IT: our Microsoft 365 app signs in with a certificate (functions/mit_m365.php)
-    $post_fields = http_build_query(mitMicrosoftTokenFields($token_url, [
+    $token_url = 'https://oauth2.googleapis.com/token';
+
+    $post_fields = http_build_query([
         'client_id' => $oauth_client_id,
         'client_secret' => $oauth_client_secret,
         'refresh_token' => $oauth_refresh_token,
         'grant_type' => 'refresh_token',
-    ] + ($provider === 'microsoft_oauth' ? ['scope' => MAIL_MICROSOFT_EXCHANGE_SCOPE] : [])));
+    ]);
 
     $ch = curl_init($token_url);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
@@ -524,21 +550,8 @@ if (isset($_POST['test_oauth_token_refresh'])) {
 
     mysqli_query($mysqli, "UPDATE settings SET " . mailSecretSql('config_mail_oauth_access_token', $new_access_token) . ", config_mail_oauth_access_token_expires_at = '$new_expires_at_esc'$refresh_sql WHERE company_id = 1");
 
-    $provider_label = $provider === 'microsoft_oauth' ? 'Microsoft 365' : 'Google Workspace';
-    logAudit("Settings", "Edit", "$session_name tested OAuth token refresh for $provider_label mail settings");
+    logAudit("Settings", "Edit", "$session_name tested OAuth token refresh for Google Workspace mail settings");
 
-    // And what Microsoft Graph can do for the mailbox now - asked afresh (functions/mail_graph.php)
-    $graph_said = '';
-    if ($provider === 'microsoft_oauth') {
-        try {
-            $graph_send = mailGraphToken('Mail.Send', true) !== null;
-            $graph_read = mailGraphToken('Mail.ReadWrite') !== null;
-            $graph_said = ' ' . mailGraphSays($config_smtp_provider === 'microsoft_oauth', $config_imap_provider === 'microsoft_oauth', $graph_send, $graph_read);
-        } catch (\Throwable $e) {
-            $graph_said = ' ' . escapeHtml($e->getMessage());
-        }
-    }
-
-    flashAlert("OAuth token refresh successful for $provider_label. Access token expires at $new_expires_at." . $graph_said);
+    flashAlert("OAuth token refresh successful for Google Workspace. Access token expires at $new_expires_at.");
     redirect($mail_tab_redirect);
 }
