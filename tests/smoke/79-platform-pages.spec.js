@@ -24,10 +24,24 @@ test('admin menus: our settings pages in Settings, our integrations as Integrati
     await expectClean(page, errors);
 });
 
+test('Billing menu: Invoice Approvals and QuickBooks Batches with Purchasing off too (they need Sales, not Purchasing)', async ({ page }) => {
+    const { sql, one } = require('./t2db');
+    test.skip(!one("SELECT setting_value FROM mit_settings WHERE setting_name = 'qbo_client_id'"), 'QuickBooks is not set up on this install');
+    const was = one('SELECT config_module_enable_purchasing FROM settings WHERE company_id = 1');
+    try {
+        sql('UPDATE settings SET config_module_enable_purchasing = 0 WHERE company_id = 1');
+        await visit(page, 'agent/invoices.php');
+        await expect(page.locator('.app-sidebar a[href="/agent/mit_invoice_approvals.php"]'), 'Invoice Approvals').toHaveCount(1);
+        await expect(page.locator('.app-sidebar a[href="/agent/mit_qbo_batches.php"]'), 'QuickBooks Batches').toHaveCount(1);
+    } finally {
+        sql(`UPDATE settings SET config_module_enable_purchasing = ${Number(was) || 0} WHERE company_id = 1`);
+    }
+});
+
 test('Billing menu: To Bill (ITFlow\'s Unbilled Time with parts), no separate Unbilled Parts', async ({ page }) => {
     const errors = watch(page);
     await visit(page, 'agent/invoices.php', errors);
-    await expect(page.locator('.app-sidebar a[href="/agent/unbilled_time.php"]'), 'Billing > To Bill').toContainText('To Bill');
+    await expect(page.locator('nav.itflow-asset-tabs a[href^="unbilled_time.php"]'), 'Invoices > To Bill tab (ITFlow 26.12.8)').toContainText('To Bill');
     await expect(page.locator('.app-sidebar a[href="/agent/mit_unbilled_parts.php"]'), 'the old entry is gone').toHaveCount(0);
 });
 

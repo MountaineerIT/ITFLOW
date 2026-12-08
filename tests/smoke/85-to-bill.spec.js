@@ -82,7 +82,15 @@ test('one client: parts beside the ticket, in the total, on the same invoice', a
     await expect(page.locator('[data-unbilled-summary]')).toContainText('2 parts');
     await expect(page.locator('.itflow-billing-stat', { hasText: 'To bill' }), 'the To bill figure says what is parts').toContainText('$255.00 of parts');
     // The client's menu: To Bill's badge counts the ticket and its two parts
-    await expect(page.locator('.app-sidebar a[href*="unbilled_time.php?client_id="] .badge'), "the client menu's badge").toHaveText('3');
+    await expect(page.locator('nav.itflow-asset-tabs a[href^="unbilled_time.php?client_id="] .badge'), "the client's To Bill tab badge").toHaveText('3');
+    // ... and so does the client overview's "To bill" tile (ITFlow 26.12.8's tile + our parts line - the user's choice, 26.12.8.1)
+    await visit(page, `agent/client_overview.php?client_id=${made.a}`, errors);
+    const tile = page.locator(`a.itflow-dash-rail-item[href="/agent/unbilled_time.php?client_id=${made.a}"]`);
+    if (await tile.count()) { // MSP Align can stand in for the attention strip
+        await expect(tile.locator('.itflow-dash-rail-count'), 'the overview tile counts the parts').toHaveText('3');
+        await expect(tile, 'and says so').toContainText('2 parts');
+    }
+    await visit(page, `agent/unbilled_time.php?client_id=${made.a}`, errors);
 
     // Leave the cable for later, and bill the SSDs at 110
     const cable = card.locator('[data-mit-part-row]', { hasText: N.cable });
@@ -124,13 +132,13 @@ test('one client: parts beside the ticket, in the total, on the same invoice', a
 test('every client: a Parts column, and a client with only parts gets its invoice', async ({ page }) => {
     const errors = watch(page);
     await visit(page, 'agent/unbilled_time.php', errors);
-    await expect(page.locator('.app-sidebar a[href="/agent/unbilled_time.php"]'), 'the menu says To Bill').toContainText('To Bill');
+    await expect(page.locator('nav.itflow-asset-tabs a[href="unbilled_time.php"]'), 'the tab says To Bill').toContainText('To Bill');
     const rowA = page.locator('[data-unbilled-row]', { hasText: N.a });
     const rowB = page.locator('[data-unbilled-row]', { hasText: N.b });
     await expect(rowA.locator('[data-mit-to-bill-parts]'), "A's cable still waits").toContainText('1 part');
     await expect(rowB.locator('[data-mit-to-bill-parts]')).toContainText('199.50');
     await expect(page.locator('thead th', { hasText: /^Parts$/ }), 'a Parts column').toHaveCount(1);
-    await expect(page.locator('.app-sidebar a[href="/agent/unbilled_time.php"] .badge'), "the menu badge's tip names the parts").toHaveAttribute('title', /\bparts?\b/);
+    await expect(page.locator('nav.itflow-asset-tabs a[href="unbilled_time.php"] .badge'), "the tab badge's tip names the parts").toHaveAttribute('title', /\bparts?\b/);
 
     // Only B
     await page.locator('[data-unbilled-all]').uncheck();

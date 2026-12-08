@@ -275,6 +275,17 @@ function clientDeleteForGood($client_id) {
         return false;
     }
 
+    // Other clients' tickets on this client's projects (put there before a client's project took only its own tickets) come off them,
+    // and the projects' phases go with the projects (ITFlow 26.12.8)
+    $sql = mysqli_query($GLOBALS['mysqli'], "SELECT ticket_id, ticket_project_id FROM tickets WHERE ticket_client_id <> $client_id
+        AND ticket_project_id IN (SELECT project_id FROM projects WHERE project_client_id = $client_id)");
+    while ($sql && $row = mysqli_fetch_assoc($sql)) {
+        projectRemoveTicket($row);
+    }
+    if (function_exists('projectPhasesReady') && projectPhasesReady()) {
+        clientDeleteQuery("DELETE FROM project_phases WHERE project_phase_project_id IN (SELECT project_id FROM projects WHERE project_client_id = $client_id)");
+    }
+
     // Tickets - each the way a single ticket is deleted
     foreach (clientDeleteIds('tickets', 'ticket_id', 'ticket_client_id', $client_id) as $ticket_id) {
         ticketDeleteForGood($ticket_id);

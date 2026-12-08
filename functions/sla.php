@@ -503,7 +503,8 @@ function applyTicketSla($ticket_id, $forced_sla_id = null)
         // A project's ticket has no SLA while project tickets are kept apart - its project's dates count (functions/project_tickets.php)
         $sla_id = projectTicketsSlaOff($row) ? 0 : getTicketSlaId($row['ticket_client_id'], $row['ticket_priority']);
     } else {
-        $sla_id = intval($forced_sla_id);
+        // A project's ticket has no SLA picked for it either - Edit Ticket's Planning tab offers one (the user's choice, 26.12.8.1)
+        $sla_id = projectTicketsSlaOff($row) ? 0 : intval($forced_sla_id);
     }
 
     // No SLA applies - clear any previous targets

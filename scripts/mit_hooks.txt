@@ -98,8 +98,6 @@ hook	agent/dispatch.php	mit_dispatch	2
 hook	agent/dispatch.php	mit_dispatch_extras	1
 hook	agent/files.php	mitDiagramFileMenu	2
 hook	agent/files.php	mitDiagramNewMenuItem	2
-hook	agent/includes/client_side_nav.php	mitToBillPartsCount	2
-hook	agent/includes/client_side_nav.php	mit_client_parts	3
 hook	agent/includes/get_side_nav_counts.php	mitBoardVisibleSql	2
 hook	agent/includes/get_side_nav_counts.php	mitNavCachedCount	2
 hook	agent/includes/get_side_nav_counts.php	mitToBillPartsCount	2
@@ -107,14 +105,15 @@ hook	agent/includes/get_side_nav_counts.php	mit_to_bill	1
 hook	agent/includes/inc_all_client.php	mitBoardVisibleSql	2
 hook	agent/includes/inc_client_top_head.php	mitAlignClientButton	2
 hook	agent/includes/inc_client_top_head.php	mitClientHeadMeta	2
+hook	agent/includes/side_nav.php	data-mit-nav-dispatch	1
+hook	agent/includes/side_nav.php	mitAgentNavGroups	1
 hook	agent/includes/side_nav.php	mitBrandLogoAttrs	2
 hook	agent/includes/side_nav.php	mitBrandLogoOnly	2
 hook	agent/includes/side_nav.php	mitBrandScreenLogo	2
-hook	agent/includes/side_nav.php	mitDispatchLevel	2
-hook	agent/includes/side_nav.php	mitDispatchNavCount	2
 hook	agent/includes/side_nav.php	mit_billing_nav	1
 hook	agent/includes/side_nav.php	mit_dispatch_count	3
 hook	agent/includes/side_nav.php	mit_logo_only	2
+hook	agent/includes/side_nav.php	mit_nav_dispatch	7
 hook	agent/includes/side_nav.php	mit_timesheet_nav	1
 hook	agent/includes/side_nav.php	mit_to_bill	1
 hook	agent/invoice.php	mit-invoice	1
@@ -165,6 +164,9 @@ hook	agent/post/billing.php	mit_why	4
 hook	agent/post/client.php	mitQboGuardClientDelete	2
 hook	agent/post/client.php	mitTsDeleteGuard	2
 hook	agent/post/expense.php	mitQboGuardInvoice	2
+hook	agent/post/income.php	mitQboInvoiceLock	1
+hook	agent/post/income.php	mitQboPaymentFromQbo	4
+hook	agent/post/income.php	mit_qbo	8
 hook	agent/post/invoice.php	MountaineerIT	3
 hook	agent/post/invoice.php	mitDiscountCopy	2
 hook	agent/post/invoice.php	mitDiscountSave	4
@@ -176,6 +178,7 @@ hook	agent/post/payment.php	mitQboGuardPaymentEdit	6
 hook	agent/post/payment.php	mitQboTakesPayments	2
 hook	agent/post/product.php	mitDiscountProductSave	4
 hook	agent/post/product.php	mit_discount	2
+hook	agent/post/project_phase.php	mitQboGuardInvoice	2
 hook	agent/post/purchase_order.php	mitProcLock	2
 hook	agent/post/purchase_order.php	mitProcReceiveReview	2
 hook	agent/post/quote.php	MountaineerIT	3
@@ -201,6 +204,8 @@ hook	agent/post/ticket.php	mit_reply_times	2
 hook	agent/post/trip.php	mitQboGuardInvoice	4
 hook	agent/post/trip.php	mitReimbTripLocked	8
 hook	agent/post/trip.php	mitReimbTripWhyLocked	8
+hook	agent/post/trip.php	mit_held	7
+hook	agent/post/trip.php	mit_value	3
 hook	agent/post/trip.php	mit_why	6
 hook	agent/project.php	mitProcProjectCard	1
 hook	agent/purchase_order.php	mitPoItemFor	2
@@ -288,6 +293,7 @@ hook	client/contract.php	MountaineerIT	1
 hook	client/contract.php	mitContractUnlimitedPortalFigures	2
 hook	client/contract.php	mit_figures	2
 hook	client/includes/check_login.php	mitSessionCheck	2
+hook	client/includes/footer.php	mit_dark_content	1
 hook	client/includes/footer.php	mit_portal_tables	1
 hook	client/login_reset.php	mitLoginHead	2
 hook	client/pay.php	mitQboTakesPayments	2
@@ -330,6 +336,8 @@ hook	functions.php	mit_theme	1
 hook	functions.php	mit_ticket_layout	1
 hook	functions.php	mit_timesheets	1
 hook	functions.php	mit_usage	1
+hook	functions/agent_nav.php	mitAgentNavGroups	2
+hook	functions/agent_nav.php	mit_to_bill	1
 hook	functions/app.php	MountaineerIT	1
 hook	functions/backup.php	mit_diagrams	1
 hook	functions/backup.php	mit_feedback	1
@@ -366,6 +374,7 @@ hook	functions/calendar.php	mitProjectBookingItems	2
 hook	functions/calendar.php	mit_calendar	1
 hook	functions/calendar.php	mit_outlook	1
 hook	functions/client_overview.php	mitBoardVisibleSql	6
+hook	functions/client_overview.php	mitToBillPartsCount	2
 hook	functions/contract.php	MountaineerIT	1
 hook	functions/contract.php	mitContractUnlimitedInput	2
 hook	functions/contract_hours.php	MountaineerIT	7
@@ -379,8 +388,9 @@ hook	functions/cron_health.php	mitCronExtraProblems	4
 hook	functions/cron_health.php	mit_cron_health	1
 hook	functions/dashboard.php	mitBoardDashAnd	6
 hook	functions/dashboard.php	mitBoardDashQuietSql	2
+hook	functions/dashboard.php	mitToBillPartsCount	2
 hook	functions/dev_mode.php	mitDevRetireOldLines	2
-hook	functions/dispatch.php	mitDispatchBoardSql	6
+hook	functions/dispatch.php	mitDispatchBoardSql	4
 hook	functions/dispatch.php	mitDispatchLevel	4
 hook	functions/dispatch.php	mitDispatchOutlookItems	2
 hook	functions/dispatch.php	mitDispatchQueueBoards	2
@@ -754,6 +764,7 @@ ours	includes/mit_cron_nav.php
 ours	includes/mit_timers_nav.php
 ours	includes/mit_version.php
 ours	js/mit_billing_add.js
+ours	js/mit_dark_content.js
 ours	js/mit_nav_sections.js
 ours	js/mit_portal_tables.js
 ours	js/mit_quote_pricing.js

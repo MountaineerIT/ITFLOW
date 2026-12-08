@@ -169,9 +169,10 @@ test('a ticket in a project leaves the Tickets board and comes back when taken o
     made.projectId = Number(new URL(page.url()).searchParams.get('project_id'));
     expect(made.projectId, `project page after saving (${await flash(page)})`).toBeGreaterThan(0);
     await visit(page, ticketUrl(), errors);
-    modal = await openModal(page, `modals/ticket/ticket_edit_project.php?id=${made.ticketId}`);
-    await fillForm(modal, { project: String(made.projectId) });
-    await submit(modal, 'edit_ticket_project');
+    // ITFlow 26.12.8: the project is set in Edit Ticket
+    modal = await openModal(page, `modals/ticket/ticket_edit.php?id=${made.ticketId}`, 'lg');
+    await fillForm(modal, { project_id: String(made.projectId) });
+    await submit(modal, 'edit_ticket');
 
     expect(await onList('open'), 'a project ticket is off Open').toBe(0);
     expect(await onList('all'), 'but still under All (and Closed / Mine) - findable once done').toBeGreaterThan(0);
@@ -195,9 +196,9 @@ test('a ticket in a project leaves the Tickets board and comes back when taken o
 
     // Taken out of the project, it is a service ticket again
     await visit(page, ticketUrl(), errors);
-    modal = await openModal(page, `modals/ticket/ticket_edit_project.php?id=${made.ticketId}`);
-    await fillForm(modal, { project: '0' });
-    await submit(modal, 'edit_ticket_project');
+    modal = await openModal(page, `modals/ticket/ticket_edit.php?id=${made.ticketId}`, 'lg');
+    await fillForm(modal, { project_id: '0' });
+    await submit(modal, 'edit_ticket');
     expect(await onList('open'), 'back on Open').toBeGreaterThan(0);
     expect(await onList('projects')).toBe(0);
     await action(page, `delete_project=${made.projectId}`, `agent/project.php?client_id=${made.clientId}&project_id=${made.projectId}`);

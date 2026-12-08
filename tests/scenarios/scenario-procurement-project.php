@@ -64,9 +64,11 @@ try {
         echo "       card: $card\n";
     }
 
-    // One line only, onto our own project: the client's line is refused
+    // One line only, onto our own (internal) project: since ITFlow 26.12.8 an internal project takes any client's work - the line keeps its client
     $result = mitPoSetProject(poRow($po_id), [intval($line($po_id, 'ZZ scen PO switch')['po_item_id'])], $ours);
-    scenarioCheck('a client\'s line can\'t go on a project with no client', [$result['changed'], array_keys($result['problems'])], [0, ['ZZ scen PO switch']]);
+    scenarioCheck('a client\'s line goes on an internal project, keeping its client', [$result['changed'], array_keys($result['problems']), intval($line($po_id, 'ZZ scen PO switch')['project_id']), intval($line($po_id, 'ZZ scen PO switch')['po_item_client_id'])],
+        [1, [], $ours, $client_id]);
+    scenarioCheck('... and the project pickers offer internal projects beside the client\'s', strpos(mitProcProjectOptions($client_id, 0), 'value="' . $ours . '"') !== false, true);
 
     // Off again
     $result = mitPoSetProject(poRow($po_id), [intval($line($po_id, 'ZZ scen PO switch')['po_item_id'])], 0);

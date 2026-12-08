@@ -41,7 +41,12 @@ async function csrf(page) {
             return input.value;
         }
         const link = document.querySelector('a[href*="csrf_token="]');
-        return link ? new URL(link.href).searchParams.get('csrf_token') : '';
+        if (link) {
+            return new URL(link.href).searchParams.get('csrf_token');
+        }
+        // ITFlow 26.12.8 dropped the top bar's ticket form - the bell and the vault window carry it as data-csrf
+        const holder = document.querySelector('[data-csrf]');
+        return holder ? holder.getAttribute('data-csrf') : '';
     });
     expect(token, 'CSRF token on the page').toBeTruthy();
     return token;

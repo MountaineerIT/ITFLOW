@@ -146,3 +146,21 @@ test.afterAll(async () => {
         db.run(`DELETE FROM clients WHERE client_id = ${made.clientId}`);
     }
 });
+
+// ITFlow 26.12.8's Internal tickets (no client): the reply box opens on Internal note - there is no client to see a public one; a
+// client's ticket still opens on Public note (agent/js/mit_ticket_layout.js, `internal` from mitTicketLayoutHtml)
+test('layout: an Internal ticket\'s reply box opens on Internal note', async ({ page }) => {
+    const { sql, one, makeTicket, deleteTickets } = require('./t2db');
+    const internal = makeTicket({ subject: `ZZ internal reply ${Date.now() % 100000}`, client: 0 });
+    sql(`UPDATE tickets SET ticket_internal = 1 WHERE ticket_id = ${internal}`);
+    const client = makeTicket({ subject: `ZZ client reply ${Date.now() % 100000}`, client: Number(one('SELECT client_id FROM clients WHERE client_archived_at IS NULL ORDER BY client_id LIMIT 1')) });
+    try {
+        await visit(page, `agent/ticket.php?ticket_id=${internal}`);
+        await expect(page.locator('#public_reply_type_opt0')).toBeChecked();
+        await expect(page.locator('#replyAudience [data-audience="0"]')).toBeVisible();
+        await visit(page, `agent/ticket.php?ticket_id=${client}`);
+        await expect(page.locator('#public_reply_type_opt1')).toBeChecked();
+    } finally {
+        deleteTickets([internal, client]);
+    }
+});

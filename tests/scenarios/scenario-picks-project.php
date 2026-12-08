@@ -31,6 +31,13 @@ try {
     [$ok, $message] = mitDispatchSaveDetails($t, ['detail_client_id' => $client_id, 'detail_sla' => (string) $sla]);
     scenarioCheck('Dispatch: an SLA on a project ticket is refused', [$ok, (bool) preg_match('/project/i', $message)], [false, true]);
     scenarioCheck('Dispatch: nothing written', [intval(scenarioValue("SELECT ticket_sla_id FROM tickets WHERE ticket_id = $t")), intval(scenarioValue("SELECT COUNT(*) FROM ticket_history WHERE ticket_history_ticket_id = $t"))], [0, $history_count]);
+    // ITFlow 26.12.8's Edit Ticket > Planning hands applyTicketSla a picked plan - a project ticket still gets none (the user's choice, 26.12.8.1)
+    applyTicketSla($t, $sla);
+    scenarioCheck('Edit Ticket\'s picked SLA on a project ticket: none set', intval(scenarioValue("SELECT ticket_sla_id FROM tickets WHERE ticket_id = $t")), 0);
+    // control - taken out of the project, a picked plan sticks
+    mysqli_query($mysqli, "UPDATE tickets SET ticket_project_id = 0 WHERE ticket_id = $t");
+    applyTicketSla($t, $sla);
+    scenarioCheck('control - off the project, the picked SLA is set', intval(scenarioValue("SELECT ticket_sla_id FROM tickets WHERE ticket_id = $t")), $sla);
 } finally {
     scenarioCleanup();
     mysqli_query($mysqli, "DELETE FROM projects WHERE project_id = $project");

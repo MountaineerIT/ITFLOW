@@ -109,6 +109,8 @@ $hours_text = function ($hours) {
 
 ?>
 
+<?= agentNavGroupTabsHtml('invoices') ?>
+
 <!-- What is waiting to be billed -->
 <div class="row g-3 mb-3">
     <div class="col-sm-6 col-xl-3">
@@ -343,9 +345,6 @@ $hours_text = function ($hours) {
                     <h3 class="card-title mt-2 me-auto"><i class="fas fa-fw fa-user-clock me-2"></i><?= $client_view ? 'Time to bill' : 'To bill by client' ?></h3>
                     <?php if ($client_view) { ?>
                         <a class="btn btn-dark btn-sm me-1" href="unbilled_time.php" title="Every client's unbilled time"><i class="fas fa-users me-1"></i>All Clients</a>
-                    <?php } ?>
-                    <?php if ($with_time && reportCanOpen('tickets_unbilled')) { ?>
-                        <a class="btn btn-dark btn-sm" href="reports/tickets_unbilled.php<?= $client_view ? "?client_id=$client_id" : '' ?>" title="The Unbilled Work report"><i class="fas fa-chart-bar me-1"></i>Report</a>
                     <?php } ?>
                 </div>
                 <?php if ($client_view && !$show_time) { ?>

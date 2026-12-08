@@ -49,7 +49,7 @@
         boardPick.addEventListener('change', function () {
             board = boardPick.value;
             saveBoard().finally(function () {
-                window.location.reload(); // the queue, the board, Workload and This week all follow it
+                window.location.reload(); // the queue, the board and Workload all follow it
             });
         });
     }
@@ -129,7 +129,7 @@
     }
     function render(d) {
         const t = d.ticket;
-        const clients = (t.client_id ? [] : [{id: 0, name: 'No client (internal)'}]).concat(d.clients);
+        const clients = (t.client_id ? [] : [{id: 0, name: t.internal ? 'Internal' : 'No client'}]).concat(d.clients);
         fields.innerHTML = '<div class="row g-2">'
             + '<div class="col-12"><label class="form-label small mb-0" for="mitDTitle">Title</label><input type="text" class="form-control form-control-sm" id="mitDTitle" maxlength="500" value="' + esc(t.subject) + '"></div>'
             + select('mitDClient', 'Client', options(clients, t.client_id))

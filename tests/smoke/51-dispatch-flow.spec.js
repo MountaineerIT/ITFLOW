@@ -115,7 +115,7 @@ test('the Dispatch menu count: unassigned tickets on your boards', async ({ page
     const errors = watch(page);
     const badge = async () => {
         await visit(page, 'agent/dispatch.php', errors);   // the count is worked out fresh on Dispatch itself
-        const b = page.locator('.app-sidebar a[href="/agent/dispatch.php"] .badge');
+        const b = page.locator('[data-mit-nav-dispatch] .badge'); // our Dispatch entry under SUPPORT
         return (await b.count()) ? Number(await b.first().innerText()) : 0;
     };
     const myBoard = one("SELECT m.board_id FROM mit_board_members m JOIN mit_boards b ON b.board_id = m.board_id AND b.board_archived_at IS NULL WHERE m.user_id = 1 ORDER BY m.board_id LIMIT 1");

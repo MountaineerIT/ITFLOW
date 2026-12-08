@@ -67,13 +67,21 @@ const doors = [
     ['remove tax', null, (inv) => ['GET', `post.php?billing_remove_tax=${inv.id}&type=invoice`]],
     ['mark sent', null, (inv) => ['POST', 'post.php', { mark_invoice_sent: '1', invoice_id: inv.id, sent_method: SENT_METHOD }]],
     // While connected QuickBooks emails every invoice; after a disconnect ITFlow does again, except those still in a batch
-    ['email (after a disconnect)', null, (inv) => ['POST', 'post.php', { email_invoice: '1', invoice_id: inv.id, quick_send: '1' }], { disconnected: true }],
+    ['email (after a disconnect)', null, (inv) => ['POST', 'post.php', { email_invoice: '1', invoice_id: inv.id, extra_emails: 'smoke-66@example.invalid' }], { disconnected: true }],
     ['line order (ajax)', null, (inv) => ['POST', 'ajax.php', { billing_items_order: '1', type: 'invoice', doc_id: inv.id,
         items: db.rows(`SELECT item_id FROM invoice_items WHERE item_invoice_id = ${inv.id} ORDER BY item_id DESC`).map((r) => r.item_id).join(',') }]],
     ['unbilled time onto it', (inv) => { inv.ticket = ticket(inv.client); },
         (inv) => ['POST', 'post.php', { unbilled_invoice: '1', client_id: inv.client, invoice_id: inv.id, 'ticket_ids[]': [String(inv.ticket)], date: today }]],
     ['unbilled time, by client, onto the draft', (inv) => { inv.ticket = ticket(inv.client); },
         (inv) => ['POST', 'post.php', { unbilled_invoice_clients: '1', target: 'draft', 'client_ids[]': [String(inv.client)], date: today }]],
+    // ITFlow 26.12.8's project phases: Bill Phase onto a draft picked in its window (agent/post/project_phase.php)
+    ['bill a project phase onto it', (inv) => {
+        const project = db.insert(`INSERT INTO projects SET project_prefix = 'PRJ-', project_number = ${8000 + made.clients.length}, project_name = 'Smoke 66 project', project_description = '',
+            project_due = CURDATE(), project_client_id = ${inv.client}`);
+        inv.phase = db.insert(`INSERT INTO project_phases SET project_phase_project_id = ${project}, project_phase_name = 'Smoke 66 phase'`);
+        inv.ticket = ticket(inv.client);
+        db.exec(`UPDATE tickets SET ticket_project_id = ${project}, ticket_project_phase_id = ${inv.phase} WHERE ticket_id = ${inv.ticket}`);
+    }, (inv) => ['POST', 'post.php', { bill_project_phase: '1', phase_id: inv.phase, invoice_id: inv.id, lines: 'phase', date: today }]],
     ['a ticket onto it (invoice page)', (inv) => { inv.ticket = ticket(inv.client); },
         (inv) => ['POST', 'post.php', { add_ticket_to_invoice: '1', invoice_id: inv.id, 'ticket_ids[]': [String(inv.ticket)], bill_time: '1' }]],
     ['a ticket onto it (ticket page)', (inv) => { inv.ticket = ticket(inv.client); },
@@ -109,7 +117,7 @@ test.afterAll(async () => {
             DELETE FROM invoices WHERE invoice_client_id = ${client}; DELETE FROM credits WHERE credit_client_id = ${client};
             DELETE FROM ticket_replies WHERE ticket_reply_ticket_id IN (SELECT ticket_id FROM tickets WHERE ticket_client_id = ${client});
             DELETE FROM ticket_history WHERE ticket_history_ticket_id IN (SELECT ticket_id FROM tickets WHERE ticket_client_id = ${client});
-            DELETE FROM tickets WHERE ticket_client_id = ${client}; DELETE FROM expenses WHERE expense_client_id = ${client}; DELETE FROM trips WHERE trip_client_id = ${client};
+            DELETE FROM tickets WHERE ticket_client_id = ${client}; DELETE FROM project_phases WHERE project_phase_project_id IN (SELECT project_id FROM projects WHERE project_client_id = ${client}); DELETE FROM projects WHERE project_client_id = ${client}; DELETE FROM expenses WHERE expense_client_id = ${client}; DELETE FROM trips WHERE trip_client_id = ${client};
             DELETE FROM mit_qbo_customers WHERE client_id = ${client}; DELETE FROM contacts WHERE contact_client_id = ${client}; DELETE FROM clients WHERE client_id = ${client}`);
     }
     for (const id of made.batches) {
@@ -170,4 +178,23 @@ test('the invoices list marks an invoice in QuickBooks', async ({ page }) => {
     await visit(page, `agent/invoices.php?client_id=${inv.client}`);
     const row = page.locator(`tr:has(a[href*="invoice_id=${inv.id}"])`).first();
     await expect(row.locator('[data-mit-qbo-badge], .badge', { hasText: /QBO|Batched/ }), 'the QuickBooks badge by the number').toHaveCount(1);
+});
+
+// ITFlow 26.12.8's one Bulk Action > Edit window on Income: a payment that came from QuickBooks follows QuickBooks - its method is left as it
+// was (the single payment edit refuses it too), while an ordinary payment beside it changes
+test('Income bulk Edit leaves a payment from QuickBooks alone', async ({ page }) => {
+    await visit(page, 'agent/invoices.php');
+    const token = await csrf(page);
+    const inv = invoice(true);
+    const plain = invoice(false);
+    const batch = made.batches[made.batches.length - 1];
+    const qboPay = db.insert(`INSERT INTO payments SET payment_date = CURDATE(), payment_amount = 10, payment_currency_code = 'USD', payment_method = 'QuickBooks Online',
+        payment_reference = 'Smoke 66', payment_invoice_id = ${inv.id}, payment_account_id = 0`);
+    db.exec(`UPDATE mit_qbo_batch_invoices SET entry_status = 'sent', payment_id = ${qboPay} WHERE batch_id = ${batch} AND invoice_id = ${inv.id}`);
+    const otherPay = db.insert(`INSERT INTO payments SET payment_date = CURDATE(), payment_amount = 10, payment_currency_code = 'USD', payment_method = 'Check',
+        payment_reference = 'Smoke 66', payment_invoice_id = ${plain.id}, payment_account_id = 0`);
+    const r = await db.pagePost(page, '/agent/post.php', { csrf_token: token, bulk_edit_income: '1', method: 'Cash', 'income_ids[]': [`payment-${qboPay}`, `payment-${otherPay}`] });
+    expect(db.val(`SELECT payment_method FROM payments WHERE payment_id = ${qboPay}`), 'the QuickBooks payment kept its method').toBe('QuickBooks Online');
+    expect(db.val(`SELECT payment_method FROM payments WHERE payment_id = ${otherPay}`), 'the other one changed - the request is a real one').toBe('Cash');
+    expect(r.text, 'the message says why').toContain('follows QuickBooks Online');
 });

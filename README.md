@@ -48,8 +48,12 @@ ITFlow keeps an MSP's client documentation, tickets, quotes, invoices and expens
 follows ITFlow's releases and adds what we need to run our own service desk. Everything ITFlow does still works the same way;
 our additions sit beside it and can be switched off.
 
-Each version is ITFlow's release plus our own number (for example **26.11.8.5** = ITFlow 26.11.8, our 5th update on it). Admin >
-Update shows both, with the release notes. This build is on ITFlow **26.11.8**.
+Each version is ITFlow's release plus our own number (for example **26.12.8.1** = ITFlow 26.12.8, our 1st update on it). Admin >
+Update shows both, with the release notes. This build is on ITFlow **26.12.8**.
+
+Many features first built here are now part of ITFlow itself (from 26.12 on) - dispatch, extra techs on a ticket, booking end
+times, purchasing, quick tickets and more. This build uses ITFlow's versions of those and keeps its own extras on top of them;
+they are listed at the end of the next section.
 
 ## A look around
 
@@ -57,52 +61,39 @@ Update shows both, with the release notes. This build is on ITFlow **26.11.8**.
   <tr>
     <td width="50%" valign="top">
       <img src=".github/images/dispatch.webp" alt="Dispatch board - a column per tech for the day, the queue of tickets to book on the left">
-      <p><b>Dispatch</b> - a column per tech; drag tickets from the queue onto someone's day, or switch to the week or workload view.</p>
+      <p><b>Dispatch</b> - a column per tech; drag tickets from the queue onto someone's day, filter by service board, or switch to the week or workload view.</p>
     </td>
     <td width="50%" valign="top">
-      <img src=".github/images/calendar.webp" alt="Calendar week view with bookings coloured by tech">
-      <p><b>Calendar</b> - everyone's bookings with start and end times, a colour per tech, and tickets still to schedule.</p>
+      <img src=".github/images/calendar.webp" alt="Calendar week view with everyone's bookings, each with its tech's colour bar">
+      <p><b>Calendar</b> - everyone's bookings with start and end times, each tech's colour, onsite visits marked, and tickets still to schedule.</p>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src=".github/images/ticket.webp" alt="A ticket - details, board, schedule and the reply box with start and end times">
-      <p><b>Tickets</b> - boards, extra agents, in-place pickers, and start / end times on every note.</p>
+      <img src=".github/images/ticket.webp" alt="A ticket - details with its service board, schedule and the reply box with start and end times">
+      <p><b>Tickets</b> - service boards, pickers in place, a page layout per tech, and start / end times on every note.</p>
     </td>
     <td width="50%" valign="top">
       <img src=".github/images/timesheet.webp" alt="A week of a timesheet - ticket time filled in, hours on charge codes">
-      <p><b>Timesheets</b> - ticket time comes in on its own; codes, leave, approval and a payroll report.</p>
+      <p><b>Timesheets</b> - ticket time comes in on its own; charge codes, leave, approval and a payroll report.</p>
     </td>
   </tr>
 </table>
 
-<img src=".github/images/tickets.webp" alt="The tickets list with service boards, saved views and quick filters">
+<img src=".github/images/tickets.webp" alt="The tickets list with service boards, remembered views and quick filters">
 <p align="center"><sub>The tickets list - service boards, remembered views and quick filters.</sub></p>
 
 ## What this build adds
 
-**Scheduling and dispatch**
-- Bookings with start and end times, a colour per tech, clash warnings and a "7 days" calendar view
-- Extra techs on a ticket, each booked with the lead or at their own time
-- Dispatch board - techs side by side for a day or a week, drag tickets from the queue, a workload view and weekly stats
-- One Schedule window for a booking: the ticket's title, client, contact, assets, priority, status, board and SLA, who gets
-  emailed, and the contact's other open tickets - merge a duplicate there and then
-- Outlook calendar sync per tech, with Outlook busy times (all-day events too) shown in ITFlow
-- Each tech's own time zone - the calendar, Dispatch and their booking emails show their clock, with the office's beside it
-- New Ticket can set a status and book the work as it is made; drag over empty time on Dispatch to raise a ticket for that slot
-- Recurring tickets booked at a set time when they are raised, and made days ahead (or before the 1st of the month for site visits)
-- "Left behind" list of open tickets whose booking has passed; repeats like "the third Wednesday"
-
-**Tickets**
-- Service boards (Service Desk, Tier 1, Tier 2 ...) with routing rules, round-robin assignment, escalation and visibility by role
-- Quick ticket - a + in the top bar for a call or a walk-up: client, contact, the issue, and the contact's open tickets
-- Pick who gets each email reply (ITFlow's own @mentions tell agents about internal notes)
-- Start and end times on notes, a running-timers list in the top bar, a customisable ticket page layout
-- "Resolve - no response" with its own wording, and per-event notification switches
-- Statuses that meet the SLA response target - moving a new ticket to "Assigned" (say) emails the client a "ticket assigned"
-  message you write, and counts as the first response
-- A client's reply can move a ticket to any working status you choose (a "Client responded" status, say), not only back to Open
-- Project tickets kept off the service queue and SLA
+**Tickets and service boards**
+- Service boards (Service Desk, Tier 1, Tier 2 ...) with routing rules, round-robin assignment, escalation, visibility by role,
+  and "quiet" boards (automatic alerts) kept off Dispatch and the dashboard counts
+- Board, SLA and category changed in place on the ticket page; a customisable ticket page layout per tech
+- Remembered list views on Tickets, booking emails chosen per booking (tech, contact, CCs, site contact, extra addresses)
+- Dispatch extras on ITFlow's board: a service-board picker, and one Schedule window with the ticket's details, its assets and
+  the contact's other open tickets - merge a duplicate there and then
+- Outlook calendar sync per tech, with Outlook busy times (all-day events too) shown in ITFlow and counted as clashes
+- Time on Internal tickets (no client) counted on timesheets and never billable; project tickets never take an SLA
 
 **Time and payroll**
 - Timesheets by pay period - ticket time filled in automatically, charge codes, approval, overtime and a payroll report
@@ -110,61 +101,57 @@ Update shows both, with the release notes. This build is on ITFlow **26.11.8**.
 - Leave banks (PTO, sick) with accrual and carry-over; holidays; mileage and purchases paid back through payroll, with a warning
   wherever trips can't be paid back because no mileage rate is set
 
-**Quotes, procurement and billing**
-- Quote pricing from cost (markup, margin or set price), a staff-only profit card, and images on lines and products
-- Procurement - items to order, purchase orders with approval, tracking, receiving into stock, assets or ticket parts; PO lines
-  can be put on a project at any time, and a receipt made by mistake can be undone
-- Invoices, quotes and recurring invoices keep the full add-a-line row (item, description, quantity, our cost and markup on quotes,
-  price, tax) under ITFlow's in-page editing
-- More bulk actions on the invoices list - Mark Sent, Send by Email, Mark Paid (each paid in full), Cancel and Delete, each window
-  saying which invoices it leaves alone and why
-- Several offices - each agent's trips start from their office, their ticket emails show its address and phone, and POs ship to any office
-- Parts on tickets, billed from To Bill on the same invoice as the ticket's time, expenses and travel
+**Quotes, parts and billing**
+- Quote pricing from cost (markup, margin or set price), a staff-only profit card, images on lines and products, and the full
+  add-a-line row on invoices, quotes and recurring invoices
+- Parts on tickets - from stock or ordered through ITFlow's purchasing - billed from To Bill on the same invoice as the ticket's
+  time; PO lines put on a project at any time
 - QuickBooks Online - invoice approval, batches sent to QuickBooks, payments brought back; each line goes to the income
-  account of its category (hardware and labor on one invoice land in both) and follows a product's category when it changes,
-  typed lines take the category of the product with the same name, missing items are made, invoices are emailed to the client's
-  billing contact, and terms go with every invoice - a client default (Net 30, Due on the 1st ...) that one invoice can change
+  account of its category and follows a product's category when it changes, missing items are made, invoices are emailed to
+  the client's billing contact, and terms go with every invoice (a client default that one invoice can change). Invoices in
+  QuickBooks are locked in ITFlow, its API included
 - Usage billing in ITFlow's own "Quantity from" - a recurring line billed by a count from NinjaOne, Bitwarden, Ingram Micro or
   the API; Users / Devices lines can leave out placeholders ("Not tagged ...", or not tagged at all)
-- Recurring invoices made days ahead of their date, due on that date or on the client's terms from it
-- Client profitability - labor cost (each agent's cost per hour, with history), parts cost, profit, margin and break-even hours
-  for flat monthly agreements, in ITFlow's own report
-- Contracts with unlimited support hours - every billable ticket is covered by the monthly agreement (after hours too), and the
-  client sees "Unlimited support hours" in the portal and on the contract they sign
-- Discounts as a percentage - a nonprofit's 20% off managed services, with products marked "Never discounted" (licensing you
-  resell at cost) left out; it follows recurring invoices by itself and posts to its own account in QuickBooks
+- Contracts with unlimited support hours - every billable ticket covered by the monthly agreement (after hours too), shown as
+  "Unlimited support hours" in the portal and on the contract the client signs
+- Discounts as a percentage - a nonprofit's 20% off managed services, with products marked "Never discounted" left out; it
+  follows recurring invoices by itself and posts to its own account in QuickBooks
 - Minimum commits - one line tops an agreement up to its minimum (a $300 commit) and shrinks to $0.00 as seats and devices grow
+- Client profitability extras in ITFlow's report: parts cost and break-even hours for flat monthly agreements
 
 **Documentation and diagrams**
 - Network maps, site maps and rack layouts drawn right inside ITFlow with the open-source draw.io editor, running from your own
   server - nothing you draw is sent to another site
-- Diagrams in a client's Files (every save keeps the one before, with Put this back) and inside documents (ITFlow keeps every
-  version); they show as ordinary pictures in the portal, printouts and PDFs
+- Diagrams in a client's Files (every save keeps the one before) and inside documents; they show as ordinary pictures in the
+  portal, printouts and PDFs
 - A network map built in one click from the client's assets - locations, networks and VLANs, devices with their model and IP, the
   cables recorded between them, and a page per rack
-- Draw with AI - from a floor plan, fire escape map, photo, old diagram or site document; a floor plan can sit underneath as the
-  background. Passwords are taken out of the text first, and the result opens for you to check before anything is saved
+- Draw with AI - from a floor plan, fire escape map, photo, old diagram or site document; the result opens for you to check
+  before anything is saved
 
 **Integrations**
-- Microsoft 365 - creates its own app with a certificate; mail sent and read through Microsoft Graph
+- Microsoft 365 - creates its own app with a certificate (renewed by itself) for mail, Outlook calendars and Sign in with Microsoft
 - NinjaOne asset sync with live device status, MSP Align client health, Customer Thermometer surveys
-- AI helper - asks questions of past tickets and documents and drafts write-ups, with a hard wall around passwords and secrets
+- AI helper - asks questions of past tickets, documents and Knowledge Base articles and drafts write-ups (documents or Knowledge
+  Base articles), with a hard wall around passwords and secrets
 
 **API**
-- Endpoints for our features: service boards (list, a ticket's board and moves, move or escalate), timesheets and payroll
-  (timesheets per period, a payroll summary with overtime, premiums, leave balances and mileage, charge codes, leave balances,
-  mileage and purchases - read only), ticket parts (list, add, change, remove) and usage counts
-- Our fields on ITFlow's reads: a ticket's board, percentage discounts and minimum commits on invoices / quotes / recurring
-  invoices, an invoice's QuickBooks state, contracts with unlimited hours
-- The key in an `X-API-Key` or `Authorization: Bearer` header as well as ITFlow's ways, and API / service accounts - logins an
-  API key acts as, kept out of every list of people and unable to sign in from a browser. Details in [MIT_API.md](MIT_API.md).
+- Endpoints for our features: service boards, timesheets and payroll (read only), ticket parts and usage counts
+- Our fields on ITFlow's reads: a ticket's board, percentage discounts and minimum commits, an invoice's QuickBooks state,
+  contracts with unlimited hours. Details in [MIT_API.md](MIT_API.md).
 
 **Running it**
 - One-line Debian installer, restore from Admin > Backup (large backups too, also through a proxy or firewall that limits
-  upload size) and a development mode for test copies
-- Cron health warnings and alert emails, consistency checks, a modern look (optional), bug and idea reports from the top bar (switched on in Admin > Debug)
-- Side-menu sections that fold away, our settings on ITFlow's Settings overview and in Find a setting, and browsers that pick
-  up changed scripts and styles after an update without a hard refresh
+  upload size) and development mode for test copies of production
+- Cron health warnings, consistency checks, a modern look (optional), bug and idea reports from the top bar (switched on in
+  Admin > Debug), and menu sections that fold away
+
+**Now part of ITFlow** - first built here, now ITFlow's own (this build uses theirs and keeps the extras above): booking end
+times, colours per tech and clash warnings; extra techs on a ticket; the Dispatch board; Quick ticket; picking who gets each
+email reply; Resolve - no response; statuses that meet the SLA response target and where a client's reply moves a ticket;
+start and end times on notes; each tech's own time zone; New Ticket status and booking; recurring tickets and invoices made
+ahead; offices; more invoice bulk actions; API / service accounts; labor costs in client profitability; purchasing
+(purchase orders, approval, receiving); restore from Admin > Backup; cron health and development mode.
 
 The full list, with where each piece lives in the code, is in [MIT_FEATURES.md](MIT_FEATURES.md). Release notes for every
 version are in [MIT_CHANGELOG.md](MIT_CHANGELOG.md) (ITFlow's own are in [CHANGELOG.md](CHANGELOG.md)).
@@ -203,7 +190,7 @@ Updates come through Admin > Update like stock ITFlow, from whichever branch the
 
 ### After installing
 
-Our modules (Procurement, Timesheets, Dispatch) are on by default - switch off any you don't use under Admin > Settings >
+Our Timesheets module is on by default - switch it (and ITFlow's own modules) off under Admin > Settings >
 Modules. Admin > Roles sets who can use each one. Each integration stays off until it is set up on its own page under Admin >
 Integrations. The settings to check after a first install are listed in [DEPLOYMENT.md](DEPLOYMENT.md) ("Releasing to
 production").
