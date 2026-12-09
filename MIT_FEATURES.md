@@ -7,15 +7,15 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 
 | Feature | Our files | Tests | ITFlow functions | Tables | Columns | ITFlow files hooked |
 |---|---|---|---|---|---|---|
-| [Shared base (helpers, database updates, version, menus, module switches)](#platform) | 80 | 15 | 12 | 46 | 225 | 47 |
-| [Our checks (hooks, consistency, portability, AI wall, verify, feature map)](#checks) | 213 | 2 | 2 | 16 | 45 | 7 |
+| [Shared base (helpers, database updates, version, menus, module switches)](#platform) | 81 | 15 | 12 | 46 | 225 | 47 |
+| [Our checks (hooks, consistency, portability, AI wall, verify, feature map)](#checks) | 214 | 2 | 2 | 16 | 45 | 7 |
 | [Development mode (a production copy on a test server)](#dev_mode) | 1 | 2 | 2 | 0 | 0 | 6 |
 | [Restore from Admin > Backup](#backup_restore) | 1 | 1 | 2 | 0 | 0 | 4 |
 | [Cron health (warning, emails, /mit_health.php)](#cron_health) | 3 | 2 | 2 | 0 | 0 | 7 |
 | [Modern look, logo options, sign-in screen, client tiles, time fields, portal tables](#theme) | 14 | 8 | 12 | 14 | 23 | 15 |
 | [Email look: logo inside the message, resolved wording, notification switches](#emails) | 2 | 4 | 8 | 6 | 19 | 8 |
 | [Calendar (agent colours, booking ends, conflicts, Left behind, 7 days, weekday repeats, event agents, holidays, own time zone)](#calendar) | 4 | 11 | 12 | 2 | 3 | 11 |
-| [Microsoft 365 app, Graph mail, Outlook calendar per tech](#outlook_m365) | 14 | 8 | 21 | 12 | 58 | 16 |
+| [Microsoft 365 app, Graph mail, Outlook calendar per tech](#outlook_m365) | 14 | 9 | 25 | 14 | 79 | 16 |
 | [Additional techs (helpers) on tickets](#ticket_techs) | 1 | 3 | 8 | 9 | 38 | 10 |
 | [Dispatch board, Workload, This week](#dispatch) | 4 | 7 | 32 | 12 | 47 | 10 |
 | [Service boards (routing, escalation, round-robin, by role, pickers, report)](#boards) | 10 | 10 | 51 | 12 | 51 | 28 |
@@ -395,7 +395,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - cron/mail_queue.php sends one PHPMailer message per email; cron/ticket_email_parser.php reads mail through ImapEngine's Mailbox.
 - Ticket invites are iCal with UID ticket-<id>@ (createiCalStr).
 
-**Tests** `tests/scenarios/scenario-sched-outlook.php`, `tests/scenarios/scenario-dev-mode-mail.php`, `tests/scenarios/scenario-m365-hooks.php`, `tests/scenarios/scenario-m365-signin.php`, `tests/scenarios/scenario-parser-boards.php`, `tests/smoke/82-m365-mail-settings.spec.js`, `tests/smoke/79-platform-pages.spec.js`, `tests/scenarios/scenario-sched-booking.php`
+**Tests** `tests/scenarios/scenario-sched-outlook.php`, `tests/scenarios/scenario-outlook-entries.php`, `tests/scenarios/scenario-dev-mode-mail.php`, `tests/scenarios/scenario-m365-hooks.php`, `tests/scenarios/scenario-m365-signin.php`, `tests/scenarios/scenario-parser-boards.php`, `tests/smoke/82-m365-mail-settings.spec.js`, `tests/smoke/79-platform-pages.spec.js`, `tests/scenarios/scenario-sched-booking.php`
 
 **Hooks in ITFlow's files**
 
@@ -419,6 +419,8 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 **ITFlow functions it calls**
 
 - `cron/includes/cron_lock.php`: cronJobStop
+- `functions/by_day.php`: byDayReady
+- `functions/calendar.php`: calendarMeetingUrl, calendarWhereText, expandRecurringEvent
 - `functions/format.php`: timeAgo
 - `functions/identity_provider.php`: identityProviderDomainValid, identityProviderRedirectUri, identityProviderSecretSeal, identityProviderWrite, identityProvidersReady
 - `functions/logging.php`: logApp, logAudit
@@ -429,9 +431,9 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `functions/security.php`: randomString, validateCSRFToken
 - `functions/ticket.php`: ticketReference
 
-**ITFlow tables** calendars, categories, clients, contacts, credentials, domains, identity_providers, locations, settings, ticket_ccs, tickets, users
+**ITFlow tables** calendar_event_attendees, calendar_events, calendars, categories, clients, contacts, credentials, domains, identity_providers, locations, settings, ticket_ccs, tickets, users
 
-**ITFlow columns** account_name, client_id, client_name, company_id, config_enable_cron, config_mail_graph_scopes, config_mail_oauth_access_token, config_mail_oauth_access_token_expires_at, config_mail_oauth_client_id, config_mail_oauth_client_secret, config_mail_oauth_refresh_token, config_mail_oauth_tenant_id, contact_email, contact_id, contact_location_id, contact_mobile, contact_name, contact_phone, event_id, identity_provider_agents, identity_provider_client_id, identity_provider_client_secret, identity_provider_contacts, identity_provider_domains, identity_provider_enabled, identity_provider_id, identity_provider_kind, identity_provider_name, identity_provider_redirect_path, identity_provider_required, identity_provider_tenant, location_address, location_city, location_id, location_name, location_state, location_zip, ticket_archived_at, ticket_assigned_to, ticket_cc_email, ticket_cc_ticket_id, ticket_client_id, ticket_closed_at, ticket_contact_id, ticket_id, ticket_location_id, ticket_number, ticket_onsite, ticket_prefix, ticket_resolved_at, ticket_schedule, ticket_schedule_end, ticket_subject, user_archived_at, user_email, user_id, user_name, user_status
+**ITFlow columns** account_name, attendee_archived_at, attendee_event_id, attendee_user_id, calendar_archived_at, calendar_id, client_id, client_name, company_id, config_enable_cron, config_mail_graph_scopes, config_mail_oauth_access_token, config_mail_oauth_access_token_expires_at, config_mail_oauth_client_id, config_mail_oauth_client_secret, config_mail_oauth_refresh_token, config_mail_oauth_tenant_id, contact_email, contact_id, contact_location_id, contact_mobile, contact_name, contact_phone, event_all_day, event_archived_at, event_calendar_id, event_client_id, event_created_by, event_description, event_end, event_id, event_location, event_location_id, event_repeat, event_repeat_by_day, event_repeat_interval, event_repeat_skip, event_repeat_until, event_start, event_title, identity_provider_agents, identity_provider_client_id, identity_provider_client_secret, identity_provider_contacts, identity_provider_domains, identity_provider_enabled, identity_provider_id, identity_provider_kind, identity_provider_name, identity_provider_redirect_path, identity_provider_required, identity_provider_tenant, location_address, location_city, location_id, location_name, location_state, location_zip, ticket_archived_at, ticket_assigned_to, ticket_cc_email, ticket_cc_ticket_id, ticket_client_id, ticket_closed_at, ticket_contact_id, ticket_id, ticket_location_id, ticket_number, ticket_onsite, ticket_prefix, ticket_resolved_at, ticket_schedule, ticket_schedule_end, ticket_subject, user_archived_at, user_email, user_id, user_name, user_status
 
 **Watched in ITFlow's code** `httpFormPost` `XOAUTH2` `new Mailbox(` `createiCalStr` `config_mail_oauth_client_secret` `'oauth-app'` `ms_connect_group` `mailOauthRedirect` `tab-oauth` `oauth_connect_microsoft_mail` `settings:reset`
 

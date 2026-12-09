@@ -399,6 +399,15 @@ model: see DEPLOYMENT.md.
   and for tickets no longer booked for the person unless they are its contact / a watcher (`mitOutlookInviteWanted`); summary "N duplicates removed".
   Such invites came before Outlook was connected, while the link had an error (the invite is sent then on purpose) or as contact / watcher. ITFlow's
   `ticketHelperLeadInvite` (functions/ticket_helpers.php) got the mitOutlookSyncsEmail line too. Scenario: part 9b of `scenario-sched-outlook.php`.
+  Calendar entries (Dec 9, 26.12.8.2, M072 - the user's report: an ITFlow calendar entry never reached Outlook; the user chose: entries
+  assigned to the person, plus ones they made with nobody assigned; each repeat its own Outlook event): `mitOutlookEntries` (occurrences
+  via ITFlow's expandRecurringEvent, MIT_OUTLOOK_ENTRY_PAST_DAYS 7 to MIT_OUTLOOK_ENTRY_AHEAD_DAYS 56, key "<event_id>-<YmdHi>") ->
+  `mitOutlookEntryEvent` (UTC times; all-day = isAllDay, Free) -> `mitOutlookSyncEntries` inside mitOutlookSyncLocked (in the signature;
+  add / change / put back like bookings; a copy whose occurrence is still in the window and no longer wanted is deleted, one past the window
+  is only forgotten). Table `mit_outlook_entries` (user FK CASCADE, no FK to calendar_events - the row outlives the entry). Busy copy skips
+  our copies and deletes ITFlow's emailed invitation (UID itflow-event-<id>@, `mitOutlookInviteEntry`) for an entry they have a copy of.
+  Disconnect / forgetting the app remove them too; Account > Outlook calendar counts them (`[data-mit-outlook-entries]`). Scenario
+  `scenario-outlook-entries.php`, smoke: last test of 79.
   Calendar-only app (26.10.73): Outlook sign-ins go through a second app with only User.Read + Calendars.ReadWrite
   (`mitM365ProvisionCalendar`, settings m365_cal_client_id / m365_cal_object_id, `mitM365CalendarApp`, `mitOutlookClientId`), so
   a stored tech refresh token cannot reach mail. Same tenant, same certificate (`mitMicrosoftTokenFields` signs for both client

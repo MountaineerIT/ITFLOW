@@ -81,3 +81,15 @@ test('our settings pages light their Settings entry, and Account has its Outlook
     await visit(page, 'agent/user/user_details.php', errors);
     await expect(page.locator('a[href="/agent/user/mit_outlook.php"]'), 'Account > Outlook calendar').toHaveCount(1);
 });
+
+// ITFlow calendar entries go to Outlook too (M072, mitOutlookEntries): the connected account's page counts them beside the bookings.
+// The sync itself is proved against the Microsoft stand-in by tests/scenarios/scenario-outlook-entries.php.
+test('Account > Outlook calendar counts calendar entries in Outlook', async ({ page }) => {
+    const errors = watch(page);
+    await visit(page, 'agent/user/mit_outlook.php', errors);
+    const count = page.locator('[data-mit-outlook-entries]');
+    test.skip(await page.getByText('Connected as').count() === 0, 'this login has no Outlook link on the test install');
+    await expect(count, 'the calendar entries count').toHaveCount(1);
+    await expect(count).toContainText(/calendar entr(y|ies)/);
+    await expect(page.locator('body')).toContainText('the entries on ITFlow\'s calendar assigned to you');
+});

@@ -10,6 +10,7 @@ require_once "includes/inc_all_user.php";
 $mit_link = mitOutlookLink($session_user_id);
 $mit_available = mitOutlookAvailable();
 $mit_booked = $mit_link ? intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM mit_outlook_events WHERE user_id = " . intval($session_user_id)))[0]) : 0;
+$mit_entries = $mit_link && mitOutlookEntriesReady() ? intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM mit_outlook_entries WHERE user_id = " . intval($session_user_id)))[0]) : 0;
 
 ?>
 
@@ -20,9 +21,10 @@ $mit_booked = $mit_link ? intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT 
     <div class="card-body">
 
         <p class="text-body-secondary">
-            Tickets booked for you show up in your Outlook calendar - on your phone too - and follow along when a booking is
-            moved, changed, handed to someone else or closed. ITFlow is in charge of them: change a booking in ITFlow, not in
-            Outlook, or Outlook will be put back. Your own appointments are never touched.
+            Tickets booked for you and the entries on ITFlow's calendar assigned to you (or made by you with nobody assigned) show up
+            in your Outlook calendar - on your phone too - and follow along when they are moved, changed, handed to someone else or
+            closed. A repeating entry comes as one event per date, eight weeks ahead. ITFlow is in charge of them: change them in
+            ITFlow, not in Outlook, or Outlook will be put back. Your own appointments are never touched.
         </p>
         <p class="small text-body-secondary">
             While connected, booking emails to you come without the calendar invite (the booking is already in your calendar). If you
@@ -53,7 +55,7 @@ $mit_booked = $mit_link ? intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT 
                     <div>Connected as <strong><?= escapeHtml($mit_link['account_email']) ?></strong></div>
                     <div class="small text-body-secondary">
                         <?= $mit_link['last_sync_at'] ? 'Synced ' . escapeHtml(timeAgo($mit_link['last_sync_at'])) : 'Not synced yet' ?>
-                        &middot; <?= $mit_booked ?> booking<?= $mit_booked === 1 ? '' : 's' ?> in Outlook
+                        &middot; <?= $mit_booked ?> booking<?= $mit_booked === 1 ? '' : 's' ?><span data-mit-outlook-entries="<?= $mit_entries ?>"> and <?= $mit_entries ?> calendar entr<?= $mit_entries === 1 ? 'y' : 'ies' ?></span> in Outlook
                     </div>
                 </div>
                 <form action="post.php" method="post" class="d-flex gap-2 m-0">
@@ -64,7 +66,7 @@ $mit_booked = $mit_link ? intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT 
                     <?php } ?>
                     <button type="submit" name="mit_outlook_disconnect" class="btn btn-sm btn-outline-danger confirm-link"
                         data-confirm-title="Disconnect Outlook?" data-confirm-button="Disconnect"
-                        data-confirm-text="ITFlow takes its scheduled tickets out of your Outlook calendar and stops syncing.">Disconnect</button>
+                        data-confirm-text="ITFlow takes its scheduled tickets and calendar entries out of your Outlook calendar and stops syncing.">Disconnect</button>
                 </form>
             </div>
 
