@@ -4,6 +4,12 @@ Version = ITFlow's release + our iteration (26.10.1, 26.10.2 ...). It goes up wi
 again at .1 when an ITFlow release is merged. Newest first. Shown under Admin > Update. (ITFlow's own release notes are
 CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to develop since 15 October 2026.
 
+## 26.12.8.2 - 2026-12-09
+- Outlook calendar sync now also sends ITFlow calendar entries: the ones assigned to you, and the ones you made with nobody assigned.
+  A repeating entry comes as one Outlook event per date, eight weeks ahead. Moves and changes follow, edits made in Outlook are put
+  back, and an entry handed to someone else, archived or deleted leaves your Outlook. ITFlow's emailed invitation for an entry you
+  already have a copy of is taken out, so it doesn't show twice. Account > Outlook calendar counts them (database update M072).
+
 ## 26.12.8.1 - 2026-12-07
 - ITFlow 26.12.8 merged (database 4.5.2 -> 4.5.6). ITFlow's own changes include:
   - Shorter menus: Recurring Tickets is a tab of Tickets; Recurring Invoices and To Bill are tabs of Invoices; Dispatch is a tab of Calendar; Racks,

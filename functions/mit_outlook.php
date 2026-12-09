@@ -327,7 +327,9 @@ function mitOutlookSyncLocked($user_id, $check) {
         $event = mitOutlookEvent($row);
         $want[$ticket_id] = ['event' => $event, 'hash' => sha1(json_encode($event))];
     }
-    $signature = sha1(json_encode(array_map(function ($w) { return $w['hash']; }, $want)));
+    // And the person's ITFlow calendar entries (M072) - in the signature too, so a changed entry is sent at once
+    $want_entries = mitOutlookEntriesWanted($user_id);
+    $signature = sha1(json_encode(array_map(function ($w) { return $w['hash']; }, $want)) . json_encode(array_map(function ($w) { return $w['hash']; }, $want_entries)));
     $busy_due = $check || empty($link['busy_refreshed_at']) || strtotime($link['busy_refreshed_at']) <= time() - MIT_OUTLOOK_BUSY_MINUTES * 60;
     $check = $check || empty($link['last_check_at']) || strtotime($link['last_check_at']) <= time() - MIT_OUTLOOK_CHECK_MINUTES * 60;
     if (mitDevMode()) {
@@ -416,6 +418,14 @@ function mitOutlookSyncLocked($user_id, $check) {
             }
         }
 
+        mitOutlookSyncEntries($token, $user_id, $want_entries, $check, $counts, function ($what, callable $step) use (&$problems) {
+            try {
+                $step();
+            } catch (Throwable $e) {
+                $problems[] = "$what: " . $e->getMessage();
+            }
+        });
+
         if ($busy_due) {
             $busy = mitOutlookRefreshBusy($token, $user_id, true, $tidied);
             $counts['duplicates removed'] = $tidied;
@@ -488,6 +498,16 @@ function mitOutlookRefreshBusy($token, $user_id, $tidy = false, &$tidied = 0) {
         $synced[intval($row['ticket_id'])] = true;
     }
     $invites = [];  // ITFlow's emailed invites for those bookings - event id => ticket id
+    // Our copies of calendar entries (M072), and the entries this person's calendar has a copy of
+    $entry_synced = [];
+    if (mitOutlookEntriesReady()) {
+        $result = mysqli_query($mysqli, "SELECT outlook_id, event_id FROM mit_outlook_entries WHERE user_id = $user_id");
+        while ($row = mysqli_fetch_assoc($result)) {
+            $ours[$row['outlook_id']] = true;
+            $entry_synced[intval($row['event_id'])] = true;
+        }
+    }
+    $entry_invites = [];  // ITFlow's emailed invitations for entries we keep a copy of - Outlook event id => entry id
 
     $from = gmdate('Y-m-d\TH:i:s\Z', strtotime('-' . MIT_OUTLOOK_BUSY_PAST_DAYS . ' days midnight'));
     $to = gmdate('Y-m-d\TH:i:s\Z', strtotime('+' . MIT_OUTLOOK_BUSY_AHEAD_DAYS . ' days midnight'));
@@ -508,6 +528,12 @@ function mitOutlookRefreshBusy($token, $user_id, $tidy = false, &$tidied = 0) {
             // ticket-<id>-helper-<user>@... - before 26.12 ticket-<id>-tech-<user>@...).
             // All-day / multi-day events come over whatever they show as - Outlook makes them Free by default (shown, but not a clash).
             $invite = mitOutlookInviteTicket((string) ($event['iCalUId'] ?? ''), $user_id);
+            // An emailed invitation for a calendar entry ITFlow already keeps a copy of here: the copy stays, the invitation goes
+            $entry_invite = mitOutlookInviteEntry((string) ($event['iCalUId'] ?? ''));
+            if ($entry_invite && isset($entry_synced[$entry_invite]) && !isset($ours[$event['id'] ?? '']) && !in_array(MIT_OUTLOOK_CATEGORY, $event['categories'] ?? [], true)) {
+                $entry_invites[(string) $event['id']] = $entry_invite;
+                continue;
+            }
             if ($invite && !isset($ours[$event['id'] ?? '']) && !in_array(MIT_OUTLOOK_CATEGORY, $event['categories'] ?? [], true)) {
                 $invites[(string) $event['id']] = $invite;
             }
@@ -566,6 +592,17 @@ function mitOutlookRefreshBusy($token, $user_id, $tidy = false, &$tidied = 0) {
                     continue;
                 }
             }
+            try {
+                mitOutlookDelete($token, $event_id);
+                $tidied++;
+            } catch (Throwable $e) {
+                // left for the next run
+            }
+        }
+    }
+
+    if ($tidy) {
+        foreach (array_keys($entry_invites) as $event_id) {
             try {
                 mitOutlookDelete($token, $event_id);
                 $tidied++;
@@ -780,7 +817,8 @@ function mitOutlookDisconnect($user_id) {
         if ($link) {
             try {
                 $token = mitOutlookToken($link);
-                $result = mysqli_query($mysqli, "SELECT event_id FROM mit_outlook_events WHERE user_id = $user_id");
+                $result = mysqli_query($mysqli, "SELECT event_id FROM mit_outlook_events WHERE user_id = $user_id"
+                    . (mitOutlookEntriesReady() ? " UNION ALL SELECT outlook_id FROM mit_outlook_entries WHERE user_id = $user_id" : ''));
                 while ($row = mysqli_fetch_assoc($result)) {
                     try {
                         mitOutlookDelete($token, $row['event_id']);
@@ -793,9 +831,244 @@ function mitOutlookDisconnect($user_id) {
             }
         }
         mysqli_query($mysqli, "DELETE FROM mit_outlook_events WHERE user_id = $user_id");
+        if (mitOutlookEntriesReady()) {
+            mysqli_query($mysqli, "DELETE FROM mit_outlook_entries WHERE user_id = $user_id");
+        }
         mysqli_query($mysqli, "DELETE FROM mit_outlook_busy WHERE user_id = $user_id");
         mysqli_query($mysqli, "DELETE FROM mit_outlook_links WHERE user_id = $user_id");
         mitDeleteSetting("outlook_failed_at_$user_id");
         return $left;
     });
+}
+
+/* ---------- ITFlow calendar entries in Outlook (M072 - Dec 9, 26.12.8.2) ---------- */
+
+/** Entries ahead of today sent to Outlook (each repeat its own event - the user's choice), and how far back changes are kept in step. */
+const MIT_OUTLOOK_ENTRY_AHEAD_DAYS = 56;
+const MIT_OUTLOOK_ENTRY_PAST_DAYS = 7;
+
+/** Has M072 run? Once per request. */
+function mitOutlookEntriesReady() {
+    global $mysqli;
+    static $ready = null;
+    if ($ready === null) {
+        $ready = mysqli_num_rows(mysqli_query($mysqli, "SHOW TABLES LIKE 'mit_outlook_entries'")) > 0;
+    }
+    return $ready;
+}
+
+/**
+ * A person's ITFlow calendar entries for Outlook - the user's choice: the entries they are assigned to (an agent on it), and the
+ * ones they made with no agent on them - each occurrence from MIT_OUTLOOK_ENTRY_PAST_DAYS ago to MIT_OUTLOOK_ENTRY_AHEAD_DAYS
+ * ahead, keyed "<event_id>-<YmdHi>". Archived entries and entries on an archived calendar are left out (their copies go).
+ * $from / $to (Y-m-d H:i:s) override the window.
+ */
+function mitOutlookEntries($user_id, $from = null, $to = null) {
+    global $mysqli;
+    $user_id = intval($user_id);
+    if (!$user_id || !mitOutlookEntriesReady() || !function_exists('expandRecurringEvent')) {
+        return [];
+    }
+    $from = $from ?? date('Y-m-d 00:00:00', strtotime('-' . MIT_OUTLOOK_ENTRY_PAST_DAYS . ' days'));
+    $to = $to ?? date('Y-m-d 23:59:59', strtotime('+' . MIT_OUTLOOK_ENTRY_AHEAD_DAYS . ' days'));
+    $from_sql = mysqli_real_escape_string($mysqli, $from);
+    $to_sql = mysqli_real_escape_string($mysqli, $to);
+    $by_day = function_exists('byDayReady') && byDayReady() ? ' e.event_repeat_by_day,' : '';
+    $result = mysqli_query($mysqli, "SELECT e.event_id, e.event_title, e.event_description, e.event_location, e.event_start, e.event_end, e.event_all_day,
+            e.event_repeat, e.event_repeat_interval, e.event_repeat_until, e.event_repeat_skip,$by_day e.event_created_by,
+            client_name, location_name, location_address, location_city, location_state, location_zip
+        FROM calendar_events e
+        JOIN calendars ON calendar_id = e.event_calendar_id AND calendar_archived_at IS NULL
+        LEFT JOIN clients ON client_id = e.event_client_id AND e.event_client_id > 0
+        LEFT JOIN locations ON location_id = e.event_location_id AND e.event_location_id > 0
+        WHERE e.event_archived_at IS NULL AND e.event_start <= '$to_sql'
+        AND ((e.event_repeat IS NOT NULL AND e.event_repeat <> '') OR COALESCE(e.event_end, e.event_start) >= '$from_sql')
+        AND (EXISTS (SELECT 1 FROM calendar_event_attendees a WHERE a.attendee_event_id = e.event_id AND a.attendee_user_id = $user_id AND a.attendee_archived_at IS NULL)
+            OR (e.event_created_by = $user_id AND NOT EXISTS (SELECT 1 FROM calendar_event_attendees a WHERE a.attendee_event_id = e.event_id AND a.attendee_user_id > 0 AND a.attendee_archived_at IS NULL)))");
+    $entries = [];
+    while ($result && $row = mysqli_fetch_assoc($result)) {
+        foreach (expandRecurringEvent($row, $from, $to) as $occurrence) {
+            $start = (string) $occurrence['start'];
+            $end = (string) ($occurrence['end'] ?: $start);
+            // A one-off entry comes back as it is - keep it only when it touches the window
+            if ($start === '' || $start > $to || max($end, $start) < $from) {
+                continue;
+            }
+            $entries[intval($row['event_id']) . '-' . date('YmdHi', strtotime($start))] = $row + ['occurs_start' => $start, 'occurs_end' => $end];
+        }
+    }
+    return $entries;
+}
+
+/** The Outlook event for one occurrence of an entry (from mitOutlookEntries). Timed ones in UTC; all-day ones as their dates. */
+function mitOutlookEntryEvent(array $row) {
+    $all_day = !empty($row['event_all_day']);
+    $start = strtotime($row['occurs_start']);
+    $end = strtotime($row['occurs_end'] ?: $row['occurs_start']);
+    if ($all_day) {
+        // event_end is the last day it covers; Outlook's all-day end is the next midnight
+        $times = [
+            'start' => ['dateTime' => date('Y-m-d', $start) . 'T00:00:00', 'timeZone' => 'UTC'],
+            'end' => ['dateTime' => date('Y-m-d', strtotime(date('Y-m-d', max($end, $start)) . ' +1 day')) . 'T00:00:00', 'timeZone' => 'UTC'],
+            'isAllDay' => true,
+        ];
+    } else {
+        $end = $end > $start ? $end : $start + 30 * 60;
+        $times = [
+            'start' => ['dateTime' => gmdate('Y-m-d\TH:i:s', $start), 'timeZone' => 'UTC'],
+            'end' => ['dateTime' => gmdate('Y-m-d\TH:i:s', $end), 'timeZone' => 'UTC'],
+            'isAllDay' => false,
+        ];
+    }
+    $where = function_exists('calendarWhereText') ? calendarWhereText($row) : trim((string) $row['event_location']);
+    $meeting = function_exists('calendarMeetingUrl') ? calendarMeetingUrl($row) : '';
+    $client = trim((string) ($row['client_name'] ?? ''));
+    $description = trim(html_entity_decode(strip_tags(str_replace(['<br>', '<br/>', '<br />', '</p>'], "\n", (string) $row['event_description'])), ENT_QUOTES, 'UTF-8'));
+    $lines = [];
+    $lines[] = '<a href="' . escapeHtml(mitM365BaseUrl() . '/agent/calendar.php') . '">Open the calendar in ITFlow</a>';
+    if ($client !== '') {
+        $lines[] = 'Client: ' . escapeHtml($client);
+    }
+    if ($meeting !== '') {
+        $lines[] = 'Join: <a href="' . escapeHtml($meeting) . '">' . escapeHtml($meeting) . '</a>';
+    }
+    if ($description !== '') {
+        $lines[] = nl2br(escapeHtml(mb_substr($description, 0, 4000)));
+    }
+    $lines[] = '<small>From the calendar in ITFlow - change it there; changes made here are put back.</small>';
+
+    return [
+        'subject' => (string) $row['event_title'],
+        'body' => ['contentType' => 'HTML', 'content' => '<p>' . implode('<br>', $lines) . '</p>'],
+        'location' => ['displayName' => $where],
+        'categories' => [MIT_OUTLOOK_CATEGORY],
+        'showAs' => $all_day ? 'free' : 'busy',
+        'isReminderOn' => !$all_day,
+        'reminderMinutesBeforeStart' => 15,
+    ] + $times;
+}
+
+/** Remember which Outlook event is a person's copy of an entry occurrence, and what it last held. */
+function mitOutlookSaveEntry($user_id, $key, array $row, $outlook_id, $hash) {
+    global $mysqli;
+    $user_id = intval($user_id);
+    $key_sql = mysqli_real_escape_string($mysqli, $key);
+    $event_id = intval($row['event_id']);
+    $occurs = mysqli_real_escape_string($mysqli, date('Y-m-d H:i:s', strtotime($row['occurs_start'])));
+    $outlook_sql = mysqli_real_escape_string($mysqli, $outlook_id);
+    $hash_sql = mysqli_real_escape_string($mysqli, $hash);
+    mysqli_query($mysqli, "INSERT INTO mit_outlook_entries SET user_id = $user_id, entry_key = '$key_sql', event_id = $event_id, occurs_at = '$occurs',
+        outlook_id = '$outlook_sql', outlook_hash = '$hash_sql' ON DUPLICATE KEY UPDATE outlook_id = VALUES(outlook_id), outlook_hash = VALUES(outlook_hash)");
+}
+
+/** Add the Outlook copy of an entry occurrence ($w: event + hash) and remember it. */
+function mitOutlookEntryCreate($token, $user_id, $key, array $w) {
+    $id = substr(sha1("$user_id|entry|$key|{$w['hash']}|" . intdiv(time(), 600)), 0, 32);
+    $transaction = vsprintf('%s-%s-%s-%s-%s', [substr($id, 0, 8), substr($id, 8, 4), substr($id, 12, 4), substr($id, 16, 4), substr($id, 20, 12)]);
+    $created = mitGraph('POST', '/me/events', $token, $w['event'] + ['transactionId' => $transaction]);
+    if ($created['status'] !== 201 || empty($created['json']['id'])) {
+        throw new RuntimeException(mitM365Error($created, 'Adding a calendar entry to Outlook'));
+    }
+    mitOutlookSaveEntry($user_id, $key, $w['row'], $created['json']['id'], $w['hash']);
+}
+
+/** Change the Outlook copy; added again when it was deleted there. True when changed in place. */
+function mitOutlookEntryUpdate($token, $user_id, $key, $outlook_id, array $w) {
+    $patched = mitGraph('PATCH', '/me/events/' . rawurlencode($outlook_id), $token, $w['event']);
+    if ($patched['status'] === 404) {
+        mitOutlookEntryCreate($token, $user_id, $key, $w);
+        return false;
+    }
+    if ($patched['status'] !== 200) {
+        throw new RuntimeException(mitM365Error($patched, 'Changing a calendar entry in Outlook'));
+    }
+    mitOutlookSaveEntry($user_id, $key, $w['row'], $outlook_id, $w['hash']);
+    return true;
+}
+
+/** What the sync wants in Outlook for a person's entries: key => [event, hash, row]. */
+function mitOutlookEntriesWanted($user_id) {
+    $want = [];
+    foreach (mitOutlookEntries($user_id) as $key => $row) {
+        $event = mitOutlookEntryEvent($row);
+        $want[$key] = ['event' => $event, 'hash' => sha1(json_encode($event)), 'row' => $row];
+    }
+    return $want;
+}
+
+/**
+ * Bring a person's entry copies in line ($want from mitOutlookEntriesWanted): new ones added, changed ones updated, and - when
+ * $check - ones edited or deleted in Outlook put back. A copy whose entry is gone (deleted, archived, taken off them, moved) is
+ * removed while its time is still inside the window; copies of occurrences that have dropped out of the window are only forgotten.
+ * Counts go into $counts; one entry Outlook refuses is reported through $each and doesn't hold up the others.
+ */
+function mitOutlookSyncEntries($token, $user_id, array $want, $check, array &$counts, callable $each) {
+    global $mysqli;
+    $user_id = intval($user_id);
+    if (!mitOutlookEntriesReady()) {
+        return;
+    }
+    $have = [];
+    $result = mysqli_query($mysqli, "SELECT entry_key, event_id, occurs_at, outlook_id, outlook_hash FROM mit_outlook_entries WHERE user_id = $user_id");
+    while ($row = mysqli_fetch_assoc($result)) {
+        $have[$row['entry_key']] = $row;
+    }
+    $outlook = [];
+    if ($check) {
+        $ids = [];
+        $keys = [];
+        $n = 0;
+        foreach ($have as $key => $row) {
+            if (isset($want[$key]) && $want[$key]['hash'] === $row['outlook_hash']) {
+                $ids[$n] = $row['outlook_id'];  // mitOutlookFetchEvents keys by number
+                $keys[$n] = $key;
+                $n++;
+            }
+        }
+        foreach (mitOutlookFetchEvents($token, $ids) as $n => $found) {
+            $outlook[$keys[$n]] = $found;
+        }
+    }
+    foreach ($want as $key => $w) {
+        $row = $have[$key] ?? null;
+        $each('Calendar entry "' . $w['row']['event_title'] . '"', function () use ($token, $user_id, $key, $w, $row, $check, $outlook, &$counts) {
+            if (!$row) {
+                mitOutlookEntryCreate($token, $user_id, $key, $w);
+                $counts['added']++;
+            } elseif ($row['outlook_hash'] !== $w['hash']) {
+                mitOutlookEntryUpdate($token, $user_id, $key, $row['outlook_id'], $w) ? $counts['updated']++ : $counts['added']++;
+            } elseif ($check && array_key_exists($key, $outlook)) {
+                if ($outlook[$key] === null) {
+                    mitOutlookEntryCreate($token, $user_id, $key, $w);
+                    $counts['restored']++;
+                } elseif (!mitOutlookEventMatches($w['event'], $outlook[$key])) {
+                    mitOutlookEntryUpdate($token, $user_id, $key, $row['outlook_id'], $w);
+                    $counts['restored']++;
+                }
+            }
+        });
+    }
+    $window_start = date('Y-m-d 00:00:00', strtotime('-' . MIT_OUTLOOK_ENTRY_PAST_DAYS . ' days'));
+    foreach ($have as $key => $row) {
+        if (isset($want[$key])) {
+            continue;
+        }
+        $key_sql = mysqli_real_escape_string($mysqli, $key);
+        if ($row['occurs_at'] < $window_start) {
+            // In the past and out of the window: the copy stays in Outlook as a record, ITFlow just stops following it
+            mysqli_query($mysqli, "DELETE FROM mit_outlook_entries WHERE user_id = $user_id AND entry_key = '$key_sql'");
+            continue;
+        }
+        $each('Calendar entry #' . intval($row['event_id']), function () use ($token, $user_id, $key_sql, $row, &$counts) {
+            global $mysqli;
+            mitOutlookDelete($token, $row['outlook_id']);
+            mysqli_query($mysqli, "DELETE FROM mit_outlook_entries WHERE user_id = $user_id AND entry_key = '$key_sql'");
+            $counts['removed']++;
+        });
+    }
+}
+
+/** The calendar entry an emailed ITFlow invitation is for (calendarEventIcsItem's UID itflow-event-<id>@...), or 0. */
+function mitOutlookInviteEntry($uid) {
+    return preg_match('/^itflow-event-(\d+)@/', (string) $uid, $m) ? intval($m[1]) : 0;
 }

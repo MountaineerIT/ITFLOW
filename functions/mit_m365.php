@@ -1011,6 +1011,9 @@ function mitM365Forget() {
         mysqli_query($mysqli, "DELETE FROM mit_outlook_links");
         mysqli_query($mysqli, "DELETE FROM mit_outlook_events");
         mysqli_query($mysqli, "DELETE FROM mit_outlook_busy");
+        if (function_exists('mitOutlookEntriesReady') && mitOutlookEntriesReady()) {
+            mysqli_query($mysqli, "DELETE FROM mit_outlook_entries");
+        }
     } catch (Throwable $e) {
         // Outlook tables not there yet (database updates M004/M005)
     }
