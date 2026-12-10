@@ -1791,6 +1791,13 @@ model: see DEPLOYMENT.md.
     Schedule window), agent/ajax.php dispatch_book (`mitDispatchBeforeBook`: check, then `mitDispatchSaveDetails`, then the email
     ticks), dispatch.js (request() -> window.itflowDispatchExtra, shownAgents() -> window.itflowDispatchAgents, queue card ->
     window.itflowDispatchCardExtra, schedule() fires "dispatch:schedule"), side_nav Dispatch entry (our permission + `mitDispatchNavCount`).
+    Week view by time (Dec 9, 26.12.8.3 - the user's request; the user chose time strips and a magnifier): one guarded line at the start of ITFlow's
+    renderWeek hands the week to `window.itflowDispatchWeek(ctx)` (`agent/js/mit_dispatch_week.js`, loaded from mit_dispatch_extras.php; ctx = ITFlow's
+    board, queue, schedule / moveEvent / unbook / refreshBoard / loadItems and helpers). Each agent-day is a strip `[data-mit-week-strip]` (the working
+    hours, widened to the week's items; blocks in lanes; all-day as a top bar), Sortable with forceFallback; while dragging `[data-mit-week-mark]` shows
+    the time under the pointer (15-minute steps) and resting 300 ms on a day opens the magnifier `[data-mit-week-mag]` beside it (a time grid of that
+    agent-day); the drop is read from the pointer (`finish`) and goes through ITFlow's schedule() / moveEvent(); the queue keeps unbook. No server change.
+    Smoke `47-dispatch-week.spec.js`.
     The Schedule window laid out to fit (Nov 22, the user's choice - a hybrid of ITFlow's window and ours): `layout()` in agent/js/mit_dispatch.js moves
     ITFlow's own elements (no hook) - modal-xl + modal-dialog-scrollable, `[data-mit-ds]`; Booking column (`.col-lg-5`: ITFlow's agent / date / how long /
     visit, our email ticks `[data-mit-dispatch-notify]`) and Ticket column (`.mit-ds-right`: our fields); ITFlow's `[data-dispatch-schedule-ticket]` line in

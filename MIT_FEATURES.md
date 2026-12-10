@@ -8,7 +8,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 | Feature | Our files | Tests | ITFlow functions | Tables | Columns | ITFlow files hooked |
 |---|---|---|---|---|---|---|
 | [Shared base (helpers, database updates, version, menus, module switches)](#platform) | 81 | 15 | 12 | 46 | 225 | 47 |
-| [Our checks (hooks, consistency, portability, AI wall, verify, feature map)](#checks) | 214 | 2 | 2 | 16 | 45 | 7 |
+| [Our checks (hooks, consistency, portability, AI wall, verify, feature map)](#checks) | 215 | 2 | 2 | 16 | 45 | 7 |
 | [Development mode (a production copy on a test server)](#dev_mode) | 1 | 2 | 2 | 0 | 0 | 6 |
 | [Restore from Admin > Backup](#backup_restore) | 1 | 1 | 2 | 0 | 0 | 4 |
 | [Cron health (warning, emails, /mit_health.php)](#cron_health) | 3 | 2 | 2 | 0 | 0 | 7 |
@@ -17,7 +17,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 | [Calendar (agent colours, booking ends, conflicts, Left behind, 7 days, weekday repeats, event agents, holidays, own time zone)](#calendar) | 4 | 11 | 12 | 2 | 3 | 11 |
 | [Microsoft 365 app, Graph mail, Outlook calendar per tech](#outlook_m365) | 14 | 9 | 25 | 14 | 79 | 16 |
 | [Additional techs (helpers) on tickets](#ticket_techs) | 1 | 3 | 8 | 9 | 38 | 10 |
-| [Dispatch board, Workload, This week](#dispatch) | 4 | 7 | 32 | 12 | 47 | 10 |
+| [Dispatch board, Workload, This week](#dispatch) | 5 | 8 | 32 | 12 | 48 | 10 |
 | [Service boards (routing, escalation, round-robin, by role, pickers, report)](#boards) | 10 | 10 | 51 | 12 | 51 | 28 |
 | [Project tickets kept apart](#projects) | 1 | 2 | 3 | 1 | 1 | 3 |
 | [Ticket page: layout, Read tick, timers, list views, Resolve - no response](#ticket_page) | 5 | 5 | 7 | 7 | 5 | 9 |
@@ -489,13 +489,13 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - Booking = ticketChangeAssignee + ticketSetSchedule; the Schedule dialog repeats Edit ticket / Change client / SLA rules (change_client_ticket, ticketMergeInto in agent/post/ticket.php).
 - ticketSlaState for SLA counts; Admin > SLA working hours.
 
-**Tests** `tests/smoke/14-dispatch-role.spec.js`, `tests/smoke/51-dispatch-flow.spec.js`, `tests/smoke/92-dispatch-dialog.spec.js`, `tests/scenarios/scenario-sched-workload.php`, `tests/scenarios/scenario-dispatch-hours.php`, `tests/scenarios/scenario-sched-sources.php`, `tests/smoke/95-time-zones.spec.js`
+**Tests** `tests/smoke/47-dispatch-week.spec.js`, `tests/smoke/14-dispatch-role.spec.js`, `tests/smoke/51-dispatch-flow.spec.js`, `tests/smoke/92-dispatch-dialog.spec.js`, `tests/scenarios/scenario-sched-workload.php`, `tests/scenarios/scenario-dispatch-hours.php`, `tests/scenarios/scenario-sched-sources.php`, `tests/smoke/95-time-zones.spec.js`
 
 **Hooks in ITFlow's files**
 
 - `agent/ajax.php`: mitDispatchBeforeBook, mitDispatchEditNeeds, mit_dispatch, mit_dispatch_details_message, mit_why
 - `agent/dispatch.php`: mitDispatchEditNeeds, mitDispatchLevel, mitDispatchScheduleFields, mitDispatchViewerHours, mit_dispatch, mit_dispatch_extras
-- `agent/js/dispatch.js`: mit_dispatch
+- `agent/js/dispatch.js`: mit_dispatch, mit_dispatch_week
 - `agent/post/ticket.php`: mit_board
 - `api/v1/enforce_api_rbac.php`: mit_boards
 - `functions.php`: mit_boards, mit_dispatch, mit_notifications, mit_projects
@@ -523,15 +523,15 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 
 **ITFlow tables** assets, categories, clients, contacts, credentials, modules, notifications, slas, ticket_assets, ticket_replies, tickets, trips
 
-**ITFlow columns** asset_archived_at, asset_client_id, asset_contact_id, asset_id, asset_name, asset_type, category_archived_at, category_id, category_name, category_type, client_archived_at, client_id, client_name, contact_archived_at, contact_client_id, contact_id, contact_name, contact_primary, contact_title, module_name, sla_archived_at, sla_id, sla_name, ticket_archived_at, ticket_asset_id, ticket_assigned_to, ticket_category, ticket_client_id, ticket_closed_at, ticket_contact_id, ticket_id, ticket_location_id, ticket_priority, ticket_project_id, ticket_reply_ticket_id, ticket_reply_type, ticket_schedule, ticket_sla_id, ticket_status, ticket_status_id, ticket_status_name, ticket_subject, ticket_vendor_id, trip_client_id, trip_location_id, trip_ticket_id, user_id
+**ITFlow columns** asset_archived_at, asset_client_id, asset_contact_id, asset_id, asset_name, asset_type, category_archived_at, category_id, category_name, category_type, client_archived_at, client_id, client_name, contact_archived_at, contact_client_id, contact_id, contact_name, contact_primary, contact_title, event_id, module_name, sla_archived_at, sla_id, sla_name, ticket_archived_at, ticket_asset_id, ticket_assigned_to, ticket_category, ticket_client_id, ticket_closed_at, ticket_contact_id, ticket_id, ticket_location_id, ticket_priority, ticket_project_id, ticket_reply_ticket_id, ticket_reply_type, ticket_schedule, ticket_sla_id, ticket_status, ticket_status_id, ticket_status_name, ticket_subject, ticket_vendor_id, trip_client_id, trip_location_id, trip_ticket_id, user_id
 
-**ITFlow page ids / classes its scripts and styles use** `#dispatchScheduleModal`
+**ITFlow page ids / classes its scripts and styles use** `#dispatchScheduleModal` `.itflow-dispatch-item`
 
 **Watched in ITFlow's code** `ticketMergeInto` `ticketSlaState` `change_client_ticket` `dispatchScheduleModal` `data-dispatch-schedule-ticket` `data-dispatch-schedule-others` `data-dispatch-schedule-error` `data-other`
 
 **"ITFlow does this too" words** dispatch, workload
 
-**Our files** `agent/includes/mit_dispatch_extras.php`, `functions/mit_dispatch.php`, `agent/mit_dispatch_ajax.php`, `agent/js/mit_dispatch.js`
+**Our files** `agent/includes/mit_dispatch_extras.php`, `functions/mit_dispatch.php`, `agent/mit_dispatch_ajax.php`, `agent/js/mit_dispatch.js`, `agent/js/mit_dispatch_week.js`
 
 <a id="boards"></a>
 ## Service boards (routing, escalation, round-robin, by role, pickers, report) (`boards`)
