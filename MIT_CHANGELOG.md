@@ -5,10 +5,9 @@ again at .1 when an ITFlow release is merged. Newest first. Shown under Admin > 
 CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to develop since 15 October 2026.
 
 ## 26.12.8.3 - 2026-12-09
-- Dispatch's Week view now works by time: each person's day is a strip of the working hours with bookings drawn at their time and length,
-  so free gaps show at a glance. While you drag a ticket or a booking, a line and the time follow the pointer (15-minute steps); rest on
-  someone's day for a moment and a larger copy of it opens beside it, like the Day view, to drop on an exact time. Dropping opens the usual
-  Schedule window at that person and time; dropping a booking on the queue still takes it off the schedule.
+- Dispatch's Week view has a magnifier: while you drag a ticket or a booking, the day under the pointer is outlined; rest on it for a moment
+  and a larger copy of that day opens beside it, with a line and the time following the pointer, to drop on the exact time. Dropped on the
+  day itself it works as before: a new ticket at the start of the working day, a moved booking keeping its time.
 
 ## 26.12.8.2 - 2026-12-09
 - Outlook calendar sync now also sends ITFlow calendar entries: the ones assigned to you, and the ones you made with nobody assigned.

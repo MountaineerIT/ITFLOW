@@ -1,7 +1,8 @@
-// Dispatch's Week view by time (agent/js/mit_dispatch_week.js, through one line in ITFlow's renderWeek in agent/js/dispatch.js): each agent's day
-// is a time strip; while a ticket is dragged a line and its time follow the pointer, and resting on a day opens the magnifier beside it. A queue
-// ticket dropped in the magnifier at 2:30pm opens ITFlow's Schedule window for that agent at that time and books it there; a booking dragged
-// along another agent's strip is moved to that agent and the time under the pointer; dropped on the queue it comes off the schedule.
+// Dispatch's Week view with a magnifier (agent/js/mit_dispatch_week.js, through one line in ITFlow's renderWeek in agent/js/dispatch.js): the week
+// looks as ITFlow draws it (chips per agent per day); while a ticket is dragged the day under the pointer is outlined, and resting on it opens the
+// magnifier beside it - a time grid of that day where a line and the time follow the pointer. A queue ticket dropped in the magnifier at 2:30pm
+// opens ITFlow's Schedule window for that agent at that time and books it there; a booking dropped on another agent's day itself keeps its time
+// (ITFlow's rule); dropped on the queue it comes off the schedule.
 const { test, expect } = require('@playwright/test');
 const { watch, expectClean } = require('./helpers');
 const { sql, one, deleteTickets, makeTicket } = require('./t2db');
@@ -41,7 +42,8 @@ test.afterAll(() => {
 
 async function openWeek(page) {
     await page.goto(`agent/dispatch.php?date=${day}`);
-    await expect(page.locator('[data-mit-week]'), 'the week drawn as time strips').toHaveCount(1, { timeout: 10000 });
+    await expect(page.locator('[data-mit-week]'), 'the week drawn by our code').toHaveCount(1, { timeout: 10000 });
+    await expect(page.locator('[data-mit-week].itflow-dispatch-week'), 'in ITFlow\'s own look').toHaveCount(1);
     await page.waitForLoadState('networkidle');
 }
 const stripOf = (page, agent, date) => page.locator(`[data-mit-week-strip][data-agent="${agent}"][data-date="${date}"]`);
@@ -66,8 +68,7 @@ test('Week view: a queue ticket dropped in the magnifier at 2:30pm is booked for
     await page.mouse.move(from.x + 40, from.y + 30, { steps: 5 });
     const s = await strip.boundingBox();
     await page.mouse.move(s.x + s.width / 2, s.y + s.height / 2, { steps: 15 });
-    await expect(strip.locator('[data-mit-week-mark]'), 'a line and the time follow the pointer over the strip').toHaveCount(1);
-    await expect(strip.locator('[data-mit-week-mark] span')).toContainText(/^Wed \d+:\d\d(am|pm)$/);
+    await expect(strip, 'the day under the pointer is outlined').toHaveClass(/mit-wk-over/);
     const mag = page.locator('[data-mit-week-mag]');
     await expect(mag, 'resting on the day opens the magnifier').toBeVisible();
     await expect(mag.locator('.mit-wk-mag-head')).toContainText(wed.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }));
@@ -96,52 +97,38 @@ test('Week view: a queue ticket dropped in the magnifier at 2:30pm is booked for
     await expect(modal).toBeHidden({ timeout: 15000 });
     expect(sql(`SELECT ticket_assigned_to, ticket_schedule FROM tickets WHERE ticket_id = ${ticket}`)[0], 'booked there')
         .toEqual({ ticket_assigned_to: String(techId), ticket_schedule: `${day} 14:30:00` });
-    await expect(stripOf(page, techId, day).locator('.mit-wk-block'), 'drawn on the agent\'s strip').toHaveCount(1, { timeout: 10000 });
+    await expect(stripOf(page, techId, day).locator(`.itflow-dispatch-chip[data-ticket="${ticket}"]`), 'drawn on the agent\'s day').toHaveCount(1, { timeout: 10000 });
     await expectClean(page, errors);
 });
 
-test('Week view: a booking dragged along another agent\'s strip moves to that agent and time; dropped on the queue it comes off', async ({ page }) => {
+test('Week view: a booking dropped on another agent\'s day keeps its time; dropped on the queue it comes off', async ({ page }) => {
     const errors = watch(page);
     const ticket = made.tickets[0];
     await openWeek(page);
-    const block = stripOf(page, techId, day).locator('.mit-wk-block.is-movable');
-    await expect(block).toHaveCount(1);
-    // Onto the admin's Thursday, at the strip's own 10:00 - worked out from the window the strips show
-    const target = await page.evaluate(({ agent, date }) => {
-        const strip = document.querySelector(`[data-mit-week-strip][data-agent="${agent}"][data-date="${date}"]`);
-        strip.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-        const ruler = strip.closest('table').querySelector('thead .mit-wk-ruler');
-        const labels = [...ruler.querySelectorAll('span')].map((s) => ({ text: s.textContent.trim(), left: parseFloat(s.style.left) }));
-        const r = strip.getBoundingClientRect();
-        return { r: { x: r.x, y: r.y, w: r.width, h: r.height }, labels };
-    }, { agent: 1, date: day2 });
-    // Two ruler labels give the scale: minutes per percent
-    const toMin = (t) => { const m = /^(\d+)([ap])$/i.exec(t); let h = Number(m[1]) % 12; if (m[2].toLowerCase() === 'p') { h += 12; } return h * 60; };
-    const [l1, l2] = target.labels;
-    const perPct = (toMin(l2.text) - toMin(l1.text)) / (l2.left - l1.left);
-    const pct = l1.left + (600 - toMin(l1.text)) / perPct;
-    const b = await block.boundingBox();
+    const chip = stripOf(page, techId, day).locator(`.itflow-dispatch-chip.is-movable[data-ticket="${ticket}"]`);
+    await expect(chip).toHaveCount(1);
+    const target = stripOf(page, 1, day2);
+    await target.scrollIntoViewIfNeeded();
+    const b = await chip.boundingBox();
+    const t = await target.boundingBox();
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
     await page.mouse.down();
     await page.mouse.move(b.x + 15, b.y + 25, { steps: 5 });
-    await page.mouse.move(target.r.x + target.r.w * pct / 100 + 1, target.r.y + target.r.h / 2, { steps: 8 });
-    await expect(stripOf(page, 1, day2).locator('[data-mit-week-mark] span')).toHaveText(/^Thu (10:00am|9:45am|10:15am)$/);
-    const shown = await stripOf(page, 1, day2).locator('[data-mit-week-mark] span').innerText();
-    await page.mouse.up();
+    await page.mouse.move(t.x + t.width / 2, t.y + t.height / 2, { steps: 8 });
+    await page.mouse.up(); // straight away - before the magnifier opens
     const modal = page.locator('#dispatchScheduleModal');
     await expect(modal).toBeVisible();
     expect(await modal.locator('[name=agent_id]').inputValue(), 'the new agent').toBe('1');
-    const toHm = (t) => { const m = /(\d+):(\d\d)(am|pm)/.exec(t); let h = Number(m[1]) % 12; if (m[3] === 'pm') { h += 12; } return `${pad(h)}:${m[2]}`; };
-    expect(await modal.locator('[name=start]').inputValue(), 'the time shown while dragging').toBe(`${day2}T${toHm(shown)}`);
+    expect(await modal.locator('[name=start]').inputValue(), 'the new day, the same time').toBe(`${day2}T14:30`);
     await expect(modal.locator('#mitDTitle')).toBeVisible({ timeout: 10000 });
     await modal.locator('[data-mit-notify] input[type=checkbox][data-who]').evaluateAll((ticks) => ticks.forEach((t) => { t.checked = false; }));
     await modal.locator('button[type=submit]').click();
     await expect(modal).toBeHidden({ timeout: 15000 });
     expect(sql(`SELECT ticket_assigned_to, ticket_schedule FROM tickets WHERE ticket_id = ${ticket}`)[0], 'moved')
-        .toEqual({ ticket_assigned_to: '1', ticket_schedule: `${day2} ${toHm(shown)}:00` });
+        .toEqual({ ticket_assigned_to: '1', ticket_schedule: `${day2} 14:30:00` });
 
     // Back onto the queue: off the schedule
-    const moved = stripOf(page, 1, day2).locator(`.mit-wk-block[data-ticket="${ticket}"]`);
+    const moved = stripOf(page, 1, day2).locator(`.itflow-dispatch-chip[data-ticket="${ticket}"]`);
     await expect(moved).toHaveCount(1, { timeout: 10000 });
     const m = await moved.boundingBox();
     const q = await page.locator('[data-dispatch-queue]').boundingBox();

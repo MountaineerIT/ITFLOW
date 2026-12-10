@@ -525,7 +525,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 
 **ITFlow columns** asset_archived_at, asset_client_id, asset_contact_id, asset_id, asset_name, asset_type, category_archived_at, category_id, category_name, category_type, client_archived_at, client_id, client_name, contact_archived_at, contact_client_id, contact_id, contact_name, contact_primary, contact_title, event_id, module_name, sla_archived_at, sla_id, sla_name, ticket_archived_at, ticket_asset_id, ticket_assigned_to, ticket_category, ticket_client_id, ticket_closed_at, ticket_contact_id, ticket_id, ticket_location_id, ticket_priority, ticket_project_id, ticket_reply_ticket_id, ticket_reply_type, ticket_schedule, ticket_sla_id, ticket_status, ticket_status_id, ticket_status_name, ticket_subject, ticket_vendor_id, trip_client_id, trip_location_id, trip_ticket_id, user_id
 
-**ITFlow page ids / classes its scripts and styles use** `#dispatchScheduleModal` `.itflow-dispatch-item`
+**ITFlow page ids / classes its scripts and styles use** `#dispatchScheduleModal` `.itflow-dispatch-cell-list` `.itflow-dispatch-chip` `.itflow-dispatch-item`
 
 **Watched in ITFlow's code** `ticketMergeInto` `ticketSlaState` `change_client_ticket` `dispatchScheduleModal` `data-dispatch-schedule-ticket` `data-dispatch-schedule-others` `data-dispatch-schedule-error` `data-other`
 

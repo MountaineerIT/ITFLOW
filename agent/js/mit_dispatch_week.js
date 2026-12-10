@@ -1,14 +1,14 @@
 /*
- * Mountaineer IT - Dispatch's Week view by time (the user's request, Dec 9: the week of lists couldn't say when; the user chose "both").
- * ITFlow's renderWeek() (agent/js/dispatch.js) hands the week to window.itflowDispatchWeek(ctx) - one guarded line there - and we draw:
- *  - a time strip per agent per day: the working hours left to right (widened to every booking of the week), bookings as blocks at their
- *    time and length in lanes when they overlap, hour lines, all-day items as a thin bar on top;
- *  - while a ticket or a booking is dragged (from the queue or the board): a line and the time ("Tue 10:30", 15-minute steps) follow the
- *    pointer over the strips, with a shaded block as long as the booking;
- *  - the magnifier: rest on someone's day for a moment while dragging and a larger copy of it opens beside it - a time grid like the Day
- *    view - to drop on an exact time; it stays while the pointer is on it and follows to the next day rested on.
- * Dropping books through ITFlow's own Schedule window (ctx.schedule) at that time and agent; a calendar entry moves through ctx.moveEvent;
- * a booking dropped on the queue is taken off (ctx.unbook), as before. No server changes.
+ * Mountaineer IT - a magnifier for Dispatch's Week view (the user's request, Dec 9: in the week a ticket could only land at the start of the day;
+ * the user tried time strips and chose ITFlow's own look with the magnifier kept). ITFlow's renderWeek() (agent/js/dispatch.js) hands the week to
+ * window.itflowDispatchWeek(ctx) - one guarded line there - and we draw it as ITFlow does (a row per agent, a column per day, the day's bookings
+ * as chips, same classes), plus:
+ *  - the magnifier: while a ticket or a booking is dragged, rest on someone's day for a moment and a larger copy of it opens beside it - a time
+ *    grid like the Day view with that day's bookings - and a line and the time ("Wed 2:30pm", 15-minute steps) follow the pointer in it; drop
+ *    there to book that exact time. It stays while the pointer is on it and follows to the next day rested on.
+ *  - dropped on a day itself it works as ITFlow's week did: a queue ticket at the start of the working day, a moved booking keeping its time.
+ * Dropping books through ITFlow's own Schedule window (ctx.schedule); a calendar entry moves through ctx.moveEvent; a booking dropped on the queue
+ * is taken off (ctx.unbook), as before. No server changes.
  */
 (function () {
     'use strict';
@@ -17,7 +17,7 @@
     const MAG_DELAY = 300;
 
     let ctx = null;          // what ITFlow's renderWeek passed this time
-    let windowStart = 480;   // minutes of the day the strips start / end at
+    let windowStart = 480;   // minutes of the day the magnifier starts / ends at
     let windowEnd = 1020;
     let drag = null;         // {minutes, fromQueue, el} while something is dragged
     let pointer = {x: 0, y: 0};
@@ -57,23 +57,12 @@
         styled = true;
         const style = document.createElement('style');
         style.textContent = ''
-            + '.mit-wk { table-layout: fixed; min-width: 52rem; }'
-            + '.mit-wk thead th { background: var(--bs-tertiary-bg); }'
-            + '.mit-wk .mit-wk-agent { width: 10rem; vertical-align: middle; }'
-            + '.mit-wk .mit-wk-day { padding: 0 !important; vertical-align: top; }'
-            + '.mit-wk-ruler { position: relative; height: 1rem; margin: 0 .15rem; font-size: .65rem; font-weight: 400; color: var(--bs-secondary-color); }'
-            + '.mit-wk-ruler span { position: absolute; transform: translateX(-50%); }'
-            + '.mit-wk-strip { position: relative; height: 3.6rem; margin: 0; overflow: hidden;'
-            + ' background-image: linear-gradient(to right, var(--bs-border-color-translucent) 1px, transparent 1px); }'
-            + '.mit-wk-day.is-off .mit-wk-strip { background-color: var(--bs-tertiary-bg); }'
-            + '.mit-wk-day.is-today .mit-wk-strip { background-color: rgba(var(--bs-primary-rgb), .05); }'
             + '.mit-wk-block { position: absolute; border-radius: .2rem; color: #fff; font-size: .65rem; line-height: 1.2; padding: 0 .2rem;'
             + ' overflow: hidden; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }'
             + '.mit-wk-block.is-movable { cursor: grab; }'
             + '.mit-wk-block.is-onsite { border-top: 3px solid #ff9f1a; }'
             + '.mit-wk-block[data-kind="helper"] { background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.18) 0 4px, transparent 4px 8px); }'
             + '.mit-wk-block[data-kind="outlook_busy"], .mit-wk-block[data-kind="holiday"] { opacity: .75; }'
-            + '.mit-wk-allday { position: absolute; left: 0; right: 0; top: 0; height: 4px; }'
             + '.mit-wk-mark { position: absolute; top: 0; bottom: 0; pointer-events: none; z-index: 3;'
             + ' background: rgba(var(--bs-primary-rgb), .22); border-left: 2px solid var(--bs-primary); }'
             + '.mit-wk-mark span { position: absolute; top: 1px; left: 2px; font-size: .65rem; font-weight: 600; padding: 0 .25rem; border-radius: .2rem;'
@@ -87,11 +76,12 @@
             + '.mit-wk-mag-row span { position: absolute; left: .3rem; top: 1px; }'
             + '.mit-wk-mag .mit-wk-block { font-size: .7rem; white-space: normal; padding: .1rem .3rem; }'
             + '.mit-wk-mag .mit-wk-mark { top: auto; bottom: auto; left: 0; right: 0; border-left: 0; border-top: 2px solid var(--bs-primary); }'
-            + '.mit-wk-mag .mit-wk-mark span { top: -1.1rem; left: auto; right: 2px; }'
+            + '.mit-wk-mag .mit-wk-mark span { top: -1.1rem; left: 2px; right: auto; }'
             + '.mit-wk-legend { font-size: .75rem; }'
+            + '.itflow-dispatch-cell-list.mit-wk-over { outline: 2px solid var(--bs-primary); outline-offset: -2px; background: rgba(var(--bs-primary-rgb), .06); }'
             // The card or block being dragged follows the pointer small and see-through, so the time beside it stays readable
-            + '.sortable-fallback.itflow-dispatch-item, .sortable-fallback.mit-wk-block { opacity: .75 !important; max-width: 12rem; max-height: 2.4rem; overflow: hidden;'
-            + ' font-size: .7rem; transform: translate(14px, 14px) !important; pointer-events: none; }';
+            + '.sortable-fallback.itflow-dispatch-item, .sortable-fallback.itflow-dispatch-chip { opacity: .75 !important; max-width: 12rem; max-height: 2.4rem; overflow: hidden;'
+            + ' font-size: .7rem; pointer-events: none; }';
         document.head.appendChild(style);
     }
 
@@ -167,31 +157,6 @@
         return 'mit-wk-block' + (item.editable ? ' is-movable' : '') + (props.icon === 'fa-car' ? ' is-onsite' : '');
     }
 
-    // One agent's day as a strip
-    function stripHtml(dayItems) {
-        const span = windowEnd - windowStart;
-        let html = '';
-        dayItems.filter(function (item) { return item.allDay; }).forEach(function (item) {
-            html += '<div class="' + blockClass(item) + ' mit-wk-allday"' + blockAttrs(item) + '"></div>';
-        });
-        const laid = lanes(timed(dayItems));
-        const top = dayItems.some(function (item) { return item.allDay; }) ? 6 : 2;
-        laid.placed.forEach(function (p) {
-            const it = p.it;
-            const s = Math.max(windowStart, Math.min(windowEnd, it.s));
-            const e = Math.max(windowStart, Math.min(windowEnd, it.e));
-            const left = (s - windowStart) / span * 100;
-            const width = Math.max(1.5, (e - s) / span * 100);
-            const props = it.item.extendedProps || {};
-            // Narrow blocks: the ticket's number alone ("1043" for TCK-1043); the tooltip has the rest
-            const label = props.reference ? String(props.reference).replace(/^[A-Za-z]+-/, '') : it.item.title;
-            html += '<div class="' + blockClass(it.item) + '"' + blockAttrs(it.item)
-                + ' left: ' + left.toFixed(2) + '%; width: ' + width.toFixed(2) + '%; top: calc(' + top + 'px + (100% - ' + (top + 2) + 'px) * ' + p.lane + ' / ' + laid.count + ');'
-                + ' height: calc((100% - ' + (top + 2) + 'px) / ' + laid.count + ' - 1px);">' + ctx.esc(label) + '</div>';
-        });
-        return html;
-    }
-
     function render(c) {
         ctx = c;
         addStyle();
@@ -201,22 +166,12 @@
             const win = workWindow(items, ctx.businessHours);
             windowStart = win[0];
             windowEnd = win[1];
-            const hours = (windowEnd - windowStart) / 60;
-            const step = hours > 10 ? 3 : (hours > 6 ? 2 : 1);
             const now = ctx.ymd(ctx.today());
-            let ruler = '';
-            for (let m = Math.ceil(windowStart / 60) * 60; m < windowEnd; m += step * 60) {
-                if (m > windowStart) {
-                    ruler += '<span style="left: ' + ((m - windowStart) / (windowEnd - windowStart) * 100).toFixed(2) + '%">' + hourLabel(m) + '</span>';
-                }
-            }
-            let html = '<div class="small text-body-secondary px-2 py-1 mit-wk-legend" data-mit-week-hint>' + (ctx.canEdit
-                ? '<i class="fas fa-fw fa-search-plus me-1"></i>Drag a ticket over someone\'s day to pick a time - rest on a day for a moment to magnify it.'
-                : 'Each day runs ' + clock(windowStart) + ' to ' + clock(windowEnd) + '.') + '</div>'
-                + '<div class="table-responsive itflow-dispatch-week-wrap"><table class="table table-bordered table-sm mb-0 mit-wk" data-mit-week><thead><tr><th class="mit-wk-agent">Agent</th>';
+            let html = (ctx.canEdit ? '<div class="small text-body-secondary px-2 py-1 mit-wk-legend" data-mit-week-hint><i class="fas fa-fw fa-search-plus me-1"></i>'
+                + 'Dragging a ticket? Rest on someone\'s day for a moment to magnify it and drop on the exact time.</div>' : '')
+                + '<div class="table-responsive itflow-dispatch-week-wrap"><table class="table table-bordered table-sm mb-0 itflow-dispatch-week" data-mit-week><thead><tr><th class="itflow-dispatch-week-agent">Agent</th>';
             ctx.days.forEach(function (d) {
-                html += '<th class="small text-center p-1' + (ctx.ymd(d) === now ? ' text-primary' : '') + '">'
-                    + ctx.esc(d.toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'})) + '<div class="mit-wk-ruler">' + ruler + '</div></th>';
+                html += '<th class="small text-center' + (ctx.ymd(d) === now ? ' text-primary' : '') + '">' + ctx.esc(d.toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'})) + '</th>';
             });
             html += '</tr></thead><tbody>';
             ctx.shownAgents().forEach(function (a) {
@@ -228,21 +183,28 @@
                 });
                 const cells = ctx.days.map(function (d) {
                     const day = ctx.ymd(d);
-                    const dayItems = items.filter(function (item) {
+                    const chips = items.filter(function (item) {
                         return Number(item.extendedProps.agent) === a.id && String(item.start).substring(0, 10) === day;
+                    }).sort(function (x, y) {
+                        return String(x.start).localeCompare(String(y.start));
                     });
                     const off = ctx.businessHours && ctx.businessHours.daysOfWeek && ctx.businessHours.daysOfWeek.indexOf(d.getDay()) === -1;
-                    return '<td class="mit-wk-day' + (off ? ' is-off' : '') + (day === now ? ' is-today' : '') + '"><div class="mit-wk-strip itflow-dispatch-cell-list" data-mit-week-strip'
-                        + ' data-agent="' + a.id + '" data-agent-name="' + ctx.esc(a.name) + '" data-date="' + day + '" style="background-size: calc(100% / ' + hours + ') 100%">'
-                        + stripHtml(dayItems) + '</div></td>';
+                    // As ITFlow draws it: a box of a fixed height, the day's items as chips in time order
+                    return '<td class="itflow-dispatch-cell' + (off ? ' is-off' : '') + '"><div class="itflow-dispatch-cell-list" data-mit-week-strip data-agent="' + a.id + '"'
+                        + ' data-agent-name="' + ctx.esc(a.name) + '" data-date="' + day + '">' + chips.map(function (item) {
+                            const props = item.extendedProps || {};
+                            return '<div class="itflow-dispatch-chip' + (item.editable ? ' is-movable' : '') + (props.icon === 'fa-car' ? ' is-onsite' : '') + '"' + blockAttrs(item) + '">'
+                                + (props.icon ? '<i class="fas fa-fw ' + ctx.esc(props.icon) + ' me-1" aria-hidden="true"></i>' : '')
+                                + ctx.esc((item.allDay ? '' : String(item.start).substring(11, 16) + ' ') + item.title) + '</div>';
+                        }).join('') + '</div></td>';
                 }).join('');
-                html += '<tr><th class="small mit-wk-agent">' + ctx.dot(a.color) + ctx.esc(a.name)
+                html += '<tr><th class="small itflow-dispatch-week-agent">' + ctx.dot(a.color) + ctx.esc(a.name)
                     + '<div class="fw-normal text-body-secondary">' + (week ? ctx.esc(ctx.lengthText(week)) + ' booked' : '') + '</div></th>' + cells + '</tr>';
             });
             board.innerHTML = html + '</tbody></table></div>';
             board.lastItems = items;
 
-            board.querySelectorAll('[data-mit-week] .mit-wk-block').forEach(function (block) {
+            board.querySelectorAll('[data-mit-week] .itflow-dispatch-chip').forEach(function (block) {
                 block.addEventListener('click', function () {
                     if (block.dataset.modal) {
                         ctx.openModal(block.dataset.modal);
@@ -255,7 +217,7 @@
             board.querySelectorAll('[data-mit-week-strip]').forEach(function (strip) {
                 ctx.sortables.push(Sortable.create(strip, {
                     group: {name: 'dispatch', pull: true, put: false},
-                    draggable: '.mit-wk-block.is-movable',
+                    draggable: '.itflow-dispatch-chip.is-movable',
                     sort: false,
                     forceFallback: true,
                     fallbackOnBody: true,
@@ -332,13 +294,15 @@
         if (!strip) {
             return null;
         }
-        const rect = strip.getBoundingClientRect();
-        return {strip: strip, minutes: snap(windowStart + (x - rect.left) / rect.width * (windowEnd - windowStart)), mag: false};
+        return {strip: strip, minutes: null, mag: false};  // on the day itself: ITFlow's rule (see finish)
     }
 
     function clearMarks() {
         document.querySelectorAll('.mit-wk-mark').forEach(function (m) {
             m.remove();
+        });
+        document.querySelectorAll('.mit-wk-over').forEach(function (c) {
+            c.classList.remove('mit-wk-over');
         });
     }
     function mark(target) {
@@ -346,25 +310,19 @@
         if (!target || !drag) {
             return;
         }
+        target.strip.classList.add('mit-wk-over');
+        if (!target.mag) {
+            return;
+        }
         const length = drag.allDay ? 0 : Math.min(drag.minutes, windowEnd - target.minutes);
         const label = new Date(target.strip.dataset.date + 'T00:00').toLocaleDateString('en-US', {weekday: 'short'}) + ' ' + (drag.allDay ? 'all day' : clock(target.minutes));
-        const strip = target.strip;
-        const span = windowEnd - windowStart;
-        const m = document.createElement('div');
-        m.className = 'mit-wk-mark';
-        m.dataset.mitWeekMark = '';
-        m.style.left = ((target.minutes - windowStart) / span * 100) + '%';
-        m.style.width = Math.max(.4, length / span * 100) + '%';
-        m.innerHTML = '<span>' + label + '</span>';
-        strip.appendChild(m);
-        if (mag && !mag.hidden && magCell === strip) {
-            const g = document.createElement('div');
-            g.className = 'mit-wk-mark';
-            g.style.top = ((target.minutes - windowStart) * magPpm) + 'px';
-            g.style.height = Math.max(2, length * magPpm) + 'px';
-            g.innerHTML = '<span>' + label + '</span>';
-            mag.querySelector('.mit-wk-mag-grid').appendChild(g);
-        }
+        const g = document.createElement('div');
+        g.className = 'mit-wk-mark';
+        g.dataset.mitWeekMark = '';
+        g.style.top = ((target.minutes - windowStart) * magPpm) + 'px';
+        g.style.height = Math.max(2, length * magPpm) + 'px';
+        g.innerHTML = '<span>' + label + '</span>';
+        mag.querySelector('.mit-wk-mag-grid').appendChild(g);
     }
 
     // ---------- the magnifier ----------
@@ -482,7 +440,17 @@
         }
         const agentId = Number(target.strip.dataset.agent);
         const start = ctx.parseYmd(target.strip.dataset.date);
-        start.setHours(Math.floor(target.minutes / 60), target.minutes % 60, 0, 0);
+        let minutes = target.minutes;
+        if (minutes === null) {
+            // On the day itself, as ITFlow's week: a queue ticket at the start of the working day, a booking keeping its time
+            const was = /[ T](\d{2}):(\d{2})/.exec(el.dataset.start || '');
+            const begin = ctx.businessHours && ctx.businessHours.startTime && ctx.businessHours.startTime !== '00:00' ? ctx.businessHours.startTime : '09:00';
+            minutes = !fromQueue && was ? Number(was[1]) * 60 + Number(was[2]) : minutesOf('T' + begin);
+            if (!fromQueue && el.dataset.start && String(el.dataset.start).substring(0, 10) === target.strip.dataset.date && Number(el.dataset.agentFrom || fromAgent) === agentId) {
+                return; // put back where it was
+            }
+        }
+        start.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0);
         if (fromQueue) {
             ctx.schedule(ctx.ticketFromQueue(el), start, agentId);
             return;
