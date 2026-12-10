@@ -40,3 +40,4 @@ $mit_data = [
     <?php } ?>
 </div>
 <script src="<?= mitAsset('/agent/js/mit_dispatch.js') ?>"></script>
+<script src="<?= mitAsset('/agent/js/mit_dispatch_week.js') ?>"></script>

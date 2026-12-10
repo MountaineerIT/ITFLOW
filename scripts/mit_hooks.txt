@@ -132,6 +132,7 @@ hook	agent/js/calendar.js	mitAgent	1
 hook	agent/js/calendar.js	mitStriped	2
 hook	agent/js/calendar.js	mitWhat	3
 hook	agent/js/dispatch.js	mit_dispatch	3
+hook	agent/js/dispatch.js	mit_dispatch_week	1
 hook	agent/modals/asset/asset.php	mitAlignAssetPanel	2
 hook	agent/modals/asset/asset.php	mitNinjaAssetButton	2
 hook	agent/modals/billing/billing_form.php	mitDiscountField	2
@@ -590,6 +591,7 @@ ours	admin/database_updates/mountaineerit/M068.php
 ours	admin/database_updates/mountaineerit/M069.php
 ours	admin/database_updates/mountaineerit/M070.php
 ours	admin/database_updates/mountaineerit/M071.php
+ours	admin/database_updates/mountaineerit/M072.php
 ours	admin/database_updates_mountaineerit.php
 ours	admin/includes/mit_calendar_card.php
 ours	admin/includes/mit_changelog_card.php
@@ -632,6 +634,7 @@ ours	agent/includes/mit_timesheet_nav.php
 ours	agent/js/mit_ai_helper.js
 ours	agent/js/mit_diagrams.js
 ours	agent/js/mit_dispatch.js
+ours	agent/js/mit_dispatch_week.js
 ours	agent/js/mit_feedback.js
 ours	agent/js/mit_ninjaone.js
 ours	agent/js/mit_schedule_notify.js
