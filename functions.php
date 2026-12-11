@@ -188,6 +188,7 @@ require_once __DIR__ . '/functions/mit_m365.php';
 require_once __DIR__ . '/functions/mit_qbo.php';
 require_once __DIR__ . '/functions/mit_discount_account.php';
 require_once __DIR__ . '/functions/mit_holidays.php';
+require_once __DIR__ . '/functions/mit_recurring_drafts.php';
 require_once __DIR__ . '/functions/mit_ts_entries.php';
 require_once __DIR__ . '/functions/mit_usage.php';
 require_once __DIR__ . '/functions/mit_quotes.php';

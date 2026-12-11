@@ -7,8 +7,8 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 
 | Feature | Our files | Tests | ITFlow functions | Tables | Columns | ITFlow files hooked |
 |---|---|---|---|---|---|---|
-| [Shared base (helpers, database updates, version, menus, module switches)](#platform) | 81 | 15 | 12 | 47 | 226 | 48 |
-| [Our checks (hooks, consistency, portability, AI wall, verify, feature map)](#checks) | 192 | 2 | 3 | 17 | 49 | 7 |
+| [Shared base (helpers, database updates, version, menus, module switches)](#platform) | 82 | 15 | 12 | 47 | 226 | 50 |
+| [Our checks (hooks, consistency, portability, AI wall, verify, feature map)](#checks) | 195 | 2 | 3 | 17 | 49 | 7 |
 | [Development mode (a production copy on a test server)](#dev_mode) | 1 | 2 | 2 | 0 | 0 | 6 |
 | [Restore from Admin > Backup](#backup_restore) | 1 | 1 | 2 | 0 | 0 | 4 |
 | [Cron health (warning, emails, /mit_health.php)](#cron_health) | 3 | 2 | 2 | 0 | 0 | 8 |
@@ -28,7 +28,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 | [Quick ticket (top-bar window: client, contact, issue; the contact's open tickets; timer started)](#quick_ticket) | 0 | 1 | 0 | 0 | 0 | 0 |
 | [More bulk actions on the invoices list (mark sent / paid, send by email, cancel, delete)](#invoice_bulk) | 0 | 1 | 0 | 0 | 0 | 0 |
 | [On ITFlow's timesheets: mileage and purchases paid with payroll, purchases on tickets, time zone history](#timesheets) | 12 | 11 | 69 | 15 | 82 | 17 |
-| [QuickBooks Online (approvals, batches, locks, payments back)](#qbo) | 15 | 14 | 17 | 16 | 76 | 43 |
+| [QuickBooks Online (approvals, batches, locks, payments back)](#qbo) | 16 | 17 | 17 | 16 | 77 | 45 |
 | [Usage billing (counts on recurring lines, connectors, API)](#usage) | 13 | 4 | 19 | 15 | 53 | 9 |
 | [NinjaOne RMM sync and live status](#ninjaone) | 10 | 1 | 12 | 8 | 26 | 5 |
 | [Customer Thermometer surveys](#customer_thermometer) | 7 | 2 | 17 | 7 | 25 | 5 |
@@ -62,6 +62,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `agent/includes/get_side_nav_counts.php`: mitNavCachedCount, mit_to_bill
 - `agent/includes/side_nav.php`: mit_billing_nav, mit_to_bill, data-mit-nav-dispatch, mit_dispatch_count, mit_nav_dispatch
 - `agent/post/income.php`: mit_qbo
+- `agent/recurring_invoice.php`: mit_recurring_drafts, data-mit-recurring-draft-why
 - `agent/unbilled_time.php`: mit_to_bill
 - `agent/user/post/profile.php`: mitSessionRestamp
 - `api/v1/contracts/read.php`: mit_api
@@ -73,10 +74,11 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `client/includes/check_login.php`: mitSessionCheck
 - `client/post.php`: mitSessionRestamp
 - `cron/mail_queue.php`: mitMailInlineImages, mit_common
-- `functions.php`: mit_ai_helper, mit_align, mit_boards, mit_common, mit_ninjaone, mit_qbo, mit_usage
+- `functions.php`: mit_ai_helper, mit_align, mit_boards, mit_common, mit_ninjaone, mit_qbo, mit_recurring_drafts, mit_usage
 - `functions/agent_nav.php`: mit_to_bill
 - `functions/backup.php`: mit_feedback
 - `functions/backup_restore.php`: mit_backup_restore
+- `functions/billing.php`: mit_recurring_drafts
 - `functions/identity_provider.php`: mitPortalEntraTenant, mit_common, mit_entra_tenant
 - `functions/invoice_actions.php`: mit_qbo, mit_qbo_billing
 - `functions/reports.php`: mit_boards
@@ -943,16 +945,17 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - Recurring invoices by recurringInvoiceGenerate (auto-send condition).
 - Income accounts: products / invoices carry an Income category (product_category_id, invoice_category_id); ticket time is billed by billingTimeInvoice, its lines named by its item_name; the Edit Line window is agent/modals/billing/billing_item.php, saved by billing_item_save.
 
-**Tests** `tests/smoke/10-qbo.spec.js`, `tests/smoke/61-qbo-guards.spec.js`, `tests/smoke/66-qbo-more-doors.spec.js`, `tests/smoke/91-qbo-accounts.spec.js`, `tests/scenarios/scenario-qbo-accounts.php`, `tests/scenarios/scenario-qbo-api.php`, `tests/scenarios/scenario-qbo-billing-email.php`, `tests/scenarios/scenario-qbo-discount-account.php`, `tests/scenarios/scenario-qbo-flow.php`, `tests/scenarios/scenario-qbo-nightly.php`, `tests/scenarios/scenario-qbo-payments.php`, `tests/scenarios/scenario-qbo-terms.php`, `tests/scenarios/scenario-invoice-bulk.php`, `tests/scenarios/scenario-billing-chain.php`
+**Tests** `tests/smoke/10-qbo.spec.js`, `tests/smoke/61-qbo-guards.spec.js`, `tests/smoke/66-qbo-more-doors.spec.js`, `tests/smoke/91-qbo-accounts.spec.js`, `tests/smoke/48-recurring-draft.spec.js`, `tests/scenarios/scenario-recurring-drafts.php`, `tests/scenarios/scenario-qbo-accounts.php`, `tests/scenarios/scenario-qbo-api.php`, `tests/scenarios/scenario-qbo-billing-email.php`, `tests/scenarios/scenario-qbo-discount-account.php`, `tests/scenarios/scenario-qbo-flow.php`, `tests/scenarios/scenario-qbo-nightly.php`, `tests/scenarios/scenario-qbo-past-due.php`, `tests/scenarios/scenario-qbo-payments.php`, `tests/scenarios/scenario-qbo-terms.php`, `tests/scenarios/scenario-invoice-bulk.php`, `tests/scenarios/scenario-billing-chain.php`
 
 **Hooks in ITFlow's files**
 
+- `admin/database_updates.php`: mit_db_upgrade
 - `admin/database_updates/4.5.8.php`: mit_billing_discounts
 - `admin/database_updates/4.5.9.php`: mit_settings
 - `agent/ajax.php`: mitQboInvoiceLock, mit_why
 - `agent/invoice.php`: mitQboInvoiceBar, mit-invoice
 - `agent/invoices.php`: mitQboListBadge, mit_qbo_ids
-- `agent/modals/billing/billing_form.php`: mitDiscountAccountField
+- `agent/modals/billing/billing_form.php`: mitDiscountAccountField, mitRecurringDraftField
 - `agent/modals/billing/billing_item.php`: mitQboLineCategoryField
 - `agent/post/billing.php`: mitQboGuardInvoice, mitQboInvoiceLock, mitQboLineCategorySave, mit_why
 - `agent/post/client.php`: mitQboGuardClientDelete
@@ -962,9 +965,10 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `agent/post/payment.php`: mitQboGuardInvoice, mitQboGuardPayment, mitQboGuardPaymentEdit, mitQboTakesPayments
 - `agent/post/project_phase.php`: mitQboGuardInvoice
 - `agent/post/quote.php`: mitDiscountAccountCopy, mitDiscountAccountSave
-- `agent/post/recurring_invoice.php`: mitDiscountAccountCopy, mitDiscountAccountSave
+- `agent/post/recurring_invoice.php`: mitDiscountAccountCopy, mitDiscountAccountSave, mitRecurringDraftSave
 - `agent/post/ticket.php`: mitQboGuardInvoice
 - `agent/post/trip.php`: mitQboGuardInvoice
+- `agent/recurring_invoice.php`: mitRecurringDraftWhy, mit_recurring_drafts, mit_draft_why
 - `api/v1/billing_lines.php`: mitQboApiCheck
 - `api/v1/clients/delete.php`: mitQboClientLock
 - `api/v1/enforce_api_rbac.php`: mit_ticket_parts
@@ -980,10 +984,10 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `client/pay.php`: mitQboTakesPayments
 - `client/post.php`: mitQboGuardPayment, mit_invoice_id
 - `cron/nightly_tasks.php`: mitQboSendsReminders, mitQboStatementOwn, mitQboTakesPayments
-- `functions.php`: mit_discount_account, mit_qbo
-- `functions/billing.php`: mitQboHandlesInvoiceMail, mitQboTagTimeLines, mit_hold
+- `functions.php`: mit_discount_account, mit_qbo, mit_recurring_drafts
+- `functions/billing.php`: mitQboHandlesInvoiceMail, mitQboTagTimeLines, mitRecurringKeptDraft, mit_hold, mit_recurring_drafts
 - `functions/billing_email.php`: mitQboNotRemindedSql
-- `functions/billing_pay.php`: mitQboAutopayBlocked, mitQboCardPaymentBooked, mit_why
+- `functions/billing_pay.php`: mitQboAutopayBlocked, mitQboCardPaymentBooked, mitQboTakesPayments, mit_why
 - `functions/income_import.php`: mitQboTakesPayments
 - `functions/invoice_actions.php`: mitQboConnected, mitQboInvoiceLock, mit_qbo, mit_qbo_billing
 - `functions/products.php`: mitQboInvoiceLock
@@ -1008,13 +1012,13 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 
 **ITFlow tables** accounts, categories, clients, companies, contacts, expenses, history, invoice_items, invoices, payments, products, recurring_invoices, settings, taxes, tickets, users
 
-**ITFlow columns** account_archived_at, account_id, account_name, added_by, category_archived_at, category_id, category_name, category_type, client_archived_at, client_id, client_name, company_currency, company_id, company_name, config_enable_cron, contact_archived_at, contact_billing, contact_client_id, contact_email, contact_name, contact_primary, history_description, history_invoice_id, history_status, invoice_amount, invoice_archived_at, invoice_category_id, invoice_client_id, invoice_credit_amount, invoice_currency_code, invoice_date, invoice_discount_amount, invoice_due, invoice_id, invoice_note, invoice_number, invoice_prefix, invoice_quote_id, invoice_recurring_invoice_id, invoice_scope, invoice_status, item_archived_at, item_description, item_id, item_invoice_id, item_name, item_order, item_price, item_product_id, item_quantity, item_tax_id, item_total, payment_account_id, payment_amount, payment_currency_code, payment_date, payment_deposit_transfer_id, payment_id, payment_invoice_id, payment_method, payment_reconciliation_id, payment_reference, product_archived_at, product_category_id, product_id, product_name, product_price, product_type, recurring_invoice_id, recurring_invoice_quote_id, tax_archived_at, tax_id, tax_name, tax_percent, user_id, user_name
+**ITFlow columns** account_archived_at, account_id, account_name, added_by, category_archived_at, category_id, category_name, category_type, client_archived_at, client_id, client_name, company_currency, company_id, company_name, config_enable_cron, contact_archived_at, contact_billing, contact_client_id, contact_email, contact_name, contact_primary, history_description, history_invoice_id, history_recurring_invoice_id, history_status, invoice_amount, invoice_archived_at, invoice_category_id, invoice_client_id, invoice_credit_amount, invoice_currency_code, invoice_date, invoice_discount_amount, invoice_due, invoice_id, invoice_note, invoice_number, invoice_prefix, invoice_quote_id, invoice_recurring_invoice_id, invoice_scope, invoice_status, item_archived_at, item_description, item_id, item_invoice_id, item_name, item_order, item_price, item_product_id, item_quantity, item_tax_id, item_total, payment_account_id, payment_amount, payment_currency_code, payment_date, payment_deposit_transfer_id, payment_id, payment_invoice_id, payment_method, payment_reconciliation_id, payment_reference, product_archived_at, product_category_id, product_id, product_name, product_price, product_type, recurring_invoice_id, recurring_invoice_quote_id, tax_archived_at, tax_id, tax_name, tax_percent, user_id, user_name
 
 **Watched in ITFlow's code** `updateInvoiceStatusFromPayments` `billingStripeBook` `recurringInvoiceGenerate` `productRepriceApply` `income_import` `billingTimeInvoice` `product_category_id` `invoice_category_id`
 
 **"ITFlow does this too" words** quickbooks, qbo, xero, accounting_sync, intuit
 
-**Our files** `functions/mit_qbo.php`, `functions/mit_qbo_accounts.php`, `functions/mit_qbo_billing.php`, `functions/mit_qbo_terms.php`, `functions/mit_discount_account.php`, `admin/mit_qbo.php`, `admin/mit_qbo_callback.php`, `admin/post/mit_qbo.php`, `agent/mit_invoice_approvals.php`, `agent/mit_qbo_batch.php`, `agent/mit_qbo_batches.php`, `agent/post/mit_qbo.php`, `cron/mit_qbo_sync.php`
+**Our files** `functions/mit_qbo.php`, `functions/mit_qbo_accounts.php`, `functions/mit_qbo_billing.php`, `functions/mit_qbo_terms.php`, `functions/mit_discount_account.php`, `functions/mit_recurring_drafts.php`, `admin/mit_qbo.php`, `admin/mit_qbo_callback.php`, `admin/post/mit_qbo.php`, `agent/mit_invoice_approvals.php`, `agent/mit_qbo_batch.php`, `agent/mit_qbo_batches.php`, `agent/post/mit_qbo.php`, `cron/mit_qbo_sync.php`
 
 <a id="usage"></a>
 ## Usage billing (counts on recurring lines, connectors, API) (`usage`)
@@ -1035,7 +1039,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `agent/modals/billing/billing_item.php`: mitSeatNotTagOptions, mitUsageSeatField, mitUsageSeatOption
 - `api/v1/enforce_api_rbac.php`: mit_usage
 - `functions.php`: mit_usage
-- `functions/billing.php`: mitSeatNotTagDescribe, mitSeatNotTagFilter, mitSeatNotTagSql, mitUsageApply, mitUsageSeatCount, mitUsageSeatDescribe, mitUsageSeatFilter, mitUsageSeatSources, mit_hold, mit_not
+- `functions/billing.php`: mitSeatNotTagDescribe, mitSeatNotTagFilter, mitSeatNotTagSql, mitUsageApply, mitUsageSeatCount, mitUsageSeatDescribe, mitUsageSeatFilter, mitUsageSeatSources, mit_not
 - `functions/invoice_actions.php`: mit_qbo_billing
 - `includes/cron_jobs.php`: mit_qbo_billing, mit_usage
 

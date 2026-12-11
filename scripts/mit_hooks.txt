@@ -152,6 +152,7 @@ hook	agent/js/timesheet.js	mit_ts_entries	2
 hook	agent/modals/asset/asset.php	mitAlignAssetPanel	2
 hook	agent/modals/asset/asset.php	mitNinjaAssetButton	2
 hook	agent/modals/billing/billing_form.php	mitDiscountAccountField	2
+hook	agent/modals/billing/billing_form.php	mitRecurringDraftField	2
 hook	agent/modals/billing/billing_item.php	mitQboLineCategoryField	2
 hook	agent/modals/billing/billing_item.php	mitSeatNotTagOptions	4
 hook	agent/modals/billing/billing_item.php	mitUsageSeatField	2
@@ -194,6 +195,7 @@ hook	agent/post/quote.php	mitDiscountAccountSave	4
 hook	agent/post/quote.php	mitProcAfterQuoteConvert	2
 hook	agent/post/recurring_invoice.php	mitDiscountAccountCopy	2
 hook	agent/post/recurring_invoice.php	mitDiscountAccountSave	4
+hook	agent/post/recurring_invoice.php	mitRecurringDraftSave	4
 hook	agent/post/ticket.php	mitBoardAfterCreate	2
 hook	agent/post/ticket.php	mitBoardRoute	2
 hook	agent/post/ticket.php	mitQboGuardInvoice	2
@@ -215,6 +217,10 @@ hook	agent/quote.php	mitQuoteProfitBox	2
 hook	agent/quote.php	mit_quotes	1
 hook	agent/quote.php	mit_staff	1
 hook	agent/receiving.php	mitProcReceivingExtras	2
+hook	agent/recurring_invoice.php	data-mit-recurring-draft-why	1
+hook	agent/recurring_invoice.php	mitRecurringDraftWhy	2
+hook	agent/recurring_invoice.php	mit_draft_why	4
+hook	agent/recurring_invoice.php	mit_recurring_drafts	1
 hook	agent/software.php	mitAlignLicenseLine	2
 hook	agent/software.php	mitClientTiles	2
 hook	agent/ticket.php	mitBoardEscalateMenuItem	2
@@ -324,6 +330,7 @@ hook	functions.php	mit_profit	1
 hook	functions.php	mit_projects	1
 hook	functions.php	mit_qbo	1
 hook	functions.php	mit_quotes	1
+hook	functions.php	mit_recurring_drafts	1
 hook	functions.php	mit_reimbursements	1
 hook	functions.php	mit_reply_times	1
 hook	functions.php	mit_theme	1
@@ -342,6 +349,7 @@ hook	functions/backup_restore.php	mit_backup_restore	1
 hook	functions/billing.php	mitProcQuoteConvertGroups	2
 hook	functions/billing.php	mitQboHandlesInvoiceMail	2
 hook	functions/billing.php	mitQboTagTimeLines	2
+hook	functions/billing.php	mitRecurringKeptDraft	2
 hook	functions/billing.php	mitSeatNotTagDescribe	2
 hook	functions/billing.php	mitSeatNotTagFilter	2
 hook	functions/billing.php	mitSeatNotTagSql	4
@@ -351,11 +359,13 @@ hook	functions/billing.php	mitUsageSeatCount	2
 hook	functions/billing.php	mitUsageSeatDescribe	2
 hook	functions/billing.php	mitUsageSeatFilter	2
 hook	functions/billing.php	mitUsageSeatSources	2
-hook	functions/billing.php	mit_hold	2
+hook	functions/billing.php	mit_hold	3
 hook	functions/billing.php	mit_not	2
+hook	functions/billing.php	mit_recurring_drafts	1
 hook	functions/billing_email.php	mitQboNotRemindedSql	2
-hook	functions/billing_pay.php	mitQboAutopayBlocked	2
+hook	functions/billing_pay.php	mitQboAutopayBlocked	4
 hook	functions/billing_pay.php	mitQboCardPaymentBooked	2
+hook	functions/billing_pay.php	mitQboTakesPayments	2
 hook	functions/billing_pay.php	mit_why	2
 hook	functions/calendar.php	mitCalendarTicketItems	2
 hook	functions/calendar.php	mitProjectBookingItems	2
@@ -585,6 +595,7 @@ ours	admin/database_updates/mountaineerit/M070.php
 ours	admin/database_updates/mountaineerit/M071.php
 ours	admin/database_updates/mountaineerit/M072.php
 ours	admin/database_updates/mountaineerit/M073.php
+ours	admin/database_updates/mountaineerit/M074.php
 ours	admin/database_updates_mountaineerit.php
 ours	admin/includes/mit_calendar_card.php
 ours	admin/includes/mit_changelog_card.php
@@ -718,6 +729,7 @@ ours	functions/mit_qbo_accounts.php
 ours	functions/mit_qbo_billing.php
 ours	functions/mit_qbo_terms.php
 ours	functions/mit_quotes.php
+ours	functions/mit_recurring_drafts.php
 ours	functions/mit_reimbursements.php
 ours	functions/mit_reply_times.php
 ours	functions/mit_service_users.php

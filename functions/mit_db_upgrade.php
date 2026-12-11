@@ -16,6 +16,10 @@ if (!function_exists('mitBeforeItflowUpdate')) {
  */
 function mitBeforeItflowUpdate($version) {
     global $mysqli;
+    if ((string) $version === '4.6.9') {
+        mitBeforeItflow469();
+        return;
+    }
     if ((string) $version !== '2.9.4') {
         return;
     }
@@ -32,6 +36,32 @@ function mitBeforeItflowUpdate($version) {
     if ($has('product_vendor_id') && !$has('mit_old_product_vendor_id')) {
         mysqli_query($mysqli, "ALTER TABLE `products` CHANGE `product_vendor_id` `mit_old_product_vendor_id` int(11) NULL DEFAULT NULL");
     }
+}
+
+/**
+ * Before ITFlow's 4.6.9 (26.12.10), which drops recurring_invoices.recurring_invoice_auto_send / _email_notify: every recurring invoice set to
+ * leave a draft (auto_send 0, or "Don't email the invoices") goes into mit_recurring_invoice_drafts first, so our "Kept as a draft"
+ * (functions/mit_recurring_drafts.php) carries on. The table is made here as M074 makes it - ITFlow's updates run before ours.
+ */
+function mitBeforeItflow469() {
+    global $mysqli;
+    $has = function ($column) use ($mysqli) {
+        $result = mysqli_query($mysqli, "SHOW COLUMNS FROM `recurring_invoices` LIKE '$column'");
+        return $result && mysqli_num_rows($result) > 0;
+    };
+    if (!$has('recurring_invoice_auto_send')) {
+        return;
+    }
+    mysqli_query($mysqli, "CREATE TABLE IF NOT EXISTS `mit_recurring_invoice_drafts` (
+        `recurring_invoice_id` int(11) NOT NULL,
+        `set_by` int(11) DEFAULT NULL,
+        `set_at` datetime NOT NULL DEFAULT current_timestamp(),
+        PRIMARY KEY (`recurring_invoice_id`),
+        CONSTRAINT `mit_recurring_invoice_drafts_ri` FOREIGN KEY (`recurring_invoice_id`) REFERENCES `recurring_invoices` (`recurring_invoice_id`) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
+    $notify = $has('recurring_invoice_email_notify') ? ' OR recurring_invoice_email_notify = 0' : '';
+    mysqli_query($mysqli, "INSERT IGNORE INTO mit_recurring_invoice_drafts (recurring_invoice_id, set_by, set_at)
+        SELECT recurring_invoice_id, NULL, NOW() FROM recurring_invoices WHERE recurring_invoice_auto_send = 0$notify");
 }
 
 }

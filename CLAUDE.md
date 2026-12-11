@@ -2026,6 +2026,18 @@ model: see DEPLOYMENT.md.
     mit_billing_discounts - percent 0; an invoice falls back to its recurring invoice's, then the quote's) - picker `mitDiscountAccountField` under the
     Discount box in billing_form.php while QuickBooks is connected, saved / copied by one line each in agent/post/invoice.php, quote.php,
     recurring_invoice.php; `mitQboDiscountLine` posts to its category's account, else "Discounts go to". Scenario `scenario-qbo-discount-account.php`, smoke 91.
+- ITFlow 26.12.10 (Dec 11, 26.12.10.1 - master, 27 commits; database 4.6.7 -> 4.7.2; merged with 26.12.9.1's unpushed work as one update - the
+  user's choice): Finance > Income renamed Payments (agent/payments.php; handlers still agent/post/income.php - our QuickBooks lines there unchanged),
+  client local time, credentials in an external vault (4.7.2), autopay pays what is past due (`autopayPastDue` / `autopayPayPastDue`), Managed
+  Instances under Support (4.7.0 / 4.7.1), list layout, unlimited hours with an after-hours rate, and 4.6.9: every invoice a recurring invoice makes
+  is emailed (recurring_invoice_auto_send / _email_notify dropped). The user's choice: keep "Kept as a draft" per recurring invoice -
+  `functions/mit_recurring_drafts.php`, M074 `mit_recurring_invoice_drafts` (recurring_invoice_id PK FK CASCADE; a row = draft), copied before 4.6.9 by
+  `mitBeforeItflow469` (functions/mit_db_upgrade.php - draft where auto_send 0 or email_notify 0; M074 makes the table and copies again if the
+  columns are still there); `mitRecurringDraftField` (one line in billing_form.php's recurring block, `[data-mit-recurring-draft]`),
+  `mitRecurringDraftSave` (one line each in agent/post/recurring_invoice.php add / edit, history line), `mitRecurringKeptDraft` on recurringInvoiceGenerate's
+  `$mit_hold` (now also the email condition: `!$mit_hold && config_smtp_provider`), `mitRecurringDraftWhy` (agent/recurring_invoice.php: `$send_to`
+  emptied, Sending line `[data-mit-recurring-draft-why]`). QuickBooks: `autopayPastDue` returns nothing while `mitQboAutopayBlocked` and skips invoices
+  `mitQboTakesPayments` (two lines in functions/billing_pay.php). Scenarios `scenario-recurring-drafts.php`, `scenario-qbo-past-due.php`, smoke 48.
 - AI helper and ITFlow's Knowledge Base (Nov 22, 26.12.1 - the user's request: Ask Bob reads the new Knowledge Base; Write up can save to it,
   published or draft). Library: M070 `mit_ai_sources.kb_article_id` (UNIQUE, FK kb_articles CASCADE); `mitAiKbColumn` / `mitAiKbReady` (kbOn() + the
   column), `mitAiKbSource` - published (`kb_article_published_at` set), unarchived articles only (the user's choice), client 0 (any agent with Support view
