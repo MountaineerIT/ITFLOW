@@ -28,7 +28,19 @@ function mitTsZoneChangesReady() {
     return $ready;
 }
 
-/** A person's time zone changes, oldest first: [['at' => company time it counts from, 'zone' => zone or '' (the company's)]]. $forget drops what was read. */
+/** Is this one of PHP's zone names? (The list is built once a request - it was built again for every ticket note, seconds on a timesheet.) */
+function mitTsZoneKnown($zone) {
+    static $known = null;
+    if ($known === null) {
+        $known = array_flip(timezone_identifiers_list());
+    }
+    return isset($known[(string) $zone]);
+}
+
+/**
+ * A person's time zone changes, oldest first: [['at' => company time it counts from, 'zone' => zone or '' (the company's), 'from' => the
+ * first date it counts on - the day the change came in where they were before]]. Worked out once a request. $forget drops what was read.
+ */
 function mitTsZoneChanges($user_id, $forget = false) {
     global $mysqli;
     static $cache = [];
@@ -41,9 +53,12 @@ function mitTsZoneChanges($user_id, $forget = false) {
         $cache[$user_id] = [];
         if (mitTsZoneChangesReady()) {
             $result = mysqli_query($mysqli, "SELECT effective_at, time_zone FROM mit_ts_zone_changes WHERE user_id = $user_id ORDER BY effective_at, change_id");
+            $before = '';
             while ($row = mysqli_fetch_assoc($result)) {
-                $zone = (string) $row['time_zone'];
-                $cache[$user_id][] = ['at' => $row['effective_at'], 'zone' => in_array($zone, timezone_identifiers_list(), true) ? $zone : ''];
+                $zone = mitTsZoneClean($row['time_zone']);
+                $from = (new DateTime($row['effective_at']))->setTimezone(new DateTimeZone($before ?: date_default_timezone_get()))->format('Y-m-d');
+                $cache[$user_id][] = ['at' => $row['effective_at'], 'zone' => $zone, 'from' => $from];
+                $before = $zone;
             }
         }
     }
@@ -53,7 +68,7 @@ function mitTsZoneChanges($user_id, $forget = false) {
 /** The company's zone, or '' for a zone that is the company's. */
 function mitTsZoneClean($zone) {
     $zone = (string) $zone;
-    return $zone !== '' && $zone !== date_default_timezone_get() && in_array($zone, timezone_identifiers_list(), true) ? $zone : '';
+    return $zone !== '' && $zone !== date_default_timezone_get() && mitTsZoneKnown($zone) ? $zone : '';
 }
 
 /**
@@ -70,10 +85,7 @@ function mitTsZoneAt($user_id, $datetime) {
         if ($change['at'] > $datetime) {
             break;
         }
-        $zone = mitTsZoneClean($change['zone']);
-        // The first day it counts on is the day the change came in where they were before
-        $from = (new DateTime($change['at']))->setTimezone(new DateTimeZone($found[0] ?: date_default_timezone_get()))->format('Y-m-d');
-        $found = [$zone, $from];
+        $found = [$change['zone'], $change['from']];
     }
     return $found;
 }
@@ -90,8 +102,16 @@ function mitTsZoneOf($user_id, $datetime) {
 function mitTsZoneLocalDate($user_id, $datetime) {
     [$zone, $from] = mitTsZoneAt($user_id, (string) $datetime);
     $date = $zone ? (new DateTime((string) $datetime))->setTimezone(new DateTimeZone($zone))->format('Y-m-d') : substr((string) $datetime, 0, 10);
-    if ($from !== null && $date < $from && function_exists('timesheetLockedDates') && timesheetLockedDates($user_id, $date, $date, ['submitted', 'approved'])) {
-        return $from;
+    if ($from !== null && $date < $from && function_exists('timesheetLockedDates')) {
+        // Asked once a person and day a request (a timesheet asks it for every note)
+        static $held = [];
+        $key = intval($user_id) . "|$date";
+        if (!isset($held[$key])) {
+            $held[$key] = (bool) timesheetLockedDates($user_id, $date, $date, ['submitted', 'approved']);
+        }
+        if ($held[$key]) {
+            return $from;
+        }
     }
     return $date;
 }

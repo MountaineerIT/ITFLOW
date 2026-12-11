@@ -43,6 +43,19 @@ try {
     scenarioCheck('... and ITFlow keeps the new zone too', (string) scenarioValue("SELECT user_config_timezone FROM user_settings WHERE user_id = $U"), 'Europe/Paris');
     timezoneSave($U, ['timezone' => 'Europe/Paris']);
     scenarioCheck('saving the same zone again records nothing', intval(scenarioValue("SELECT COUNT(*) FROM mit_ts_zone_changes WHERE user_id = $U")), $before + 1);
+
+    // Speed (26.12.9.1): a timesheet asks this for every ticket note - it took 7-14 s a page with production-sized data before the zone
+    // list and the worked-out changes were kept for the request. With 60 changes on record, 20,000 lookups took about 3 s then, under 0.1 s now.
+    for ($i = 0; $i < 60; $i++) {
+        mysqli_query($mysqli, "INSERT INTO mit_ts_zone_changes SET user_id = $U, time_zone = '" . ($i % 2 ? 'Asia/Tokyo' : 'Europe/Paris') . "',
+            effective_at = '" . date('Y-m-d H:i:s', strtotime('2020-01-01') + $i * 86400) . "', changed_by = 0, changed_at = NOW()");
+    }
+    mitTsZoneChanges($U, true);
+    $t = microtime(true);
+    for ($i = 0; $i < 20000; $i++) {
+        mitTsZoneLocalDate($U, date('Y-m-d H:i:s', strtotime('2026-01-01') + $i * 1800));
+    }
+    scenarioCheck('20,000 zone lookups (60 changes on record) take under half a second', microtime(true) - $t < 0.5, true);
 } finally {
     mysqli_query($mysqli, "DELETE FROM mit_ts_zone_changes WHERE user_id = $U");
     mysqli_query($mysqli, "DELETE FROM timesheets WHERE timesheet_user_id = $U");

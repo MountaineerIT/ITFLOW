@@ -27,6 +27,10 @@ CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to
   - A closure day can be renamed or moved on Admin > SLAs (the pencil beside it); hours filled in for it on open timesheets follow.
   - A percentage discount can still post to its own QuickBooks account: pick its discount product under the Discount box (shown while
     QuickBooks is connected); otherwise "Discounts go to" is used.
+- Speed: with a production-sized copy (60,000 tickets, 360,000 notes, 600,000 log lines), timesheet pages took 7 to 14 seconds -
+  our time zone history worked every zone out again for every ticket note. Now about a quarter of a second (the Team page 7.4 s -> 0.2 s,
+  a person's timesheet 14 s -> 0.3 s, the Payroll report 3.8 s -> 0.3 s). Every other page was checked at that size, on a computer and
+  at phone width: no page scrolls sideways on a phone.
 
 ## 26.12.8.3 - 2026-12-09
 - Dispatch's Week view has a magnifier: while you drag a ticket or a booking, the day under the pointer is outlined; rest on it for a moment

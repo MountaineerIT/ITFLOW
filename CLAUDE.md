@@ -2001,6 +2001,15 @@ model: see DEPLOYMENT.md.
     mit_leave read ITFlow's functions (field names as before); mit_discount_percent / mit_minimum_lines / mit_unlimited_hours read ITFlow's columns
     (mit_discount_product_id always null - QuickBooks discounts go to "Discounts go to"). .htaccess: ITFlow's caching block, draw.io left out of it.
   Tests removed with the features (smoke 05, 19, 31, 41, 45, 47, 55-57, 59, 70, 71, 74, 75; their scenarios).
+  Speed pass (Dec 11, the user's request - every page fast on a computer and a phone): a copy grown to 60,000 tickets / 360,000 replies /
+  611,000 logs / 15,000 invoices / 1,500 clients (copy 9, `itflow_t9`, made-up rows by INSERT ... SELECT from seq_1_to_N), every reachable
+  agent / admin page crawled as admin and as a technician (server time, HTML size, page elements, phone width 390 px for sideways scroll).
+  Profiled with php-excimer (installed for it, then switched off). Found: `mitTsZoneClean` built PHP's zone list for every ticket note and
+  `mitTsZoneAt` re-worked each change's first day per call - timesheet pages 7-14 s; now `mitTsZoneKnown` (list once a request), changes worked
+  out once a person (`mitTsZoneChanges` keeps 'from'), the lock check in mitTsZoneLocalDate once a person and day. Guard: last check of
+  `scenario-ts-zone-history.php` (60 changes, 20,000 lookups < 0.5 s - 2.6 s before). Our code adds about 5-10 ms to an ordinary page. Left as
+  ITFlow's: the Kanban draws every open ticket (6.7 MB of HTML at 1,500 open), the Tickets tab counts (0.15 s), Client Profitability and Audit
+  activity (about 0.9 s), My activity's log count (1.5 s with 600,000 rows on one person). No page scrolled sideways at phone width.
   Put back on ITFlow's code after the merge (the user's choice, Dec 11 - they had dropped out):
   - Note times from the day panel: `functions/mit_ts_entries.php` (mitTsEntryExtras - one line on each entry in ITFlow's timesheetViewDays: reply_id,
     editable; mitTsEntrySet - Support edit, client in reach, not a day to come, timesheetWhyLocked / timesheetDayLock / timesheetReplyTimeLock, stays on its
