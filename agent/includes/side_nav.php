@@ -269,7 +269,6 @@
                     <?php } ?>
                 <?php } ?>
 
-                <?php require __DIR__ . '/mit_timesheet_nav.php'; // Mountaineer IT ?>
 
                 <?php
                 // Your own links (Admin > Lists > Custom Links) go under Tools too - with its heading even when Reports isn't shown

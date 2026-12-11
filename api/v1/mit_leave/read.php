@@ -18,20 +18,20 @@ require_once '../validate_api_key.php';
 require_once '../require_get_method.php';
 
 mitApiTsRequire();
-if (!mitLeaveReady()) {
+if (!function_exists('leaveBanks')) {
     mitApiFail(503, 'Leave balances need the database update.');
 }
 $on = mitApiDate('on', date('Y-m-d'));
-$banks = mitLeaveBanks(true);
+$banks = leaveBanks(true);
 $people = mitApiTsPeople($on, $on);
 $rows = [];
-foreach (mitLeaveBalancesAt(array_keys($people), $on) as $user_id => $by_bank) {
+foreach (leaveBalancesAt(array_keys($people), $on) as $user_id => $by_bank) {
     foreach ($by_bank as $bank_id => $minutes) {
         if (isset($_GET['bank_id']) && intval($_GET['bank_id']) !== $bank_id) {
             continue;
         }
         $rows[] = array_merge(mitApiTsPerson($user_id, $people[$user_id]), [
-            'bank_id' => $bank_id, 'bank_name' => $banks[$bank_id]['bank_name'] ?? "Bank $bank_id", 'on' => $on, 'balance_hours' => mitApiHours($minutes),
+            'bank_id' => $bank_id, 'bank_name' => $banks[$bank_id]['leave_bank_name'] ?? "Bank $bank_id", 'on' => $on, 'balance_hours' => mitApiHours($minutes),
         ]);
     }
 }

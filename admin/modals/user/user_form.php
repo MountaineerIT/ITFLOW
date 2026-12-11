@@ -112,7 +112,6 @@ $value = function ($key) use ($form) {
             } ?>
             <div class="form-text">What they can see and change. <a href="roles.php" target="_blank" rel="noopener">Roles <i class="fas fa-external-link-alt small"></i></a></div>
         </div>
-        <?= mitTsPayTypeField($form_user_id) // Mountaineer IT ?>
         <?= officeUserField($form_user_id ? officeIdForUser($form_user_id) : 0) ?>
         <?php if (!$is_new) { ?>
             <?= calendarAgentColorField($form_user_id, 'col-12') ?>

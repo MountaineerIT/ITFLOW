@@ -782,13 +782,6 @@
                 days.push(d);
             }
         }
-        // Mountaineer IT: the week by time - strips and a magnifier while dragging (agent/js/mit_dispatch_week.js)
-        if (window.itflowDispatchWeek && window.itflowDispatchWeek({board: board, queueEl: queueEl, canEdit: canEdit, days: days, sortables: sortables,
-            loadItems: loadItems, shownAgents: shownAgents, schedule: schedule, moveEvent: moveEvent, unbook: unbook, refreshBoard: refreshBoard, openModal: openModal,
-            ticketFromQueue: ticketFromQueue, defaultMinutes: defaultMinutes, businessHours: businessHours, today: today, ymd: ymd, parseYmd: parseYmd,
-            esc: esc, dot: dot, lengthText: lengthText, minutesBetween: minutesBetween})) {
-            return;
-        }
         board.innerHTML = '<div class="p-3 text-body-secondary small">Loading...</div>';
         loadItems().then(function (items) {
             const now = ymd(today());

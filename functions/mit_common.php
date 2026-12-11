@@ -139,9 +139,10 @@ function mitStockMove($product_id, $qty, $type, $note, array $opts = []) {
  * Procurement also needs ITFlow's invoicing module, and dispatch its ticketing module.
  */
 function mitModuleOn($name) {
-    // Purchasing and Dispatch are ITFlow's modules since 26.12 (Admin > Settings > Modules, moduleOn())
-    if ($name === 'procurement' || $name === 'dispatch') {
-        return function_exists('moduleOn') ? moduleOn($name === 'procurement' ? 'purchasing' : 'dispatch') : false;
+    // Purchasing and Dispatch are ITFlow's modules since 26.12, Timesheets since 26.12.9 (Admin > Settings > Modules, moduleOn())
+    $itflow = ['procurement' => 'purchasing', 'dispatch' => 'dispatch', 'timesheets' => 'timesheets'];
+    if (isset($itflow[$name])) {
+        return function_exists('moduleOn') ? moduleOn($itflow[$name]) : false;
     }
     return mitSetting("module_$name", '1') !== '0';
 }
@@ -184,23 +185,6 @@ function mitModuleGuard($name, array $prefixes) {
             }
         }
     }
-}
-
-/** Our admin settings pages, so ITFlow's SETTINGS menu opens on them (admin/includes/side_nav.php). */
-
-/** Save our module switches from Admin > Settings > Modules (hook in admin/post/settings_module.php). */
-function mitModulesSave(array $post) {
-    $lines = []; // what changed, in words - for ITFlow's settingsSave (its "Nothing changed" otherwise)
-    foreach (['timesheets'] as $name) { // Purchasing and Dispatch have ITFlow's own switches since 26.12
-        if (isset($post["mit_module_$name"])) {
-            $on = $post["mit_module_$name"] === '1' ? '1' : '0';
-            if ((string) mitSetting("module_$name", "1") !== $on) {
-                $lines[] = ucfirst($name) . ($on === '1' ? ' turned on' : ' turned off');
-            }
-            mitSetSetting("module_$name", $on);
-        }
-    }
-    return $lines;
 }
 
 /**

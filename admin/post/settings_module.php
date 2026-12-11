@@ -36,8 +36,7 @@ if (isset($_POST['edit_module_settings'])) {
         $after[$module] = empty($_POST[$module]) ? 0 : 1;
     }
 
-    $mit_lines = function_exists('mitModulesSave') ? (array) mitModulesSave($_POST) : []; // Mountaineer IT: our Timesheets switch
-    settingsSave('module', $before, $after, 'settings', $mit_lines);
+    settingsSave('module', $before, $after);
 
     redirect();
 

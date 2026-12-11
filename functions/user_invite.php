@@ -518,8 +518,6 @@ function userInviteAccept(array $invite, $token, array $in, &$error = '') {
     // The invite may have been the last copy of the vault's key from before a re-key
     vaultRekeyFinishIfDone($master);
 
-    function_exists('mitInviteExtrasApply') && mitInviteExtrasApply($invite_id, $user_id); // Mountaineer IT: Employment / Office kept with the invite
-
     // In their name - it was them
     $session_user_id = $user_id;
     $role = (string) $invite['role_name'];

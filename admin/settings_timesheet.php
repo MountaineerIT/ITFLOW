@@ -88,6 +88,8 @@ echo settingsPageStart('timesheet');
                     'help' => 'The time worked between their start and end that isn\'t on ticket time or a code - on a paid work or lost-time code, up to its daily limit. Approved timesheets keep the code they were approved with.']) ?>
             <?= settingsSectionEnd() ?>
 
+            <?= function_exists('mitReimbSettingsSection') ? mitReimbSettingsSection() : '' // Mountaineer IT: mileage and purchases paid back with payroll ?>
+
             <?= settingsSaveBar('edit_timesheet_settings') ?>
         </div>
     </div>

@@ -111,18 +111,20 @@ try {
     mitBoardRoute($r2);
     scenarioCheck('next in turn wraps to the admin', $assigned($r2), 1);
     // Skips: the technician is on leave today, so the admin gets it even out of turn
-    $today = mitTsToday(2);
-    mysqli_query($mysqli, "INSERT INTO mit_time_entries SET user_id = 2, entry_date = '$today', code_id = 5, minutes = 480, note = 'ZZ scenario leave', updated_by = 1");
+    $today = timesheetToday(2);
+    $leave_code = intval(scenarioValue("SELECT charge_code_id FROM charge_codes WHERE charge_code_kind = 'leave' AND charge_code_archived_at IS NULL ORDER BY charge_code_id LIMIT 1"));
+    mysqli_query($mysqli, "INSERT INTO timesheet_entries SET timesheet_entry_user_id = 2, timesheet_entry_date = '$today', timesheet_entry_charge_code_id = $leave_code,
+        timesheet_entry_source = 'manual', timesheet_entry_minutes = 480, timesheet_entry_note = 'ZZ scenario leave', timesheet_entry_updated_by = 1");
     $leave_id = mysqli_insert_id($mysqli);
     [$next, $skipped] = mitBoardNextMember(mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT * FROM mit_boards WHERE board_id = $a")), $client2_id);
     scenarioCheck('on leave today: skipped', [$next, $skipped[2] ?? ''], [1, 'on leave today']);
-    mysqli_query($mysqli, "INSERT INTO mit_outlook_busy SET user_id = 1, starts_at = NOW() - INTERVAL 1 HOUR, ends_at = NOW() + INTERVAL 1 HOUR, subject = 'ZZ OOF', show_as = 'oof'");
+    mysqli_query($mysqli, "INSERT INTO calendar_busy SET busy_user_id = 1, busy_start = NOW() - INTERVAL 1 HOUR, busy_end = NOW() + INTERVAL 1 HOUR, busy_subject = 'ZZ OOF', busy_show_as = 'oof'");
     $oof_id = mysqli_insert_id($mysqli);
     $r3 = scenarioMakeTicket($client2_id, $contact2_id, ['ticket_category' => $category]);
     mitBoardRoute($r3);
     scenarioCheck('everyone away: left unassigned', $assigned($r3), 0);
-    mysqli_query($mysqli, "DELETE FROM mit_time_entries WHERE entry_id = $leave_id");
-    mysqli_query($mysqli, "DELETE FROM mit_outlook_busy WHERE busy_id = $oof_id");
+    mysqli_query($mysqli, "DELETE FROM timesheet_entries WHERE timesheet_entry_id = $leave_id");
+    mysqli_query($mysqli, "DELETE FROM calendar_busy WHERE busy_id = $oof_id");
     scenarioCheck('the cron sweep deals out the one that waited', mitBoardAssignSweep() >= 1 && $assigned($r3) > 0, true);
     // Max open on the board: the technician already holds one (r1)
     mysqli_query($mysqli, "UPDATE mit_boards SET board_assign_max = 1, board_assign_last = 1 WHERE board_id = $a");
@@ -161,8 +163,8 @@ try {
         $value === null ? mitDeleteSetting($name) : mitSetSetting($name, $value);
     }
     mysqli_query($mysqli, "DELETE FROM user_client_permissions WHERE client_id IN ($client_id, $client2_id)");
-    mysqli_query($mysqli, "DELETE FROM mit_time_entries WHERE note = 'ZZ scenario leave'");
-    mysqli_query($mysqli, "DELETE FROM mit_outlook_busy WHERE subject = 'ZZ OOF'");
+    mysqli_query($mysqli, "DELETE FROM timesheet_entries WHERE timesheet_entry_note = 'ZZ scenario leave'");
+    mysqli_query($mysqli, "DELETE FROM calendar_busy WHERE busy_subject = 'ZZ OOF'");
     mysqli_query($mysqli, "DELETE FROM mit_board_rules WHERE board_id IN ($a, $b)");
     mysqli_query($mysqli, "DELETE FROM mit_board_members WHERE board_id IN ($a, $b)");
     $tickets = implode(',', array_map('intval', $GLOBALS['scenario_tickets'] ?? [])) ?: '0';

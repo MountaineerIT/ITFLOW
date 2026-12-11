@@ -68,7 +68,7 @@ if (isset($_POST['mit_m365_poll'])) {
             mitM365Json(['error' => $e->getMessage()], 400);
         }
         logAudit("Settings", "Edit", "$session_name set up the calendar-only Microsoft 365 app for Outlook (" . escapeSql($calendar['client_id']) . ")");
-        flashAlert("Calendar-only app created. Staff who had connected Outlook are asked to <strong>Reconnect</strong> once (Account > Outlook calendar); their calendars sync again after that.");
+        flashAlert("Calendar-only app created - ITFlow's Calendar Sync uses it now. Each person connects their calendar under Account > Calendar.");
         mitM365Json(['ok' => true]);
     }
     if ($purpose === 'signin') {
@@ -93,7 +93,7 @@ if (isset($_POST['mit_m365_poll'])) {
             mitM365Json(['error' => $e->getMessage()], 400);
         }
         logAudit("Settings", "Edit", "$session_name updated the calendar-only Microsoft 365 app permissions (" . escapeSql($calendar['client_id']) . ")");
-        flashAlert("Calendar app permissions updated.");
+        flashAlert("Calendar app updated" . (mitM365CalendarSyncOurs() ? " - ITFlow's Calendar Sync uses it now. Each person connects their calendar under Account > Calendar." : "."));
         mitM365Json(['ok' => true]);
     }
     if ($purpose === 'create' && mitM365App()) {

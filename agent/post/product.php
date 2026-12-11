@@ -39,7 +39,6 @@ if (isset($_POST['add_product'])) {
         flashAlert(escapeHtml($error), 'error');
         redirect();
     }
-    if (function_exists('mitDiscountProductSave')) { mitDiscountProductSave($product_id, $_POST); } // Mountaineer IT: "Never discounted" (functions/mit_discount.php)
     $product = productRow($product_id);
     $name = escapeSql($product['product_name']);
     $type_label = productTypes()[$product['product_type']]['label'];
@@ -72,7 +71,6 @@ if (isset($_POST['edit_product'])) {
         flashAlert(escapeHtml($error), 'error');
         redirect();
     }
-    if (function_exists('mitDiscountProductSave')) { mitDiscountProductSave($product_id, $_POST); } // Mountaineer IT: "Never discounted" (functions/mit_discount.php)
     $product = productRow($product_id);
     $name = escapeSql($product['product_name']);
 

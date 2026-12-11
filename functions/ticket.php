@@ -443,7 +443,6 @@ function ticketDeleteForGood($ticket_id) {
     if (!$ticket_id) {
         return;
     }
-    if (function_exists('mitTsDeleteGuard')) { mitTsDeleteGuard($ticket_id); } // Mountaineer IT: not while its time is on a submitted timesheet
     if (function_exists('mitTicketPartsDeleting')) { mitTicketPartsDeleting($ticket_id); } // Mountaineer IT: put unbilled stock parts back
     mysqli_query($mysqli, "DELETE FROM task_approvals WHERE approval_task_id IN (SELECT task_id FROM tasks WHERE task_ticket_id = $ticket_id)");
     mysqli_query($mysqli, "DELETE FROM tasks WHERE task_ticket_id = $ticket_id");
@@ -2787,8 +2786,6 @@ function ticketMailSchedule($row, $cal_str, $cancelled, $when_text, $start = nul
     $opts = ['cancelled' => $cancelled, 'when' => $when_text, 'where' => (string) ($row['location_address'] ?? '')];
     $subject = ($cancelled ? 'Ticket Schedule Cancelled' : 'Ticket Scheduled') . " - [$reference] - " . $ticket['ticket_subject'];
     if (($agent = ticketMailAgent($ticket['ticket_assigned_to'])) && (!function_exists('mitScheduleNotify') || mitScheduleNotify($row, 'tech'))) { // Mountaineer IT: Admin > Notifications / the booking's ticks
-        // Mountaineer IT: a tech whose Outlook is synced gets the booking there - no second copy from an invite (functions/mit_outlook.php)
-        $agent_cal_str = function_exists('mitOutlookSyncsEmail') && mitOutlookSyncsEmail($agent['email']) ? '' : $cal_str;
         emailQueue([$agent + ['footnote' => "You get this as the agent $reference is assigned to."]], $subject,
             ticketAgentEmailContent($ticket, 'scheduled', ['when' => $start ? timezoneWhenFor($start, $end, $ticket['ticket_assigned_to']) : $when_text] + $opts),
             ['from' => ticketEmailFrom()] + ($cancelled || !calendarSyncOn($ticket['ticket_assigned_to']) ? ['cal_str' => $cal_str] : []));
@@ -2822,7 +2819,6 @@ function ticketMailScheduleAgentCancelled(array $row) {
     }
     $reference = ticketReference($ticket);
     $cal_str = createiCalStrCancel($row['ticket_schedule'], intval($ticket['ticket_number']) . ": " . $ticket['client_name'] . " - " . $ticket['ticket_subject'], getTicketCalendarUid($ticket['ticket_id']));
-    if (function_exists('mitOutlookSyncsEmail') && mitOutlookSyncsEmail($agent['email'])) { $cal_str = ''; } // Mountaineer IT: Outlook takes it off their calendar
     emailQueue([$agent + ['footnote' => "You get this because $reference was booked with you and has gone to someone else."]],
         "Ticket Schedule Cancelled - [$reference] - " . $ticket['ticket_subject'],
         ticketAgentEmailContent($ticket, 'scheduled', ['cancelled' => true, 'handed_over' => true, 'when' => '', 'where' => '']), ['from' => ticketEmailFrom(), 'cal_str' => $cal_str]);

@@ -1079,8 +1079,6 @@ if (isset($_POST['add_ticket_reply'])) {
         $ticket_reply_time_worked = ticketWorkTimeWorked($work, $ticket_reply_time_worked);
         $work_sql = ", ticket_reply_work_start = '{$work[0]}', ticket_reply_work_end = '{$work[1]}'";
     }
-    // Mountaineer IT: not onto a day already on a submitted / approved timesheet - the time is kept, the times dropped with a warning (functions/mit_reply_times.php)
-    if (function_exists('mitReplyWorkGuardAdd')) { [$ticket_reply_time_worked, $work_sql] = mitReplyWorkGuardAdd($_POST, $ticket_reply_time_worked, $work_sql); }
 
     // Who sees it: internal note, public note, or public and emailed - or texted (functions/sms.php)
     $send_email = 0;
@@ -1217,7 +1215,6 @@ if (isset($_POST['add_ticket_reply'])) {
             // They chose to email it - say plainly that it didn't go
             flashAlert("Reply added to ticket $reference_html but not emailed - " . (!emailReady() ? 'mail isn\'t set up' : ($email_to === [] ? 'nobody was in To' : 'there\'s no contact or CC with an email address to send it to')), 'warning');
         }
-        if (function_exists('mitReplyTimesFlash')) { mitReplyTimesFlash(); } // Mountaineer IT: a warning about the note's time stays visible
 
     } else {
         // A file uploaded without any accompanying text has no reply to hang off,
@@ -1398,7 +1395,6 @@ if (isset($_POST['edit_ticket_reply'])) {
     }
     $ticket_reply = mysqli_real_escape_string($mysqli, $ticket_reply_html);
     $ticket_reply_time_worked = escapeSql(ticketTimeWorked($_POST['time'] ?? ''));
-    if (function_exists('mitTsReplyTimeGuard')) { mitTsReplyTimeGuard($ticket_reply_id, $ticket_reply_time_worked, $ticket_reply_type); } // Mountaineer IT: time on a submitted timesheet stays
 
     /*
      * When it was worked (functions/ticket.php). Changed times set the time worked; the
@@ -1538,7 +1534,6 @@ if (isset($_GET['archive_ticket_reply'])) {
 
     [$reply, $row] = ticketReplyForRequest($_GET['archive_ticket_reply'], 2);
     $ticket_reply_id = intval($reply['ticket_reply_id']);
-    if (function_exists('mitTsReplyTimeGuard')) { mitTsReplyTimeGuard($ticket_reply_id, '00:00:00'); } // Mountaineer IT: time on a submitted timesheet stays
 
     // Not while its time is on a timesheet that is handed in (functions/timesheets.php)
     $timesheet_lock = timesheetReplyTimeLock($ticket_reply_id, '00:00:00');
@@ -1750,7 +1745,6 @@ if (isset($_POST['change_client_ticket'])) {
     $project_id = ticketProjectId($row['ticket_project_id'], $client_id);
 
     // The old client's contact saw the public replies - nobody at the new one should
-    if (function_exists('mitTsKeepPublicNotes')) { mitTsKeepPublicNotes($ticket_id); } // Mountaineer IT: their time stays on timesheets
     mysqli_query($mysqli, "UPDATE ticket_replies SET ticket_reply_type = 'Internal' WHERE ticket_reply_ticket_id = $ticket_id AND ticket_reply_type = 'Public'");
 
     mysqli_query($mysqli, "UPDATE tickets SET ticket_client_id = $client_id" . ticketInternalSql($client_id, $internal) . ($internal ? ', ticket_billable = 0' : '') . ", ticket_contact_id = $contact_id, ticket_asset_id = 0, ticket_location_id = 0,

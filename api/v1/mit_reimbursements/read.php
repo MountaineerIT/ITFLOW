@@ -21,7 +21,7 @@ require_once '../require_get_method.php';
 
 mitApiTsRequire();
 if (!mitReimbOn()) {
-    mitApiFail(503, 'Mileage and purchases are switched off here (Admin > Timesheets), or need the database update.');
+    mitApiFail(503, 'Mileage and purchases are switched off here (Timesheets, Admin > Settings > Modules), or need the database update.');
 }
 [$from, $to] = mitApiTsRange();
 $people = mitApiTsPeople($from, $to);

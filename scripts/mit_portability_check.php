@@ -213,8 +213,9 @@ $count = function ($sql) use ($mysqli) {
         return 0;
     }
 };
-if ($n = $count("SELECT COUNT(*) FROM mit_outlook_links")) {
-    $after[] = "Outlook calendars: $n connected - sync stops; ITFlow's events already in Outlook stay until deleted (they have the ITFlow category).";
+if ($count("SELECT COUNT(*) FROM mit_settings WHERE setting_name = 'm365_cal_client_id' AND setting_value <> ''")
+    && $count("SELECT COUNT(*) FROM settings s JOIN mit_settings m ON m.setting_name = 'm365_cal_client_id' AND m.setting_value = s.config_calendar_sync_microsoft_client_id")) {
+    $after[] = "Calendar Sync: ITFlow's own (26.12.9), but its Microsoft app is our calendar-only app signing with our certificate - stock ITFlow can't sign in with it. Give Admin > Integrations > Calendar Sync a client secret of that app (or another app) and staff reconnect once.";
 }
 if ($n = $count("SELECT COUNT(*) FROM mit_order_item_links") + $count("SELECT COUNT(*) FROM mit_po_item_projects")) {
     $after[] = "Purchasing: purchase orders, items to order and receiving are ITFlow's own (26.12) and stay. Lost: $n links of ours - which ticket, project or invoice an item was ordered for, PO lines' projects (mit_order_item_links / mit_po_item_projects), and what our receiving did for them (ticket notes, asset links, stock given back to an invoice line).";

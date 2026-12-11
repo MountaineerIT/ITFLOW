@@ -64,7 +64,7 @@ ob_start();
                         <input type="text" inputmode="decimal" class="form-control" name="miles" value="<?= $row ? rtrim(rtrim(number_format((float) $row['miles'], 1, '.', ''), '0'), '.') : '' ?>" required>
                         <span class="input-group-text">× <?= mitMoney($row ? $row['rate'] : $settings['rate']) ?> a mile</span>
                     </div>
-                    <?php if (!$row && $settings['rate'] <= 0) { ?><div class="form-text text-danger">No rate per mile is set yet (Admin &gt; Timesheets &gt; Settings).</div><?php } ?>
+                    <?php if (!$row && $settings['rate'] <= 0) { ?><div class="form-text text-danger">No rate per mile is set yet (Admin &gt; Settings &gt; Billing, Paid back a mile).</div><?php } ?>
                 </div>
                 <div class="col-sm-6">
                     <label class="form-label">From</label>

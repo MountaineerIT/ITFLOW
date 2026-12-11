@@ -454,7 +454,6 @@ if (!$contract || ($client_url && intval($contract['contract_client_id']) !== in
                         <?php } ?>
                     </div>
                     <div class="card-body">
-                        <?php if (function_exists('mitContractUnlimitedAgentFigures') && ($mit_figures = mitContractUnlimitedAgentFigures($contract, $blocks)) !== null) { echo $mit_figures; } else { // MountaineerIT: unlimited ?>
                         <div class="row g-3 align-items-end mb-3">
                             <div class="col-sm-5">
                                 <div class="small text-body-secondary text-uppercase fw-semibold">Left</div>
@@ -493,7 +492,6 @@ if (!$contract || ($client_url && intval($contract['contract_client_id']) !== in
                                 </ul>
                             </div>
                         </div>
-                        <?php } ?>
                         <?php if (!$hours_live) { ?>
                             <div class="alert alert-secondary small py-2 mb-3"><i class="fas fa-fw fa-info-circle me-1"></i>Time is drawn from them only while the contract is active.</div>
                         <?php } elseif ($status === 'Cancelled') { ?>
@@ -522,7 +520,7 @@ if (!$contract || ($client_url && intval($contract['contract_client_id']) !== in
                                             <td class="min-w-0">
                                                 <span class="fw-semibold"><?= $block['unlimited'] ? 'Unlimited' : escapeHtml(contractHoursText($block['contract_block_hours'])) ?></span>
                                                 <span class="small text-body-secondary ms-1"><?= escapeHtml($what) ?></span>
-                                                <?php if ($block['expired']) { ?><span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= function_exists('mitContractHoursUnlimited') && mitContractHoursUnlimited($block['contract_block_hours']) ? 'Month over' : 'Ran out' // MountaineerIT: unlimited ?></span><?php } ?>
+                                                <?php if ($block['expired']) { ?><span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1">Ran out</span><?php } ?>
                                             </td>
                                             <td class="small text-nowrap d-none d-md-table-cell">
                                                 <?= escapeHtml(date('M j, Y', strtotime($block['contract_block_bought']))) ?> &ndash; <?= $block['contract_block_expires'] ? escapeHtml(date('M j, Y', strtotime($block['contract_block_expires']))) : 'no end' ?>

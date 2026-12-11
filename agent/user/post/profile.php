@@ -133,7 +133,6 @@ if (isset($_POST['edit_your_user_preferences'])) {
         $reminder_email = intval($_POST['reminder_email'] ?? 0) === 1 ? 1 : 0;
         mysqli_query($mysqli, "UPDATE user_settings SET user_config_booking_reminder = " . ($booking_reminder === null ? 'NULL' : $booking_reminder) . ", user_config_reminder_email = $reminder_email WHERE user_id = $session_user_id");
     }
-    mitTsSavePreferences($session_user_id, $_POST); // Mountaineer IT: timesheet
     mitThemeSavePreference($session_user_id, $_POST); // Mountaineer IT: look
 
     // Where you open ITFlow, and your ticket timer - yours from the 4.5.0 update (functions/user.php). A page that

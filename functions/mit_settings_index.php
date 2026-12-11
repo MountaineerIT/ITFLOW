@@ -15,10 +15,6 @@
 /** Our settings pages, in settingsPages()'s shape (key => group, title, icon, url, module, about). */
 function mitSettingsPages() {
     $pages = [];
-    if (function_exists('mitModuleOn') && mitModuleOn('timesheets')) {
-        $pages['mit_timesheets'] = ['title' => 'Timesheets', 'icon' => 'fa-business-time', 'url' => 'mit_timesheets.php',
-            'about' => 'Pay periods, approval, overtime, charge codes, leave, holidays, California rules, mileage and purchases paid back through payroll.'];
-    }
     if (function_exists('mitBoardsReady')) {
         $pages['mit_boards'] = ['title' => 'Boards', 'icon' => 'fa-columns', 'url' => 'mit_boards.php', 'module' => 'ticketing',
             'about' => 'Service boards (Service Desk, Tier 1, Tier 2 ...), who is on them, routing rules and round-robin auto-assign.'];
@@ -28,16 +24,10 @@ function mitSettingsPages() {
 
 /** The overview's "how it is set now" line for each of our pages (HTML, escaped here). */
 function mitSettingsSummaries() {
-    $on_off = function ($on) {
-        return $on ? 'on' : 'off';
-    };
     $summaries = [];
     foreach (array_keys(mitSettingsPages()) as $key) {
         try {
-            if ($key === 'mit_timesheets') {
-                $period = (string) mitSetting('timesheet_period', 'semi_monthly');
-                $summaries[$key] = escapeHtml(strtok(MIT_TS_PERIODS[$period] ?? $period, ' (')) . ' periods · approval ' . $on_off(mitTsSettings()['approval']);
-            } elseif ($key === 'mit_boards') {
+            if ($key === 'mit_boards') {
                 $boards = mitBoards();
                 $summaries[$key] = count($boards) . ' board' . (count($boards) === 1 ? '' : 's');
             }
@@ -58,12 +48,12 @@ function mitSettingsFields() {
         'mit_quick_ticket_board' => ['page' => 'ticket', 'section' => 'New tickets', 'label' => 'Board quick tickets land on', 'words' => 'quick ticket board'],
         'mit_usage_snapshot_day' => ['page' => 'invoice', 'section' => 'Usage billing', 'label' => 'Usage counts - day of the month', 'words' => 'usage count seats devices users snapshot recurring'],
         'mit_schedule' => ['page' => 'ticket', 'section' => 'Ticket booked, moved or cancelled', 'label' => 'Who is emailed when a ticket is booked', 'words' => 'schedule booking calendar invite onsite remote email contact tech'],
-        'mit_module_timesheets' => ['page' => 'module', 'section' => 'Modules', 'label' => 'Timesheets', 'words' => 'timesheets payroll hours module'],
+        'mit_reimb_payback' => ['page' => 'timesheet', 'section' => 'Mileage and purchases', 'label' => 'Paid back', 'words' => 'mileage purchases payroll reimburse pay back'],
     ];
     if (function_exists('mitNotificationSwitches')) {
         // One per notice (its bell and email switches share a field, named after its first key - as mitNotificationSections draws it)
         $seen = [];
-        $pages = ['tickets' => 'ticket', 'purchase_order' => 'purchase_order', 'timesheets' => 'mit_timesheets'];
+        $pages = ['tickets' => 'ticket', 'purchase_order' => 'purchase_order'];
         foreach (mitNotificationSwitches() as $key => [$section, $label, $help, $column, $group]) {
             if (!isset($seen[$label]) && isset($pages[$group])) {
                 $seen[$label] = true;

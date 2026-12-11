@@ -76,8 +76,10 @@ function calendarSyncMicrosoftError(array $response, $what) {
 /** The token endpoint, called with the app's secret. */
 function calendarSyncMicrosoftTokenCall(array $fields) {
     $app = calendarSyncMicrosoftApp();
-    return calendarSyncHttp('POST', CALENDAR_SYNC_MICROSOFT_LOGIN . '/' . rawurlencode($app['tenant']) . '/oauth2/v2.0/token', ['Accept: application/json'],
-        $fields + ['client_id' => $app['client_id'], 'client_secret' => $app['secret'], 'scope' => CALENDAR_SYNC_MICROSOFT_SCOPES]);
+    $fields += ['client_id' => $app['client_id'], 'client_secret' => $app['secret'], 'scope' => CALENDAR_SYNC_MICROSOFT_SCOPES];
+    // Mountaineer IT: our calendar app signs with its certificate, not a secret (functions/mit_m365.php)
+    $fields = function_exists('mitMicrosoftTokenFields') ? mitMicrosoftTokenFields(mitMicrosoftTestUrl(CALENDAR_SYNC_MICROSOFT_LOGIN . '/' . rawurlencode($app['tenant']) . '/oauth2/v2.0/token'), $fields) : $fields;
+    return calendarSyncHttp('POST', CALENDAR_SYNC_MICROSOFT_LOGIN . '/' . rawurlencode($app['tenant']) . '/oauth2/v2.0/token', ['Accept: application/json'], $fields);
 }
 
 function calendarSyncMicrosoftSignIn($state, $challenge) {

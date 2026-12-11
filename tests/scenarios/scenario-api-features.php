@@ -130,10 +130,10 @@ try {
         echo "  skip parts - Purchasing off\n";
     }
 
-    if (mitTsOn()) {
+    if (moduleOn('timesheets')) {
         echo "timesheets\n";
         [$code, $out] = $call($tech, 'GET', 'mit_charge_codes/read.php');
-        scenarioCheck('charge codes: anyone reads them', [$out['success'] ?? null, count($out['data'] ?? []) === count(mitTsCodes())], ['True', true]);
+        scenarioCheck('charge codes: anyone reads them', [$out['success'] ?? null, count($out['data'] ?? []) === count(timesheetCodes())], ['True', true]);
         [$code, $out] = $call($admin, 'GET', 'mit_timesheets/read.php?period=' . date('Y-m-d'));
         scenarioCheck('timesheets this period (admin): success', $out['success'] ?? null, 'True');
         $first = $out['data'][0] ?? [];
@@ -153,22 +153,21 @@ try {
     }
 
     echo "our fields on ITFlow's reads\n";
-    if (mitDiscountReady()) {
+    if (mitColumnReady('invoices', 'invoice_discount_percent')) {
+        // ITFlow's own percentage discount since 26.12.9 - read back under our older name
         $invoice = $insert('invoices', ['invoice_client_id' => $client, 'invoice_prefix' => 'ZZ-', 'invoice_number' => 900000 + intval($stamp), 'invoice_status' => 'Draft',
-            'invoice_date' => date('Y-m-d'), 'invoice_due' => date('Y-m-d'), 'invoice_currency_code' => 'USD', 'invoice_url_key' => randomString(32)]);
-        mitDiscountSet('invoice', $invoice, 15);
+            'invoice_date' => date('Y-m-d'), 'invoice_due' => date('Y-m-d'), 'invoice_currency_code' => 'USD', 'invoice_url_key' => randomString(32), 'invoice_discount_percent' => 15]);
         [$code, $out] = $call($admin, 'GET', "invoices/read.php?invoice_id=$invoice");
         scenarioCheck('invoices/read: the percentage discount', $out['data'][0]['mit_discount_percent'] ?? null, 15.0);
         scenarioCheck('... and its minimum lines (none)', $out['data'][0]['mit_minimum_lines'] ?? null, []);
     }
-    if (function_exists('mitContractUnlimited') && mitColumnReady('contracts', 'contract_monthly_hours')) {
-        $contract = $insert('contracts', ['contract_client_id' => $client, 'contract_name' => 'ZZ API unlimited', 'contract_monthly_hours' => MIT_CONTRACT_UNLIMITED_HOURS]);
+    if (mitColumnReady('contracts', 'contract_unlimited_hours')) {
+        $contract = $insert('contracts', ['contract_client_id' => $client, 'contract_name' => 'ZZ API unlimited', 'contract_unlimited_hours' => 1]);
         [$code, $out] = $call($admin, 'GET', "contracts/read.php?contract_id=$contract");
         scenarioCheck('contracts/read: unlimited hours', $out['data'][0]['mit_unlimited_hours'] ?? null, true);
     }
 } finally {
     if ($invoice) {
-        mysqli_query($mysqli, "DELETE FROM mit_billing_discounts WHERE doc_type = 'invoice' AND doc_id = $invoice");
         mysqli_query($mysqli, "DELETE FROM invoices WHERE invoice_id = $invoice");
     }
     if ($contract) {

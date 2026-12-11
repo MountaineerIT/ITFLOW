@@ -11,7 +11,6 @@ $delete_count = false;
 if (!empty($client_id) && function_exists('mitQboClientLock') && mitQboClientLock($client_id) !== '') {
     $client_id = 0;
 }
-if (!empty($client_id) && function_exists('mitTsDeleteBlocked') && mitTsDeleteBlocked(0, $client_id) !== '') { $client_id = 0; } // Mountaineer IT: its ticket time is on a submitted timesheet
 
 if (!empty($client_id)) {
     $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT client_name FROM clients WHERE client_id = $client_id AND client_archived_at IS NOT NULL LIMIT 1"));
@@ -35,7 +34,7 @@ if (!empty($client_id)) {
 
         if ($delete_count) {
             // Logging
-            logAudit("Client", "Delete", "$client_name and all associated data via API ($api_key_name)");
+            logAudit("Client", "Delete", "$client_name and all associated data via API ($api_key_name)", $client_id);
         }
     }
 }

@@ -16,7 +16,7 @@ $contract_id = 0;
 try {
     [$f, $error] = contractFromInput(['name' => 'ZZ Month to month', 'type' => 'managed', 'term_months' => 1, 'auto_renew' => 1, 'notice_days' => 0,
         'client_id' => $client_id, 'status' => 'Active', 'start_date' => '2026-11-02', 'end_date' => '2026-12-01',
-        'monthly_hours' => '', 'hours_alert' => '', 'mit_unlimited_present' => 1, 'mit_unlimited_hours' => 1], 'contract');
+        'monthly_hours' => '', 'hours_alert' => '', 'unlimited_hours' => 1], 'contract');
     scenarioCheck('contract saves', $error, '');
     $contract_id = contractCreate($f);
     // Its blocks are what the nightly job makes - none from saving it today

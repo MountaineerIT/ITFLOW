@@ -170,6 +170,7 @@ function calendarSyncSeal(#[\SensitiveParameter] $plain) {
  * added. ['status', 'json', 'body', 'headers' (lower-case name => value), 'error'].
  */
 function calendarSyncHttp($method, $url, array $headers = [], $body = null, array $options = []) {
+    $url = function_exists('mitMicrosoftTestUrl') ? mitMicrosoftTestUrl($url) : $url; // Mountaineer IT: a test install's Microsoft stand-in (tests/mocks/ms)
     $ch = curl_init($url);
     $response_headers = [];
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);

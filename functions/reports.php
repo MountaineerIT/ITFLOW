@@ -144,7 +144,6 @@ function reportCatalog() {
                     'title' => 'Technician Performance', 'icon' => 'fa-user-clock', 'module' => 'module_support', 'feature' => ['ticketing'],
                     'description' => 'Hours logged, billable share, utilization and tickets for each agent.',
                 ],
-                'mit_payroll' => mitTsReportEntry(), // Mountaineer IT - functions/mit_timesheets.php
                 'sla_summary' => [
                     'tab' => 'Overview', 'tabs' => ['sla_summary', 'sla_by_client'], 'title' => 'SLA Performance', 'icon' => 'fa-tachometer-alt', 'module' => 'module_support', 'feature' => ['ticketing'],
                     'description' => 'Response and resolution targets met, by month, priority, agent and client.',
@@ -333,7 +332,7 @@ function reportEnforce($key) {
     }
     foreach ($report['feature'] ?? [] as $feature) {
         if (!reportFeatureOn($feature)) {
-            exit('This report needs the ' . (['itdoc' => 'Documentation', 'mit_timesheets' => 'Timesheets'][$feature] ?? ucfirst($feature)) . ' module, which is turned off in Admin > Settings > Modules.');
+            exit('This report needs the ' . ucfirst($feature === 'itdoc' ? 'documentation' : $feature) . ' module, which is turned off in Admin > Settings > Modules.');
         }
     }
     enforceUserPermission($report['module']);

@@ -186,6 +186,7 @@ function timesheetToday($user_id) {
 
 /** A date and time as ITFlow keeps them (company time) - the date it was where the person is. */
 function timesheetLocalDate($user_id, $datetime) {
+    if (function_exists('mitTsZoneLocalDate')) { return mitTsZoneLocalDate($user_id, $datetime); } // Mountaineer IT: the zone in force then (functions/mit_ts_zones.php)
     $zone = timezoneOwn($user_id);
     return substr($zone === '' ? (string) $datetime : timezoneConvert((string) $datetime, timezoneCompany(), $zone), 0, 10);
 }
@@ -819,7 +820,7 @@ function timesheetReplyRows(array $user_ids, $from, $to) {
             if ($date < $from || $date > $to) {
                 continue;
             }
-            $zone = timezoneOwn($user_id);
+            $zone = function_exists('mitTsZoneOf') ? mitTsZoneOf($user_id, $row['ticket_reply_work_start'] ?: $row['ticket_reply_created_at']) : timezoneOwn($user_id); // Mountaineer IT: the zone in force then
             $local = function ($value) use ($zone) {
                 return $value && $zone !== '' ? timezoneConvert($value, timezoneCompany(), $zone) : $value;
             };
@@ -1203,24 +1204,27 @@ function timesheetPayBack(array $user_ids, $from, $to) {
 
 /** Where a paid-back item stands, in words. */
 function timesheetPayBackState($state) {
+    if (function_exists('mitReimbPayBackLabel') && ($mit_label = mitReimbPayBackLabel($state)) !== '') { return $mit_label; } // Mountaineer IT: paid back with payroll
     return ['to_claim' => 'To pay back (Trips)', 'to_reimburse' => 'To reimburse (Expenses)', 'paid_back' => 'Paid back'][$state] ?? $state;
 }
 
 /** The timesheet page's box of what the person paid for themselves in the period - '' when nothing. */
 function timesheetPayBackBox($user_id, array $period) {
     $pay = timesheetPayBack([$user_id], $period['start'], $period['end'])[intval($user_id)] ?? null;
+    $mit_warn = function_exists('mitReimbPayBackWarning') ? mitReimbPayBackWarning($user_id, $period) : ''; // Mountaineer IT: no mileage rate / company-vehicle trips (functions/mit_reimbursements.php)
     if (!$pay) {
-        return '';
+        return $mit_warn === '' ? '' : '<div class="card mb-3"><div class="card-header py-2"><strong><i class="fas fa-fw fa-receipt me-2"></i>Paid for themselves</strong></div>' . $mit_warn . '</div>'; // Mountaineer IT
     }
     $html = '<div class="card mb-3"><div class="card-header py-2 d-flex align-items-center"><strong class="me-auto"><i class="fas fa-fw fa-receipt me-2"></i>Paid for themselves</strong>'
-        . '<span class="small text-body-secondary">' . escapeHtml(billingMoney($pay['owed'])) . ' to pay back</span></div><ul class="list-group list-group-flush small">';
+        . '<span class="small text-body-secondary">' . escapeHtml(billingMoney($pay['owed'])) . ' to pay back</span></div>' . $mit_warn . '<ul class="list-group list-group-flush small">'; // Mountaineer IT: $mit_warn
     foreach ($pay['items'] as $item) {
         $html .= '<li class="list-group-item d-flex gap-2"><span class="text-nowrap text-body-secondary">' . date('M j', strtotime($item['date'])) . '</span>'
             . '<span class="flex-grow-1 min-w-0"><span class="d-block text-truncate"><i class="fas fa-fw ' . ($item['kind'] === 'mileage' ? 'fa-route' : 'fa-shopping-cart') . ' me-1 text-body-secondary"></i>'
             . escapeHtml($item['what']) . '</span><span class="' . ($item['state'] === 'paid_back' ? 'text-success' : 'text-warning-emphasis') . '">' . escapeHtml(timesheetPayBackState($item['state'])) . '</span></span>'
             . '<span class="text-nowrap">' . escapeHtml(billingMoney($item['amount'])) . '</span></li>';
     }
-    return $html . '</ul><div class="card-footer small text-body-secondary py-2">Their own-vehicle trips and expenses they paid personally. They are paid back in Trips and Expenses.</div></div>';
+    return $html . '</ul><div class="card-footer small text-body-secondary py-2">' . (function_exists('mitReimbPayBackFooter') && ($mit_footer = mitReimbPayBackFooter()) !== '' ? $mit_footer // Mountaineer IT: paid with payroll
+        : 'Their own-vehicle trips and expenses they paid personally. They are paid back in Trips and Expenses.') . '</div></div>';
 }
 
 /*
@@ -1653,10 +1657,15 @@ function timesheetDecide($user_id, array $period, $decision, $note = '') {
             if ($older) {
                 return [false, 'Another of their timesheets, from before the pay period changed, holds ' . date('M j', strtotime(array_key_first($older))) . ' and is waiting for approval - decide that one first.'];
             }
+            // Mountaineer IT: paid back with payroll - it must be able to (an account, a rate) before anything is written (functions/mit_reimbursements.php)
+            if (function_exists('mitReimbPayrollProblem') && ($mit_why = mitReimbPayrollProblem($user_id, $period)) !== '') {
+                return [false, $mit_why];
+            }
             timesheetFillClosures($user_id, $period);
             $sheet = timesheetSheetSaved($user_id, $period);
             timesheetSnapshot($user_id, $period);
             leaveAccruePeriod($user_id, $period);
+            $mit_reimb = function_exists('mitReimbOnApprove') ? mitReimbOnApprove($user_id, $period, $sheet['timesheet_id']) : ''; // Mountaineer IT: mileage and purchases paid with payroll
             mysqli_query($mysqli, "UPDATE timesheets SET timesheet_status = 'approved', timesheet_decided_by = " . intval($session_user_id) . ", timesheet_decided_at = NOW(),
                 timesheet_decision_note = " . ($note === '' ? 'NULL' : "'" . escapeSql($note) . "'") . " WHERE timesheet_id = " . intval($sheet['timesheet_id']));
             $done = 'approved';
@@ -1679,7 +1688,7 @@ function timesheetDecide($user_id, array $period, $decision, $note = '') {
                 $sheet['timesheet_id'], $decision !== 'approve');
         }
         logAudit('Timesheet', 'Edit', escapeSql(timesheetWho() . " $done the timesheet of " . timesheetUserName($user_id) . " for {$period['label']}"), 0, $sheet['timesheet_id']);
-        return [true, "Timesheet $done"];
+        return [true, "Timesheet $done" . (($mit_reimb ?? '') !== '' ? '; ' . $mit_reimb : '')]; // Mountaineer IT: what payroll paid
     } finally {
         timesheetUnlock($lock);
     }
@@ -1697,6 +1706,10 @@ function timesheetReopen($user_id, array $period) {
         if ($sheet['timesheet_status'] !== 'approved') {
             return [false, 'Only an approved timesheet can be reopened.'];
         }
+        // Mountaineer IT: its payroll payment is undone with it - not when that payment is on a reconciled statement (functions/mit_reimbursements.php)
+        if (function_exists('mitReimbPayrollUndoProblem') && ($mit_why = mitReimbPayrollUndoProblem($user_id, $period, $sheet['timesheet_id'])) !== '') {
+            return [false, $mit_why];
+        }
         // What it kept goes - except on days another approved timesheet holds (from before a pay period change)
         $dates = array_values(array_diff(timesheetDates($period), array_keys(timesheetLockedDates($user_id, $period['start'], $period['end'], ['approved'], $period['start']))));
         if ($dates) {
@@ -1708,8 +1721,9 @@ function timesheetReopen($user_id, array $period) {
         timesheetForget();
         timesheetCaSupersede($sheet['timesheet_id']);
         leaveUnaccruePeriod($user_id, $period);
+        $mit_reimb = function_exists('mitReimbPayrollUndo') ? mitReimbPayrollUndo($user_id, $period, $sheet['timesheet_id']) : ''; // Mountaineer IT: payroll's payment undone
         logAudit('Timesheet', 'Edit', escapeSql(timesheetWho() . ' reopened the approved timesheet of ' . timesheetUserName($user_id) . " for {$period['label']}"), 0, $sheet['timesheet_id']);
-        return [true, 'Reopened - approve it again when it is right'];
+        return [true, 'Reopened - approve it again when it is right' . ($mit_reimb !== '' ? '; ' . $mit_reimb : '')];
     } finally {
         timesheetUnlock($lock);
     }

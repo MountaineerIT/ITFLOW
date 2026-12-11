@@ -320,10 +320,6 @@ function ticketHelperMail($ticket_id, $user_id, $start, $end, $kind) {
         $opts['added'] = true;
         $subject = "Ticket - [$reference] - " . $ticket['ticket_subject'];
     }
-    // Mountaineer IT: an agent whose Outlook is synced gets the booking there - no second copy from an invite (functions/mit_outlook.php)
-    if ($cal_str !== '' && function_exists('mitOutlookSyncsEmail') && mitOutlookSyncsEmail($agent['email'])) {
-        $cal_str = '';
-    }
     emailQueue([$agent + ['footnote' => "You get this as an agent helping on $reference."]], $subject,
         ticketAgentEmailContent($ticket, 'helper', $opts), ['from' => ticketEmailFrom()] + ($cal_str !== '' ? ['cal_str' => $cal_str] : []));
 }
@@ -348,11 +344,9 @@ function ticketHelperLeadInvite($ticket_id) {
     }
     $mail_row = ticketScheduleRow($ticket['ticket_id']);
     $end = ticketScheduleEnd($ticket['ticket_schedule'], $ticket['ticket_schedule_end'] ?? null);
-    $cal_str = ticketScheduleIcs($mail_row, $ticket['ticket_schedule'], $end);
-    if (function_exists('mitOutlookSyncsEmail') && mitOutlookSyncsEmail($agent['email'])) { $cal_str = ''; } // Mountaineer IT: Outlook sync puts it on their calendar
     emailQueue([$agent + ['footnote' => "You get this as the agent $reference is assigned to."]], $subject,
         ticketAgentEmailContent($ticket, 'scheduled', ['when' => timezoneWhenFor($ticket['ticket_schedule'], $end, $ticket['ticket_assigned_to']), 'where' => (string) ($mail_row['location_address'] ?? '')]),
-        ['from' => ticketEmailFrom(), 'cal_str' => $cal_str]);
+        ['from' => ticketEmailFrom(), 'cal_str' => ticketScheduleIcs($mail_row, $ticket['ticket_schedule'], $end)]);
 }
 
 /*

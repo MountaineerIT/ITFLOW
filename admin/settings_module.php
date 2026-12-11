@@ -108,7 +108,6 @@ echo settingsPageStart('module');
                         </div>
                     </div>
                 <?php } ?>
-                <?php require_once "includes/mit_modules_fields.php"; // Mountaineer IT ?>
             <?= settingsSectionEnd() ?>
 
             <?= settingsSaveBar('edit_module_settings') ?>

@@ -10,7 +10,7 @@
  *    with the agent's colour as a bar down the left (extendedProps.tech_color -> data-mit-agent, agent/js/calendar.js eventDidMount and
  *    agent/calendar.php's style) - the user's choice; ITFlow fills a booking in the agent's colour;
  *  - the boards a role sees (functions/mit_board_roles.php) and project bookings under the Projects tick box (functions/mit_projects.php);
- *  - Outlook busy times (functions/mit_outlook.php) as a source and in clashes (one line in ticketScheduleConflicts).
+ *  - (Outlook busy times are ITFlow's Calendar Sync since 26.12.9.)
  * All through mitCalendarTicketItems - one guarded line at the end of ITFlow's tickets source.
  * Also here: per-agent preferences of ours (mit_user_preferences, M002), used across our features.
  */

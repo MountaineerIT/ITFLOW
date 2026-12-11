@@ -333,20 +333,11 @@ function cronJobRegistry(): array
             },
         ],
         [
-            // Mountaineer IT (functions/mit_outlook.php)
-            'name' => 'mit_outlook_sync',
-            'label' => 'Outlook Calendar Sync',
-            'script' => 'mit_outlook_sync.php',
-            'description' => 'Puts each agent\'s scheduled tickets in the Outlook calendar they connected under Account > Outlook calendar, and puts back events changed there.',
-            'schedule' => 'Interval',
-            'interval_minutes' => 1,
-        ],
-        [
-            // Mountaineer IT (functions/mit_timesheets.php)
+            // Mountaineer IT (functions/mit_reimbursements.php)
             'name' => 'mit_timesheets',
-            'label' => 'Timesheets',
+            'label' => 'Timesheet Pay-back',
             'script' => 'mit_timesheets.php',
-            'description' => 'Timesheet reminders, and PTO / sick leave earned and carried over, as set in Admin > Timesheets.',
+            'description' => 'Without timesheet approval: once a pay period has settled, its mileage and purchases are recorded and paid with payroll (Admin > Settings > Timesheets, Mileage and purchases).',
             'schedule' => 'Interval',
             'interval_minutes' => 60,
         ],

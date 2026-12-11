@@ -453,22 +453,27 @@ function mitBoardWorkingNow() {
 /** Leave (PTO, sick ...) on the person's timesheet for their today. */
 function mitBoardOnLeaveToday($user_id) {
     global $mysqli;
-    if (!function_exists('mitTsReady') || !mitTsReady()) {
+    // ITFlow's timesheets since 26.12.9 (functions/timesheets.php - timesheet_entries on a charge code of kind leave)
+    if (!function_exists('moduleOn') || !moduleOn('timesheets') || !function_exists('timesheetToday')) {
         return false;
     }
-    $today = function_exists('mitTsToday') ? mitTsToday($user_id) : date('Y-m-d');
-    return mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM mit_time_entries e JOIN mit_charge_codes c ON c.code_id = e.code_id
-        WHERE e.user_id = " . intval($user_id) . " AND e.entry_date = '$today' AND e.minutes > 0 AND c.code_kind = 'leave' LIMIT 1")) > 0;
+    $today = escapeSql(timesheetToday($user_id));
+    try {
+        return mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM timesheet_entries e JOIN charge_codes c ON c.charge_code_id = e.timesheet_entry_charge_code_id
+            WHERE e.timesheet_entry_user_id = " . intval($user_id) . " AND e.timesheet_entry_date = '$today' AND e.timesheet_entry_minutes > 0 AND c.charge_code_kind = 'leave' LIMIT 1")) > 0;
+    } catch (Throwable $e) {
+        return false; // ITFlow's 4.5.9 not run yet
+    }
 }
 
-/** Out of office in their synced Outlook calendar right now. */
+/** Out of office in their own synced calendar right now (ITFlow's Calendar Sync - calendar_busy, 26.12.9). */
 function mitBoardOutOfOffice($user_id) {
     global $mysqli;
     try {
-        return mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM mit_outlook_busy WHERE user_id = " . intval($user_id) . "
-            AND show_as = 'oof' AND starts_at <= NOW() AND ends_at > NOW() LIMIT 1")) > 0;
+        return mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM calendar_busy WHERE busy_user_id = " . intval($user_id) . "
+            AND busy_show_as = 'oof' AND busy_start <= NOW() AND busy_end > NOW() LIMIT 1")) > 0;
     } catch (Throwable $e) {
-        return false; // Outlook sync not set up
+        return false; // calendar sync not there yet (before ITFlow's 4.6.6)
     }
 }
 

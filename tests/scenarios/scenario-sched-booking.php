@@ -4,8 +4,8 @@
  * bookings, invites and clashes are ITFlow's since 26.12): Admin > Notifications' Remote / Onsite defaults (tech, contact, watchers, the
  * site contact, the primary contact, typed addresses - mitScheduleNotify / mitScheduleExtraRecipients), the Schedule window's per-booking
  * ticks (mitScheduleNotifyFromPost), kept for the ticket so a later move or cancellation reaches the same people (mitScheduleChoice, M042),
- * a watchers tick left off, ITFlow's general client notifications off = the tech only, and an agent whose Outlook is synced gets no
- * .ics (mitOutlookSyncsEmail).
+ * a watchers tick left off, ITFlow's general client notifications off = the tech only (an agent whose
+ * calendar is synced gets no .ics - ITFlow's Calendar Sync since 26.12.9).
  */
 require __DIR__ . '/bootstrap.php';
 
@@ -40,7 +40,8 @@ $client2 = $q("INSERT INTO clients SET client_name = '$tag other', client_curren
 $primary = $q("INSERT INTO contacts SET contact_name = 'Pat Primary', contact_email = '$tag-primary@example.invalid', contact_primary = 1, contact_client_id = $client");
 $site = $q("INSERT INTO contacts SET contact_name = 'Sam Site', contact_email = '$tag-site@example.invalid', contact_client_id = $client");
 $location = $q("INSERT INTO locations SET location_name = 'HQ', location_address = '1 Main St', location_contact_id = $site, location_client_id = $client");
-$contact = $q("INSERT INTO contacts SET contact_name = 'Terry Ticket', contact_email = '$tag-contact@example.invalid', contact_location_id = $location, contact_client_id = $client");
+$contact = $q("INSERT INTO contacts SET contact_name = 'Terry Ticket', contact_email = '$tag-contact@example.invalid', contact_client_id = $client");
+mysqli_query($mysqli, "INSERT INTO contact_locations (contact_id, location_id) VALUES ($contact, $location)"); // works there (ITFlow 26.12.9: several locations)
 $other_contact = $q("INSERT INTO contacts SET contact_name = 'Olly Other', contact_email = '$tag-other@example.invalid', contact_client_id = $client2");
 $tickets = [];
 $new_ticket = function ($subject, $assigned, $client_id = null, $contact_id = null) use (&$tickets, $q, $client, $contact, $session_user_id) {
@@ -169,35 +170,6 @@ try {
     mysqli_query($mysqli, "UPDATE settings SET config_ticket_client_general_notifications = 1 WHERE company_id = 1");
     $config_ticket_client_general_notifications = 1;
 
-    // 6. An Outlook-synced lead (the admin, linked on the test install) gets the email without the .ics; the tech (not linked) with it
-    if (function_exists('mitOutlookSyncsEmail') && mitOutlookSyncsEmail($admin_email)) {
-        $t4 = $new_ticket("$tag outlook", $admin);
-        $since = $last_mail();
-        ticketSetSchedule(ticketRow($t4), "$day 15:00:00", 0, "$day 16:00:00");
-        $tm = array_values(array_filter($mails($t4, $since), function ($x) use ($admin_email) { return $x['email_recipient'] === $admin_email; }));
-        scenarioCheck('Outlook-synced lead: emailed once, no .ics', [count($tm), (string) ($tm[0]['email_cal_str'] ?? 'x')], [1, '']);
-        $since = $last_mail();
-        ticketCancelSchedule(ticketRow($t4));
-        $tm = array_values(array_filter($mails($t4, $since), function ($x) use ($admin_email) { return $x['email_recipient'] === $admin_email; }));
-        scenarioCheck('... and its cancellation without one', [count($tm), (string) ($tm[0]['email_cal_str'] ?? 'x')], [1, '']);
-        // Booked work handed to someone else: the synced agent who had it is told without the .ics too (ticketMailScheduleAgentCancelled)
-        ticketSetSchedule(ticketRow($t4), "$day 15:00:00", 0, "$day 16:00:00");
-        $since = $last_mail();
-        ticketMailScheduleAgentCancelled(ticketRow($t4));
-        $tm = array_values(array_filter($mails($t4, $since), function ($x) use ($admin_email) { return $x['email_recipient'] === $admin_email; }));
-        scenarioCheck('... and when the booking goes to someone else, told without one', [count($tm), (string) ($tm[0]['email_cal_str'] ?? 'x')], [1, '']);
-        // A synced agent helping on a ticket is told of their booking without the .ics too (ticketHelperMail)
-        if (function_exists('ticketHelperMail')) {
-            $since = $last_mail();
-            ticketHelperMail($t4, $admin, "$day 15:00:00", "$day 16:00:00", 'booked');
-            $tm = array_values(array_filter($mails($t4, $since), function ($x) use ($admin_email) { return $x['email_recipient'] === $admin_email; }));
-            scenarioCheck('... and as a helper, their booking without one', [count($tm), (string) ($tm[0]['email_cal_str'] ?? 'x')], [1, '']);
-        }
-        ticketCancelSchedule(ticketRow($t4));
-        scenarioCheck('control - a lead who is not synced gets the .ics', mitOutlookSyncsEmail($tech_email), false);
-    } else {
-        scenarioCheck('the admin\'s Outlook is linked on the test install (mit_outlook_links)', false, true);
-    }
 } finally {
     foreach ($event_ids as $ev) {
         mysqli_query($mysqli, "DELETE FROM calendar_event_attendees WHERE attendee_event_id = $ev");

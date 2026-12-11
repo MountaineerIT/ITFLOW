@@ -1,6 +1,7 @@
 <?php
 /*
- * Mileage and purchases paid with payroll (ts_payback payroll): our mileage form and purchase form on a ticket, an own-vehicle trip
+ * Mileage and purchases paid with payroll (ts_payback payroll) on ITFlow's timesheets (26.12.9 - our lines in its timesheetDecide /
+ * timesheetReopen): our mileage form and purchase form on a ticket, an own-vehicle trip
  * logged in ITFlow's Trips and an expense paid personally entered in ITFlow's Expenses - the timesheet totals, then approval (one
  * mileage expense at the rate, one reimbursement of everything, reference "Payroll - timesheet ..."), the locks in ITFlow's Trips /
  * Expenses / reimbursements, reopen (all undone, trips waiting again), approve again (nothing recorded twice).
@@ -14,7 +15,7 @@ $rate = mitReimbSettings()['rate'];
 $admin_id = $GLOBALS['session_user_id'];
 // Skips first - before the test user, ticket and vendor are made (exit() would leave them behind).
 // The current pay period (an ended one has locked itself for the person after a few days)
-$period = mitTsPeriodFor();
+$period = timesheetPeriodFor();
 $day = function ($n) use ($period) { return date('Y-m-d', strtotime($period['start'] . " +$n days")); };
 if ($day(6) > date('Y-m-d')) {
     echo "  skip - too early in the pay period\n";
@@ -22,7 +23,8 @@ if ($day(6) > date('Y-m-d')) {
 }
 mysqli_query($mysqli, "INSERT INTO users SET user_name = 'ZZ Scenario Driver', user_email = 'zz-driver@example.invalid', user_password = 'x', user_type = 1, user_status = 1, user_role_id = 2");
 $U = mysqli_insert_id($mysqli);
-mysqli_query($mysqli, "INSERT INTO mit_timesheet_people SET user_id = $U, schedule = '0,0,0,0,0,0,0', pay_type = 'hourly', hire_date = '2026-01-01', ca_rules = 0, keeps_timesheet = 1");
+mysqli_query($mysqli, "INSERT INTO timesheet_people SET timesheet_person_user_id = $U, timesheet_person_schedule = '0,0,0,0,0,0,0', timesheet_person_pay_type = 'hourly',
+    timesheet_person_hire_date = '2026-01-01', timesheet_person_keeps = 1");
 $client = scenarioClient();
 mysqli_query($mysqli, "INSERT INTO tickets SET ticket_number = 990003, ticket_prefix = 'ZZ-', ticket_subject = 'ZZ scenario driver', ticket_details = '', ticket_status = 1, ticket_created_by = $U, ticket_client_id = $client, ticket_billable = 1");
 $T = mysqli_insert_id($mysqli);
@@ -60,13 +62,13 @@ try {
     scenarioCheck('mileage at the rate', $tot['mileage'], round(50 * $rate, 2));
     scenarioCheck('purchases 42.50 (ticket + Expenses)', $tot['purchases'], 42.5);
     scenarioCheck('four items to pay', $tot['count'], 4);
-    scenarioCheck('the person shows on the payroll report (activity)', in_array($U, mitTsUsersWithActivity($period['start'], $period['end']), true), true);
+    scenarioCheck('the person shows on the payroll report (activity)', in_array($U, timesheetUsersWithActivity($period['start'], $period['end']), true), true);
 
     // Approve: paid with payroll
-    [$ok, $msg] = mitTsDecide(mitTsSheet($U, $period), $period, 'approve');
+    [$ok, $msg] = timesheetDecide($U, $period, 'approve');
     scenarioCheck("approved ($msg)", $ok, true);
-    $sheet = mitTsSheet($U, $period);
-    $reference = mitReimbPayrollReference($sheet['sheet_id'], $period);
+    $sheet = timesheetSheet($U, $period);
+    $reference = mitReimbPayrollReference($sheet['timesheet_id'], $period);
     $reimb = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT * FROM reimbursements WHERE reimbursement_user_id = $U"));
     scenarioCheck('one reimbursement with the payroll reference', (string) ($reimb['reimbursement_reference'] ?? ''), $reference);
     scenarioCheck('reimbursement = everything', round((float) ($reimb['reimbursement_amount'] ?? 0), 2), round(50 * $rate + 42.5, 2));
@@ -98,7 +100,7 @@ try {
 
     // Reopen: undone
     $as('admin');
-    [$ok, $msg] = mitTsReopen($sheet, $period);
+    [$ok, $msg] = timesheetReopen($U, $period);
     scenarioCheck("reopened ($msg)", $ok, true);
     scenarioCheck('reimbursement removed', intval($q1("SELECT COUNT(*) FROM reimbursements WHERE reimbursement_user_id = $U")), 0);
     scenarioCheck('mileage expense removed', intval($q1("SELECT COUNT(*) FROM expenses WHERE expense_id = $mileage_expense")), 0);
@@ -108,11 +110,11 @@ try {
     scenarioCheck('owed again 77.50', round($tot['total'], 2), round(50 * $rate + 42.5, 2));
 
     // Approve again: nothing recorded twice
-    [$ok, $msg] = mitTsDecide(mitTsSheet($U, $period), $period, 'approve');
+    [$ok, $msg] = timesheetDecide($U, $period, 'approve');
     scenarioCheck("approved again ($msg)", $ok, true);
     scenarioCheck('the purchase is still one expense', intval($q1("SELECT COUNT(*) FROM expenses WHERE expense_reference = 'Ticket purchase $purchase_id'")), 1);
     scenarioCheck('one reimbursement again, same amount', round((float) $q1("SELECT SUM(reimbursement_amount) FROM reimbursements WHERE reimbursement_user_id = $U"), 2), round(50 * $rate + 42.5, 2));
-    [$ok, $msg] = mitTsReopen(mitTsSheet($U, $period), $period);
+    [$ok, $msg] = timesheetReopen($U, $period);
     scenarioCheck('reopened again for clean-up', $ok, true);
 } finally {
     $GLOBALS['mit_reimb_undoing'] = true;
@@ -124,8 +126,8 @@ try {
     mysqli_query($mysqli, "DELETE FROM ticket_history WHERE ticket_history_ticket_id = $T");
     mysqli_query($mysqli, "DELETE FROM tickets WHERE ticket_id = $T");
     mysqli_query($mysqli, "DELETE FROM vendors WHERE vendor_id = $V");
-    foreach (['mit_time_entries', 'mit_timesheets', 'mit_leave_ledger', 'mit_timesheet_people'] as $table) {
-        mysqli_query($mysqli, "DELETE FROM $table WHERE user_id = $U");
+    foreach (['timesheet_entries' => 'timesheet_entry_user_id', 'timesheets' => 'timesheet_user_id', 'leave_ledger' => 'leave_ledger_user_id', 'timesheet_people' => 'timesheet_person_user_id'] as $table => $column) {
+        mysqli_query($mysqli, "DELETE FROM $table WHERE $column = $U");
     }
     mysqli_query($mysqli, "DELETE FROM notifications WHERE notification_user_id = $U");
     mysqli_query($mysqli, "DELETE FROM users WHERE user_id = $U");

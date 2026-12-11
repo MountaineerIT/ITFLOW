@@ -343,7 +343,7 @@ function mitQuoteProfitBox($quote_id, $currency_format, $currency_code) {
  * cost and how it was priced; an invoice line's ordering (procurement). '' otherwise.
  */
 function mitPaperLineExtras(array $paper, array $item) {
-    return mitPaperLineExtrasOwn($paper, $item) . (function_exists('mitMinimumLineNote') ? mitMinimumLineNote($paper, $item) : ''); // and a minimum commit line's figures
+    return mitPaperLineExtrasOwn($paper, $item);
 }
 
 /** mitPaperLineExtras without the minimum commit note. */

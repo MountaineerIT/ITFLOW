@@ -73,7 +73,7 @@ if (isset($_POST['edit_timesheet_settings'])) {
     ];
     $kept = $moved && mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM timesheets LIMIT 1"));
 
-    settingsSave('timesheet', $before, $after);
+    settingsSave('timesheet', $before, $after, 'settings', function_exists('mitReimbSettingsSave') ? mitReimbSettingsSave($_POST) : []); // Mountaineer IT: mileage and purchases
     if ($kept) {
         flashAlert('<strong>Timesheets</strong> saved. The pay period changed: timesheets already kept stay on their own dates.', 'warning');
     }

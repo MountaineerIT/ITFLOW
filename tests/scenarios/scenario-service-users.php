@@ -21,20 +21,20 @@ $mark = function ($on) use ($mysqli, $user) {
 };
 try {
     scenarioCheck('control - an ordinary admin login: a board member', isset(mitBoardMembers($board)[$user]), true);
-    scenarioCheck('control - ... in the timesheet people', isset(mitTsUsers([], true)[$user]), true);
-    scenarioCheck('control - ... a timesheet approver', isset(mitTsApprovers()[$user]), true);
+    scenarioCheck('control - ... in the timesheet people', isset(timesheetUsers([], true)[$user]), true);
+    scenarioCheck('control - ... a timesheet approver', isset(timesheetApprovers()[$user]), true);
 
     $mark(true);
     scenarioCheck('marked (ITFlow\'s column)', mitIsServiceUser($user), true);
     scenarioCheck('off the board\'s members', isset(mitBoardMembers($board)[$user]), false);
-    scenarioCheck('off the timesheet people', isset(mitTsUsers([$user], true)[$user]), false);
-    scenarioCheck('off the timesheet approvers', isset(mitTsApprovers()[$user]), false);
+    scenarioCheck('off the timesheet people', isset(timesheetUsers([$user], true)[$user]), false);
+    scenarioCheck('off the timesheet approvers', isset(timesheetApprovers()[$user]), false);
     $team = mysqli_query($mysqli, "SELECT user_id FROM users WHERE user_type = 1" . mitServiceUserSql('users.user_id') . " AND user_status = 1 AND user_archived_at IS NULL");
     scenarioCheck('off any list built with mitServiceUserSql', in_array((string) $user, array_column(mysqli_fetch_all($team), 0), true), false);
 
     $mark(false);
     scenarioCheck('unmarked: a board member again', isset(mitBoardMembers($board)[$user]), true);
-    scenarioCheck('unmarked: an approver again', isset(mitTsApprovers()[$user]), true);
+    scenarioCheck('unmarked: an approver again', isset(timesheetApprovers()[$user]), true);
 } finally {
     mysqli_query($mysqli, "DELETE FROM mit_board_members WHERE user_id = $user");
     mysqli_query($mysqli, "DELETE FROM users WHERE user_id = $user");

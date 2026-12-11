@@ -167,7 +167,6 @@ if (!isset($start_pages[$my_moved['start_page']])) {
                         <div class="form-text">They always come as a notification.</div>
                     </div>
                 <?php } ?>
-                <?= mitTsPreferenceFields($session_user_id) // Mountaineer IT ?>
 
                 <?php if (phoneSystemsExist()) { ?>
                     <div class="col-md-6">

@@ -61,12 +61,6 @@ foreach ($sources as $key => $source) {
 
 <?= agentNavGroupTabsHtml('calendar') ?>
 <style>
-    /* Mountaineer IT: Outlook busy times (functions/mit_outlook.php) - striped, so they read as "busy", not booked work */
-    #itflowCalendar [data-kind="outlook_busy"] {
-        background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, .2) 0 4px, transparent 4px 10px);
-        opacity: .85;
-        cursor: default;
-    }
     /* Mountaineer IT: service bookings in one colour, the agent's colour as a bar down the left (functions/mit_calendar.php) */
     #itflowCalendar [data-mit-agent] { box-shadow: inset 6px 0 0 var(--mit-agent), inset 7px 0 0 rgba(255, 255, 255, .7); }
     #itflowCalendar [data-mit-agent] .itflow-cal-event { padding-left: 6px; }

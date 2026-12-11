@@ -66,7 +66,6 @@ if (isset($_POST['add_user'])) {
         $saved = userInviteSave(['name' => $name, 'email' => $email, 'role_id' => $role_id, 'force_mfa' => $force_mfa,
             'access' => intval($role['role_is_admin']) ? [] : ($_POST['client_permission'] ?? []), 'office_id' => $_POST['office_id'] ?? 0], $_FILES['avatar'] ?? null);
         $invite_id = $saved['invite_id'];
-        function_exists('mitInviteExtrasSave') && mitInviteExtrasSave($invite_id, $_POST); // Mountaineer IT: Employment / Office, put on the login when they join
         $mail = userInviteMailReady();
         $send_error = '';
         $sent = userInviteSend($invite_id, $mail, $send_error);
@@ -111,7 +110,6 @@ if (isset($_POST['add_user'])) {
     if (!intval($role['role_is_admin'])) {
         userSetClientAccess($user_id, $_POST['client_permission'] ?? []);
     }
-    mitTsSavePayType($user_id, $_POST); // Mountaineer IT: employment (timesheets)
 
     $notes = [];
     $avatar_error = '';
@@ -287,7 +285,6 @@ if (isset($_POST['edit_user'])) {
     $force_mfa = !empty($_POST['force_mfa']) ? 1 : 0;
     mysqli_query($mysqli, "INSERT INTO user_settings SET user_id = $user_id, user_config_force_mfa = $force_mfa ON DUPLICATE KEY UPDATE user_config_force_mfa = $force_mfa");
     calendarAgentColorSave($user_id, $_POST);
-    mitTsSavePayType($user_id, $_POST); // Mountaineer IT: employment (timesheets)
 
     // An admin sees every client - their rules are left as they were, in case the role changes back
     if (!intval($role['role_is_admin']) && isset($_POST['client_permission_shown'])) {
