@@ -2038,6 +2038,9 @@ model: see DEPLOYMENT.md.
   `$mit_hold` (now also the email condition: `!$mit_hold && config_smtp_provider`), `mitRecurringDraftWhy` (agent/recurring_invoice.php: `$send_to`
   emptied, Sending line `[data-mit-recurring-draft-why]`). QuickBooks: `autopayPastDue` returns nothing while `mitQboAutopayBlocked` and skips invoices
   `mitQboTakesPayments` (two lines in functions/billing_pay.php). Scenarios `scenario-recurring-drafts.php`, `scenario-qbo-past-due.php`, smoke 48.
+  Side menu (Dec 11, the user's choice): ITFlow's Timesheets entry moved out of TOOLS under a TIME heading of our own (`[data-mit-nav-time]`) just
+  before it - in agent/includes/side_nav.php the Timesheets block now comes before the TOOLS heading, whose condition no longer counts Timesheets. Smoke:
+  last test of 87.
 - AI helper and ITFlow's Knowledge Base (Nov 22, 26.12.1 - the user's request: Ask Bob reads the new Knowledge Base; Write up can save to it,
   published or draft). Library: M070 `mit_ai_sources.kb_article_id` (UNIQUE, FK kb_articles CASCADE); `mitAiKbColumn` / `mitAiKbReady` (kbOn() + the
   column), `mitAiKbSource` - published (`kb_article_published_at` set), unarchived articles only (the user's choice), client 0 (any agent with Support view

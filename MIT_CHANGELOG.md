@@ -18,6 +18,7 @@ CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to
   draft (or "Don't email the invoices") before the update stay as drafts (database update M074). While QuickBooks is connected every
   invoice is still kept for approval and sent from QuickBooks.
 - While QuickBooks is connected, ITFlow's new "pay what is past due" card charge is not offered - clients pay through QuickBooks, as with autopay.
+- Timesheets is back under its own TIME heading in the side menu, above Tools.
 - Also kept on top of ITFlow's versions (they had dropped out in the merge):
   - Fixing a ticket note's times from the timesheet: in a day's panel, click a ticket entry's times to change its start and end, or
     "After the one before" to start it where the previous entry ended (same length). The ticket's note changes with it.

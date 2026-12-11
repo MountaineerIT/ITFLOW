@@ -60,7 +60,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `admin/settings.php`: mitSettingsSummaries
 - `admin/update.php`: MIT_CHANGELOG, mitVersion, mit_changelog_card, data-mit-itflow-version, data-mit-version, MountaineerIT
 - `agent/includes/get_side_nav_counts.php`: mitNavCachedCount, mit_to_bill
-- `agent/includes/side_nav.php`: mit_billing_nav, mit_to_bill, data-mit-nav-dispatch, mit_dispatch_count, mit_nav_dispatch
+- `agent/includes/side_nav.php`: mit_billing_nav, mit_to_bill, data-mit-nav-dispatch, data-mit-nav-time, mit_dispatch_count, mit_nav_dispatch
 - `agent/post/income.php`: mit_qbo
 - `agent/recurring_invoice.php`: mit_recurring_drafts, data-mit-recurring-draft-why
 - `agent/unbilled_time.php`: mit_to_bill

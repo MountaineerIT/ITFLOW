@@ -52,3 +52,18 @@ test('side menu sections fold, are remembered, and the current one stays open', 
     await page.evaluate(() => window.localStorage.removeItem('mit.nav.folded'));
     await expectClean(page, errors);
 });
+
+// Timesheets sits under a TIME heading of its own, before TOOLS (the user's choice - ITFlow 26.12.9 put it under Tools)
+test('Timesheets is in the TIME section, not under TOOLS', async ({ page }) => {
+    const errors = watch(page);
+    await visit(page, 'agent/dashboard.php', errors);
+    const link = page.locator('.app-sidebar a.nav-link', { hasText: 'Timesheets' }).first();
+    test.skip(!(await link.count()), 'Timesheets is off for this login');
+    const heading = await link.evaluate((a) => {
+        let li = a.closest('li').previousElementSibling;
+        while (li && !li.classList.contains('nav-header')) li = li.previousElementSibling;
+        return li ? li.textContent.trim() : '';
+    });
+    expect(heading).toBe('TIME');
+    await expectClean(page, errors);
+});

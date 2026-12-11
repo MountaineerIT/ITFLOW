@@ -119,6 +119,7 @@ hook	agent/includes/inc_all_client.php	mitBoardVisibleSql	2
 hook	agent/includes/inc_client_top_head.php	mitAlignClientButton	2
 hook	agent/includes/inc_client_top_head.php	mitClientHeadMeta	2
 hook	agent/includes/side_nav.php	data-mit-nav-dispatch	1
+hook	agent/includes/side_nav.php	data-mit-nav-time	1
 hook	agent/includes/side_nav.php	mitAgentNavGroups	1
 hook	agent/includes/side_nav.php	mitBrandLogoAttrs	2
 hook	agent/includes/side_nav.php	mitBrandLogoOnly	2

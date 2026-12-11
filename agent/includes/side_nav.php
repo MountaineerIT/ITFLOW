@@ -292,12 +292,11 @@
                 $custom_links = customLinksFor(1);
                 $archived_can = archivedCan();
                 $nav_timesheets = agentNavGroupEntry('timesheets', false);
-                if (lookupUserPermission("module_reporting") >= 1 || $archived_can || $custom_links || $nav_timesheets) { ?>
-                    <li class="nav-header mt-3">TOOLS</li>
-                <?php } ?>
+                ?>
                 <?php if ($nav_timesheets) {
                     // Timesheets, with Team as its tab (agentNavGroups()) - the badge is what waits for this agent's approval
                     $nav_timesheets_waiting = timesheetLevel() >= 1 || timesheetMyReports() ? timesheetWaitingCount() : 0; ?>
+                    <li class="nav-header mt-3" data-mit-nav-time>TIME</li><?php // Mountaineer IT: Timesheets under a TIME heading of its own, before TOOLS (the user's choice) ?>
                     <li class="nav-item">
                         <a href="/agent/<?= $nav_timesheets['file'] ?>" class="nav-link <?= agentNavGroupActive('timesheets', false) ? 'active' : '' ?>">
                             <i class="nav-icon fas fa-business-time"></i>
@@ -309,6 +308,9 @@
                             </p>
                         </a>
                     </li>
+                <?php } ?>
+                <?php if (lookupUserPermission("module_reporting") >= 1 || $archived_can || $custom_links) { // Mountaineer IT: Timesheets has its own TIME heading above ?>
+                    <li class="nav-header mt-3">TOOLS</li>
                 <?php } ?>
                 <?php if (lookupUserPermission("module_reporting") >= 1) { ?>
                     <li class="nav-item">
