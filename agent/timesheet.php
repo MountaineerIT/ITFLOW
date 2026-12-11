@@ -194,3 +194,4 @@ $data = [
 
 <?php require_once "../includes/footer.php"; ?>
 <script src="<?= staticFileUrl('/agent/js/timesheet.js') ?>"></script>
+<?php if (function_exists("mitTsEntrySet")) { ?><script src="<?= staticFileUrl("/agent/js/mit_ts_entries.js") ?>"></script><?php } // Mountaineer IT - note times fixed from the day panel (functions/mit_ts_entries.php) ?>

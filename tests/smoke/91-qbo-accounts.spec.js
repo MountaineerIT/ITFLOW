@@ -79,6 +79,8 @@ test('a typed line gets the category in its Edit window, the batch lists the ite
     made.clientId = Number(db.value(`SELECT client_id FROM clients WHERE client_name = '${made.clientName}'`));
     expect(made.clientId, 'client made').toBeGreaterThan(0);
     const add = await openModal(page, `modals/invoice/invoice_add.php?client_id=${made.clientId}`);
+    // ITFlow's Discount box has our "Posted in QuickBooks as" under it while QuickBooks is connected (functions/mit_discount_account.php)
+    await expect(add.locator('[data-mit-discount-account] select[name=mit_discount_product]'), 'Posted in QuickBooks as').toHaveCount(1);
     await add.locator('select[name=category]').selectOption({ index: 1 });
     await fillForm(add, { scope: 'Smoke test QuickBooks accounts' });
     await submit(add, 'add_invoice');

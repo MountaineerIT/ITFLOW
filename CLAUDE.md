@@ -2001,6 +2001,22 @@ model: see DEPLOYMENT.md.
     mit_leave read ITFlow's functions (field names as before); mit_discount_percent / mit_minimum_lines / mit_unlimited_hours read ITFlow's columns
     (mit_discount_product_id always null - QuickBooks discounts go to "Discounts go to"). .htaccess: ITFlow's caching block, draw.io left out of it.
   Tests removed with the features (smoke 05, 19, 31, 41, 45, 47, 55-57, 59, 70, 71, 74, 75; their scenarios).
+  Put back on ITFlow's code after the merge (the user's choice, Dec 11 - they had dropped out):
+  - Note times from the day panel: `functions/mit_ts_entries.php` (mitTsEntryExtras - one line on each entry in ITFlow's timesheetViewDays: reply_id,
+    editable; mitTsEntrySet - Support edit, client in reach, not a day to come, timesheetWhyLocked / timesheetDayLock / timesheetReplyTimeLock, stays on its
+    day, person's clock -> company via mitTsZoneOf, audit line, timesheetNotifyChanged), `agent/mit_ts_entries_ajax.php` (answers as timesheet_save_day),
+    `agent/js/mit_ts_entries.js` (Start / End form, "After the one before" `[data-mit-entry-after]`); hooks in ITFlow's `agent/js/timesheet.js` (entriesHtml's
+    times through window.mitTsEntryWhen, `data-mit-entry` on the row, window.mitTsDayApply before openDay) and `agent/timesheet.php` (our script). Scenario
+    `scenario-ts-entry-times.php`, smoke: second test of 09.
+  - Timesheet notice switches: three lines in ITFlow's timesheetNotify (mitNotifyOn timesheet_app / timesheet_email); the switches on Admin > Settings >
+    Timesheets (`mitNotificationSections('timesheets')`, saved with mitNotificationsSave in its settingsSave). Scenario `scenario-ts-notices.php`, smoke 88.
+  - Closure days changed on Admin > SLAs: `functions/mit_holidays.php` (mitHolidaySave - date clash refused, restampOpenSlaTickets on a move, a moved day's
+    fills through timesheetClosuresChanged, a renamed day's notes renamed - open timesheets only), pencil `mitHolidayEditButton` (one line in the closure
+    days' rows of `admin/sla.php`), `admin/modals/mit_holidays/holiday_edit.php`, `admin/post/mit_holidays.php`. Scenario `scenario-holiday-edit.php`, smoke 39.
+  - The QuickBooks discount's own account on ITFlow's percentage discount: `functions/mit_discount_account.php` (the document's discount product in
+    mit_billing_discounts - percent 0; an invoice falls back to its recurring invoice's, then the quote's) - picker `mitDiscountAccountField` under the
+    Discount box in billing_form.php while QuickBooks is connected, saved / copied by one line each in agent/post/invoice.php, quote.php,
+    recurring_invoice.php; `mitQboDiscountLine` posts to its category's account, else "Discounts go to". Scenario `scenario-qbo-discount-account.php`, smoke 91.
 - AI helper and ITFlow's Knowledge Base (Nov 22, 26.12.1 - the user's request: Ask Bob reads the new Knowledge Base; Write up can save to it,
   published or draft). Library: M070 `mit_ai_sources.kb_article_id` (UNIQUE, FK kb_articles CASCADE); `mitAiKbColumn` / `mitAiKbReady` (kbOn() + the
   column), `mitAiKbSource` - published (`kb_article_published_at` set), unarchived articles only (the user's choice), client 0 (any agent with Support view

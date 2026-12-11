@@ -89,6 +89,7 @@ echo settingsPageStart('timesheet');
             <?= settingsSectionEnd() ?>
 
             <?= function_exists('mitReimbSettingsSection') ? mitReimbSettingsSection() : '' // Mountaineer IT: mileage and purchases paid back with payroll ?>
+            <?= function_exists('mitNotificationSections') ? mitNotificationSections('timesheets') : '' // Mountaineer IT: timesheet notices on / off (bell, email) ?>
 
             <?= settingsSaveBar('edit_timesheet_settings') ?>
         </div>

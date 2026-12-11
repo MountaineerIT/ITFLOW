@@ -1512,7 +1512,9 @@ function timesheetApproversFor($user_id) {
 /** A notification for someone, and an email too when $email (reminders, a timesheet sent back) and mail is set up. */
 function timesheetNotify($user_id, $text, $link, $timesheet_id, $email = false) {
     global $config_base_url;
-    appNotifyUsers([$user_id], 'Timesheet', $text, $link, 0, $timesheet_id);
+    $mit_on = function_exists('mitNotifyOn') ? [mitNotifyOn('timesheet_app'), mitNotifyOn('timesheet_email')] : [true, true]; // Mountaineer IT: the notice switches (functions/mit_notifications.php)
+    if ($mit_on[0]) { appNotifyUsers([$user_id], 'Timesheet', $text, $link, 0, $timesheet_id); } // Mountaineer IT: only while the bell switch is on
+    $email = $email && $mit_on[1]; // Mountaineer IT
     $user = $email ? (timesheetUsers([$user_id], true)[intval($user_id)] ?? null) : null;
     if ($user && filter_var($user['user_email'], FILTER_VALIDATE_EMAIL)) {
         emailQueue([['email' => $user['user_email'], 'name' => $user['user_name']]], $text, [
@@ -1940,7 +1942,7 @@ function timesheetViewDays($user_id, array $period, array $only = []) {
                 'url' => $visible ? ticketUrl($row['ticket_id'], $row['client_id']) : '',
                 'start' => $row['start'] ? substr($row['start'], 11, 5) : null, 'end' => $row['end'] ? substr($row['end'], 11, 5) : null,
                 'minutes' => (int) round($row['seconds'] / 60), 'billable' => $row['billable'], 'overlap' => $overlap, 'outside' => $outside,
-            ];
+            ] + (function_exists('mitTsEntryExtras') ? mitTsEntryExtras($row, $user_id, $date, $visible) : []); // Mountaineer IT - times fixed from here (functions/mit_ts_entries.php)
         }
         $expected = timesheetExpected($user_id, $date);
         // What the day adds up to: hours worked (the typed times on California rules), leave, and paid breaks

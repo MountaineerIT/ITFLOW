@@ -5,7 +5,8 @@
  * pass-through cost posts against an expense account), never bank / asset / liability / equity ones; the invoice's discount line carries the
  * "Discounts go to" account (DiscountAccountRef) when one is picked, else none (QuickBooks' own default). And the way the user does it: a
  * "Nonprofit discount" product with a negative price in its own Income category - ITFlow keeps the negative price, the line on an invoice
- * takes the product's category, and the category posts to the expense account mapped to it. No QuickBooks stand-in needed.
+ * takes the product's category, and the category posts to the expense account mapped to it. Also "Posted in QuickBooks as" under ITFlow's
+ * Discount box (functions/mit_discount_account.php): the discount line on the picked product's category account. No QuickBooks stand-in needed.
  */
 require __DIR__ . '/bootstrap.php';
 if (!function_exists('mitQboLineAccountsFrom') || !function_exists('mitQboDiscountLine')) {
@@ -65,6 +66,30 @@ if (function_exists('mitQboAccountsReady') && mitQboAccountsReady()) {
         mysqli_query($mysqli, "INSERT INTO mit_qbo_category_accounts SET category_id = $category_id, qbo_account_id = '3', qbo_account_name = 'Discounts given'");
         mitQboCategoryAccounts(true);
         scenarioCheck('... and the category posts to the expense account mapped to it', mitQboAccountFor($category_id), ['3', 'Discounts given']);
+
+        // "Posted in QuickBooks as" under ITFlow's Discount box (functions/mit_discount_account.php, 26.12.9.1): the invoice's discount line goes to
+        // the picked product's category account, else "Discounts go to"; an invoice made from a recurring invoice follows its pick
+        if (function_exists('mitDiscountAccountSave') && mitDiscountAccountReady()) {
+            $was_setting = mitSetting('qbo_discount_account', null);
+            mitSetSetting('qbo_discount_account', '11');
+            scenarioCheck('no product picked: "Discounts go to"', mitQboDiscountLine(30, $invoice_id)['DiscountLineDetail']['DiscountAccountRef'] ?? null, ['value' => '11']);
+            mitDiscountAccountSave('invoice', $invoice_id, ['mit_discount_account_present' => 1, 'mit_discount_product' => $product_id]);
+            scenarioCheck('posted as the discount product: its category\'s account', mitQboDiscountLine(30, $invoice_id)['DiscountLineDetail']['DiscountAccountRef'] ?? null, ['value' => '3']);
+            mitDiscountAccountSave('invoice', $invoice_id, ['mit_discount_account_present' => 1, 'mit_discount_product' => 0]);
+            scenarioCheck('"Just a discount" again: back to "Discounts go to"', mitQboDiscountLine(30, $invoice_id)['DiscountLineDetail']['DiscountAccountRef'] ?? null, ['value' => '11']);
+            mysqli_query($mysqli, "INSERT INTO recurring_invoices SET recurring_invoice_prefix = 'ZZR-', recurring_invoice_number = 990001, recurring_invoice_scope = 'scenario',
+                recurring_invoice_frequency = 'month', recurring_invoice_next_date = CURDATE(), recurring_invoice_status = 1, recurring_invoice_amount = 0,
+                recurring_invoice_currency_code = 'USD', recurring_invoice_client_id = $client_id, recurring_invoice_category_id = 0");
+            $recurring_id = mysqli_insert_id($mysqli);
+            mitDiscountAccountSave('recurring', $recurring_id, ['mit_discount_account_present' => 1, 'mit_discount_product' => $product_id]);
+            mysqli_query($mysqli, "UPDATE invoices SET invoice_recurring_invoice_id = $recurring_id WHERE invoice_id = $invoice_id");
+            scenarioCheck('an invoice made from a recurring invoice follows its pick', mitQboDiscountLine(30, $invoice_id)['DiscountLineDetail']['DiscountAccountRef'] ?? null, ['value' => '3']);
+            mitDiscountAccountCopy('invoice', $invoice_id, 'quote', 990999001);
+            scenarioCheck('Copy Invoice / Make Recurring carry it', mitDiscountAccountProduct('quote', 990999001), intval($product_id));
+            mysqli_query($mysqli, "DELETE FROM mit_billing_discounts WHERE (doc_type = 'quote' AND doc_id = 990999001) OR (doc_type = 'recurring' AND doc_id = $recurring_id) OR (doc_type = 'invoice' AND doc_id = $invoice_id)");
+            mysqli_query($mysqli, "DELETE FROM recurring_invoices WHERE recurring_invoice_id = $recurring_id");
+            $was_setting === null ? mitDeleteSetting('qbo_discount_account') : mitSetSetting('qbo_discount_account', $was_setting);
+        }
     } finally {
         mysqli_query($mysqli, "DELETE FROM mit_qbo_category_accounts WHERE category_id = $category_id");
         if ($invoice_id) {

@@ -295,12 +295,14 @@
         }
         return '<ul class="list-unstyled small mb-3">' + d.entries.map(function (e) {
             const when = e.start ? esc(e.start) + ' - ' + esc(e.end) : '<span class="text-body-tertiary" title="This note has no start and end - it counts as ending when it was posted">no times</span>';
+            const whenHtml = window.mitTsEntryWhen ? window.mitTsEntryWhen(e, when, current) : when; // MountaineerIT - times fixed from here (agent/js/mit_ts_entries.js)
             const warn = (e.overlap ? '<span class="badge text-bg-warning ms-1">Overlaps</span>' : '') + (e.outside ? '<span class="badge text-bg-warning ms-1">Outside your times</span>' : '');
             const name = e.url ? '<a href="' + esc(e.url) + '" target="_blank" rel="noopener">' + esc(e.ticket) + '</a>' : esc(e.ticket);
-            return '<li class="d-flex gap-2 py-1 border-bottom align-items-center"><span class="text-nowrap font-monospace">' + when + '</span>'
+            return '<li class="d-flex gap-2 py-1 border-bottom align-items-center"' + (e.reply_id ? ' data-mit-entry="' + e.reply_id + '"' : '') + '><span class="text-nowrap font-monospace">' + whenHtml + '</span>'
                 + '<span class="flex-grow-1 text-truncate">' + name + warn + '</span><span class="text-nowrap">' + hours(e.minutes) + '</span></li>';
         }).join('') + '</ul>';
     }
+    window.mitTsDayApply = function (date, r) { if (r.day) { D.days[date] = r.day; } refresh(r); draw(); if (current === date) { openDay(date); } }; // MountaineerIT - agent/js/mit_ts_entries.js
     function openDay(date) {
         flush();
         current = date;

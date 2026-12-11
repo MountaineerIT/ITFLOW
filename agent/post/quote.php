@@ -35,6 +35,7 @@ if (isset($_POST['add_quote'])) {
     mysqli_query($mysqli,"INSERT INTO quotes SET quote_prefix = '$config_quote_prefix', quote_number = $quote_number, quote_scope = '$scope', quote_date = '$date', quote_expire = '$expire', " . billingDiscountSetSql('quote', $quote_discount, $quote_discount_percent) . ", quote_amount = " . (0 - $quote_discount) . ", quote_currency_code = '$session_company_currency', quote_category_id = $category, quote_status = 'Draft', quote_url_key = '$quote_url_key', quote_client_id = $client_id");
 
     $quote_id = mysqli_insert_id($mysqli);
+    if (function_exists('mitDiscountAccountSave')) { mitDiscountAccountSave('quote', $quote_id, $_POST); } // Mountaineer IT: the discount's QuickBooks account
 
     mysqli_query($mysqli,"INSERT INTO history SET history_status = 'Draft', history_description = 'Quote created!', history_quote_id = $quote_id");
 
@@ -101,6 +102,7 @@ if (isset($_POST['add_quote_copy'])) {
     mysqli_query($mysqli,"INSERT INTO quotes SET quote_prefix = '$config_quote_prefix', quote_number = $quote_number, quote_scope = '$quote_scope', quote_date = '$date', quote_expire = '$expire', quote_category_id = $category_id, quote_status = 'Draft', " . billingDiscountSetSql('quote', $quote_discount_amount, isset($row['quote_discount_percent']) ? floatval($row['quote_discount_percent']) : null) . ", quote_amount = $quote_amount, quote_currency_code = '$quote_currency_code', quote_note = '$quote_note', quote_url_key = '$quote_url_key', quote_client_id = $client_id");
 
     $new_quote_id = mysqli_insert_id($mysqli);
+    if (function_exists('mitDiscountAccountCopy')) { mitDiscountAccountCopy('quote', $quote_id, 'quote', $new_quote_id); } // Mountaineer IT: the discount's QuickBooks account
 
     mysqli_query($mysqli,"INSERT INTO history SET history_status = 'Draft', history_description = 'Quote copied!', history_quote_id = $new_quote_id");
 
@@ -214,6 +216,7 @@ if (isset($_POST['edit_quote'])) {
     enforceClientAccess();
 
     mysqli_query($mysqli,"UPDATE quotes SET quote_scope = '$scope', quote_date = '$date', quote_expire = '$expire', " . billingDiscountSetSql('quote', $quote_discount, $quote_discount_percent) . ", quote_category_id = $category WHERE quote_id = $quote_id");
+    if (function_exists('mitDiscountAccountSave')) { mitDiscountAccountSave('quote', $quote_id, $_POST); } // Mountaineer IT: the discount's QuickBooks account
 
     billingRecalc('quote', $quote_id);
 

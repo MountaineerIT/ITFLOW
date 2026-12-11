@@ -191,6 +191,7 @@ $form_scope_placeholder = [
         </div>
         <div class="form-text" data-discount-help="money"<?= $form_percent !== '' ? ' hidden' : '' ?>>Taken off the total, after the lines.</div>
         <div class="form-text" data-discount-help="percent"<?= $form_percent === '' ? ' hidden' : '' ?>>Of every line but minimum commits and products never discounted<?= $form_type === 'quote' ? ', off each part billed once, monthly, quarterly or yearly' : '' ?> - worked out again as the lines change<?= $form_type === 'recurring' ? ', and on each invoice it makes' : '' ?>.</div>
+        <?= function_exists('mitDiscountAccountField') ? mitDiscountAccountField($form_type, $form_edit ? intval($form_row["{$form_c}_id"]) : 0) : '' // Mountaineer IT: which QuickBooks account the discount posts to ?>
     </div>
 
     <?php if ($form_type === 'recurring') { ?>

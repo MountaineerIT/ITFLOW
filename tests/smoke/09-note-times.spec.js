@@ -45,6 +45,35 @@ test('note times: a client, a ticket and a timed note', async ({ page }) => {
     await expectClean(page, errors);
 });
 
+// Ours (functions/mit_ts_entries.php): a note's times fixed from the timesheet day panel, and "After the one before"
+test('note times: changed from the timesheet day panel', async ({ page }) => {
+    const errors = watch(page);
+    test.skip(!made.ticketId, 'no ticket from the step before');
+    await visit(page, `agent/ticket.php?client_id=${made.clientId}&ticket_id=${made.ticketId}`, errors);
+    await note(page, 'Smoke test second timed note', '13:00', '13:20');
+    await visit(page, `agent/timesheet.php?start=${yesterday}`, errors);
+    await page.locator(`.itflow-timesheet-day[data-date="${yesterday}"]`).click();
+    const first = page.locator('[data-mit-entry-edit][data-start="09:00"]');
+    await expect(first).toBeVisible();
+    await first.click();
+    const form = page.locator('[data-mit-entry-form]');
+    await form.locator('[data-mit-entry-from]').fill('10:00');
+    await form.locator('[data-mit-entry-to]').fill('10:30');
+    await form.locator('[data-mit-entry-save]').click();
+    await expect(page.locator('[data-mit-when][data-start="10:00"][data-end="10:30"]')).toBeVisible();
+    // The second note goes straight after it, keeping its 20 minutes
+    await page.locator('[data-mit-entry-edit][data-start="13:00"]').click();
+    await form.locator('[data-mit-entry-after]').click();
+    await expect(form.locator('[data-mit-entry-from]')).toHaveValue('10:30');
+    await expect(form.locator('[data-mit-entry-to]')).toHaveValue('10:50');
+    await form.locator('[data-mit-entry-save]').click();
+    await expect(page.locator('[data-mit-when][data-start="10:30"][data-end="10:50"]')).toBeVisible();
+    // The ticket shows the new times
+    await visit(page, `agent/ticket.php?client_id=${made.clientId}&ticket_id=${made.ticketId}`, errors);
+    await expect(page.locator('body')).toContainText('10:30');
+    await expectClean(page, errors);
+});
+
 // js/mit_time_inputs.js, on every agent / admin page
 test('time fields: the clock icon puts in now, typing the hour and minutes fills AM / PM from now, a click alone fills nothing', async ({ page }) => {
     test.skip(!made.ticketId, 'no ticket');

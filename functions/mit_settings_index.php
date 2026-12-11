@@ -53,7 +53,7 @@ function mitSettingsFields() {
     if (function_exists('mitNotificationSwitches')) {
         // One per notice (its bell and email switches share a field, named after its first key - as mitNotificationSections draws it)
         $seen = [];
-        $pages = ['tickets' => 'ticket', 'purchase_order' => 'purchase_order'];
+        $pages = ['tickets' => 'ticket', 'purchase_order' => 'purchase_order', 'timesheets' => 'timesheet'];
         foreach (mitNotificationSwitches() as $key => [$section, $label, $help, $column, $group]) {
             if (!isset($seen[$label]) && isset($pages[$group])) {
                 $seen[$label] = true;

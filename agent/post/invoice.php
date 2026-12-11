@@ -40,6 +40,7 @@ if (isset($_POST['add_invoice'])) {
     mysqli_query($mysqli,"INSERT INTO invoices SET invoice_prefix = '$config_invoice_prefix', invoice_number = $invoice_number, invoice_scope = '$scope', invoice_date = '$date', invoice_due = DATE_ADD('$date', INTERVAL $client_net_terms day), " . billingDiscountSetSql('invoice', $invoice_discount, $invoice_discount_percent) . ", invoice_amount = '$invoice_amount', invoice_currency_code = '$session_company_currency', invoice_category_id = $category, invoice_status = 'Draft', invoice_url_key = '$url_key', invoice_client_id = $client_id");
 
     $invoice_id = mysqli_insert_id($mysqli);
+    if (function_exists('mitDiscountAccountSave')) { mitDiscountAccountSave('invoice', $invoice_id, $_POST); } // Mountaineer IT: the discount's QuickBooks account
 
     mysqli_query($mysqli,"INSERT INTO history SET history_status = 'Draft', history_description = 'Invoice created by $session_name', history_invoice_id = $invoice_id");
 
@@ -80,6 +81,7 @@ if (isset($_POST['edit_invoice'])) {
 
     mysqli_query($mysqli,"UPDATE invoices SET invoice_scope = '$scope', invoice_date = '$date', invoice_due = '$due', invoice_category_id = $category, " . billingDiscountSetSql('invoice', $invoice_discount, $invoice_discount_percent) . " WHERE invoice_id = $invoice_id");
 
+    if (function_exists('mitDiscountAccountSave')) { mitDiscountAccountSave('invoice', $invoice_id, $_POST); } // Mountaineer IT: the discount's QuickBooks account
     // The total from the lines less the new discount - and the status, if it has been paid against
     billingRecalc('invoice', $invoice_id);
 
@@ -150,6 +152,7 @@ if (isset($_POST['add_invoice_copy'])) {
     mysqli_query($mysqli,"INSERT INTO invoices SET invoice_prefix = '$config_invoice_prefix', invoice_number = $new_invoice_number, invoice_scope = '$invoice_scope', invoice_date = '$date', invoice_due = DATE_ADD('$date', INTERVAL $client_net_terms day), invoice_category_id = $category_id, invoice_status = 'Draft', " . billingDiscountSetSql('invoice', $invoice_discount_amount, isset($row['invoice_discount_percent']) ? floatval($row['invoice_discount_percent']) : null) . ", invoice_amount = $invoice_amount, invoice_currency_code = '$invoice_currency_code', invoice_note = '$invoice_note', invoice_url_key = '$url_key', invoice_client_id = $client_id");
 
     $new_invoice_id = mysqli_insert_id($mysqli);
+    if (function_exists('mitDiscountAccountCopy')) { mitDiscountAccountCopy('invoice', $invoice_id, 'invoice', $new_invoice_id); } // Mountaineer IT: the discount's QuickBooks account
 
     mysqli_query($mysqli,"INSERT INTO history SET history_status = 'Draft', history_description = 'Copied from $old_invoice_prefix$old_invoice_number by $session_name', history_invoice_id = $new_invoice_id");
 

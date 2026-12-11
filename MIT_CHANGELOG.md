@@ -20,6 +20,13 @@ CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to
   with the time zone a person was in when they did the work.
 - Calendar Sync signs in with our Microsoft 365 certificate - no client secret to make or renew. In Admin > Settings > Mail, the Microsoft
   365 card offers **Update permissions** for the calendar app once; after that Calendar Sync uses it (database update M073 tidies up).
+- Also kept on top of ITFlow's versions (they had dropped out in the merge):
+  - Fixing a ticket note's times from the timesheet: in a day's panel, click a ticket entry's times to change its start and end, or
+    "After the one before" to start it where the previous entry ended (same length). The ticket's note changes with it.
+  - Timesheet notices can be switched on or off for the bell and for email, in Admin > Settings > Timesheets.
+  - A closure day can be renamed or moved on Admin > SLAs (the pencil beside it); hours filled in for it on open timesheets follow.
+  - A percentage discount can still post to its own QuickBooks account: pick its discount product under the Discount box (shown while
+    QuickBooks is connected); otherwise "Discounts go to" is used.
 
 ## 26.12.8.3 - 2026-12-09
 - Dispatch's Week view has a magnifier: while you drag a ticket or a booking, the day under the pointer is outlined; rest on it for a moment

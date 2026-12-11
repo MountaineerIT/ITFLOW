@@ -10,7 +10,7 @@
  *  - our retired cron job's row (mit_outlook_sync - ITFlow's Calendar Sync job does it now) goes;
  *  - mit_settings module_timesheets (our old Timesheets switch) goes - ITFlow's config_module_enable_timesheets decides, and 4.5.9
  *    already set it from ours;
- *  - mit_settings timesheet_app / timesheet_email notice switches go (ITFlow sends its own timesheet notices).
+ * (The timesheet notice switches notify_timesheet_app / _email stay - they now switch ITFlow's timesheetNotify, 26.12.9.1.)
  * Our old tables stay as they are for one release, unread (as after 26.12's M067 / M068). Safe to run twice; nothing of ITFlow's changes
  * but our own cron row.
  */
@@ -26,7 +26,7 @@ if ($m073_table('cron_jobs')) {
     mysqli_query($mysqli, "DELETE FROM cron_jobs WHERE cron_job_name = 'mit_outlook_sync'");
 }
 if ($m073_table('mit_settings')) {
-    mysqli_query($mysqli, "DELETE FROM mit_settings WHERE setting_name IN ('module_timesheets', 'notify_timesheet_app', 'notify_timesheet_email')");
+    mysqli_query($mysqli, "DELETE FROM mit_settings WHERE setting_name = 'module_timesheets'");
 }
 
 unset($m073_table);

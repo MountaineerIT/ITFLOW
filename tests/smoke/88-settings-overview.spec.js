@@ -35,7 +35,7 @@ test('Settings overview: our pages as tiles and in the menu, found by Find a set
     await expectClean(page, errors);
 });
 
-test('Our notice switches: Settings > Tickets and Billing > Purchase Orders', async ({ page }) => {
+test('Our notice switches: Settings > Tickets, Billing > Purchase Orders and Settings > Timesheets', async ({ page }) => {
     const errors = watch(page);
     await visit(page, 'admin/settings_ticket.php', errors);
     const scheduling = page.locator('section#section-mit-scheduling');
@@ -63,9 +63,10 @@ test('Our notice switches: Settings > Tickets and Billing > Purchase Orders', as
     await Promise.all([page.waitForLoadState('load'), page.locator('button[name=edit_purchase_order_settings]').click()]);
     await expect(page.locator('input[data-mit-notify="po_email"]'), 'put back').toBeChecked({ checked: was });
 
-    // Timesheet notices are ITFlow's own since 26.12.9 - no switches of ours on its page
+    // Timesheet notices: our switches on ITFlow's Admin > Settings > Timesheets (they switch its timesheetNotify - 26.12.9.1)
     await visit(page, 'admin/settings_timesheet.php', errors);
-    await expect(page.locator('input[data-mit-notify^="timesheet_"]')).toHaveCount(0);
+    await expect(page.locator('input[data-mit-notify="timesheet_app"]'), 'the bell switch on ITFlow\'s timesheet settings').toHaveCount(1);
+    await expect(page.locator('input[data-mit-notify="timesheet_email"]')).toHaveCount(1);
     await expectClean(page, errors);
 });
 

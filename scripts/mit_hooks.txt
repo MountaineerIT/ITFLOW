@@ -50,6 +50,7 @@ hook	admin/post/settings_purchase_order.php	mit_lines	2
 hook	admin/post/settings_ticket.php	mitNotificationsSave	2
 hook	admin/post/settings_ticket.php	mitQuickTicketBoardSave	2
 hook	admin/post/settings_ticket.php	mit_changed	4
+hook	admin/post/settings_timesheet.php	mitNotificationsSave	2
 hook	admin/post/settings_timesheet.php	mitReimbSettingsSave	2
 hook	admin/settings.php	mitSettingsSummaries	2
 hook	admin/settings_company.php	mitBrandLogoField	2
@@ -60,7 +61,10 @@ hook	admin/settings_ticket.php	mitNotificationSections	2
 hook	admin/settings_ticket.php	mitQuickTicketBoardField	2
 hook	admin/settings_ticket.php	mitServiceTicketColor	1
 hook	admin/settings_ticket.php	mit_calendar_card	1
+hook	admin/settings_timesheet.php	mitNotificationSections	2
 hook	admin/settings_timesheet.php	mitReimbSettingsSection	2
+hook	admin/sla.php	mitHolidayEditButton	2
+hook	admin/sla.php	mit_holidays	1
 hook	admin/update.php	MIT_CHANGELOG	1
 hook	admin/update.php	MountaineerIT	3
 hook	admin/update.php	data-mit-itflow-version	1
@@ -140,8 +144,14 @@ hook	agent/js/calendar.js	mitAgent	1
 hook	agent/js/calendar.js	mitStriped	2
 hook	agent/js/calendar.js	mitWhat	3
 hook	agent/js/dispatch.js	mit_dispatch	3
+hook	agent/js/timesheet.js	MountaineerIT	2
+hook	agent/js/timesheet.js	data-mit-entry	1
+hook	agent/js/timesheet.js	mitTsDayApply	1
+hook	agent/js/timesheet.js	mitTsEntryWhen	2
+hook	agent/js/timesheet.js	mit_ts_entries	2
 hook	agent/modals/asset/asset.php	mitAlignAssetPanel	2
 hook	agent/modals/asset/asset.php	mitNinjaAssetButton	2
+hook	agent/modals/billing/billing_form.php	mitDiscountAccountField	2
 hook	agent/modals/billing/billing_item.php	mitQboLineCategoryField	2
 hook	agent/modals/billing/billing_item.php	mitSeatNotTagOptions	4
 hook	agent/modals/billing/billing_item.php	mitUsageSeatField	2
@@ -168,6 +178,8 @@ hook	agent/post/expense.php	mitQboGuardInvoice	2
 hook	agent/post/income.php	mitQboInvoiceLock	1
 hook	agent/post/income.php	mitQboPaymentFromQbo	4
 hook	agent/post/income.php	mit_qbo	8
+hook	agent/post/invoice.php	mitDiscountAccountCopy	2
+hook	agent/post/invoice.php	mitDiscountAccountSave	4
 hook	agent/post/invoice.php	mitQboGuardEmail	2
 hook	agent/post/invoice.php	mitQboGuardInvoice	16
 hook	agent/post/payment.php	mitQboGuardInvoice	2
@@ -177,7 +189,11 @@ hook	agent/post/payment.php	mitQboTakesPayments	2
 hook	agent/post/project_phase.php	mitQboGuardInvoice	2
 hook	agent/post/purchase_order.php	mitProcLock	2
 hook	agent/post/purchase_order.php	mitProcReceiveReview	2
+hook	agent/post/quote.php	mitDiscountAccountCopy	2
+hook	agent/post/quote.php	mitDiscountAccountSave	4
 hook	agent/post/quote.php	mitProcAfterQuoteConvert	2
+hook	agent/post/recurring_invoice.php	mitDiscountAccountCopy	2
+hook	agent/post/recurring_invoice.php	mitDiscountAccountSave	4
 hook	agent/post/ticket.php	mitBoardAfterCreate	2
 hook	agent/post/ticket.php	mitBoardRoute	2
 hook	agent/post/ticket.php	mitQboGuardInvoice	2
@@ -222,6 +238,8 @@ hook	agent/tickets.php	mitBoardTicketsFilter	2
 hook	agent/tickets.php	mitClientTiles	2
 hook	agent/tickets.php	mitListViewResetButton	2
 hook	agent/tickets.php	mitListViewRestore	2
+hook	agent/timesheet.php	mitTsEntrySet	1
+hook	agent/timesheet.php	mit_ts_entries	2
 hook	agent/unbilled_time.php	mitToBillCard	2
 hook	agent/unbilled_time.php	mitToBillCell	2
 hook	agent/unbilled_time.php	mitToBillHead	2
@@ -294,7 +312,9 @@ hook	functions.php	mit_common	1
 hook	functions.php	mit_cron_health	1
 hook	functions.php	mit_ct	1
 hook	functions.php	mit_diagrams	1
+hook	functions.php	mit_discount_account	1
 hook	functions.php	mit_dispatch	1
+hook	functions.php	mit_holidays	1
 hook	functions.php	mit_list_views	1
 hook	functions.php	mit_m365	1
 hook	functions.php	mit_ninjaone	1
@@ -308,6 +328,7 @@ hook	functions.php	mit_reimbursements	1
 hook	functions.php	mit_reply_times	1
 hook	functions.php	mit_theme	1
 hook	functions.php	mit_ticket_layout	1
+hook	functions.php	mit_ts_entries	1
 hook	functions.php	mit_ts_zones	1
 hook	functions.php	mit_usage	1
 hook	functions/agent_nav.php	mitAgentNavGroups	2
@@ -411,6 +432,7 @@ hook	functions/ticket_helpers.php	mit_uid	2
 hook	functions/ticket_reply_recipients.php	mitReplyRecipientsHelperFootnotes	2
 hook	functions/ticket_reply_recipients.php	mitReplyRecipientsHelpers	2
 hook	functions/ticket_reply_recipients.php	mit_ticket_techs	1
+hook	functions/timesheets.php	mitNotifyOn	3
 hook	functions/timesheets.php	mitReimbOnApprove	2
 hook	functions/timesheets.php	mitReimbPayBackEntries	2
 hook	functions/timesheets.php	mitReimbPayBackFooter	2
@@ -419,13 +441,17 @@ hook	functions/timesheets.php	mitReimbPayBackWarning	2
 hook	functions/timesheets.php	mitReimbPayrollProblem	2
 hook	functions/timesheets.php	mitReimbPayrollUndo	2
 hook	functions/timesheets.php	mitReimbPayrollUndoProblem	2
+hook	functions/timesheets.php	mitTsEntryExtras	2
 hook	functions/timesheets.php	mitTsZoneLocalDate	2
 hook	functions/timesheets.php	mitTsZoneOf	2
 hook	functions/timesheets.php	mit_footer	2
 hook	functions/timesheets.php	mit_item	2
 hook	functions/timesheets.php	mit_label	2
+hook	functions/timesheets.php	mit_notifications	1
+hook	functions/timesheets.php	mit_on	3
 hook	functions/timesheets.php	mit_reimb	6
 hook	functions/timesheets.php	mit_reimbursements	3
+hook	functions/timesheets.php	mit_ts_entries	1
 hook	functions/timesheets.php	mit_ts_zones	1
 hook	functions/timesheets.php	mit_user	2
 hook	functions/timesheets.php	mit_warn	5
@@ -575,12 +601,14 @@ ours	admin/mit_qbo.php
 ours	admin/mit_qbo_callback.php
 ours	admin/mit_usage_connectors.php
 ours	admin/modals/mit_boards/board.php
+ours	admin/modals/mit_holidays/holiday_edit.php
 ours	admin/post/mit_ai_helper.php
 ours	admin/post/mit_align.php
 ours	admin/post/mit_boards.php
 ours	admin/post/mit_calendar_settings.php
 ours	admin/post/mit_customer_thermometer.php
 ours	admin/post/mit_feedback_settings.php
+ours	admin/post/mit_holidays.php
 ours	admin/post/mit_m365.php
 ours	admin/post/mit_ninjaone.php
 ours	admin/post/mit_no_response_settings.php
@@ -596,6 +624,7 @@ ours	agent/js/mit_feedback.js
 ours	agent/js/mit_ninjaone.js
 ours	agent/js/mit_schedule_notify.js
 ours	agent/js/mit_ticket_layout.js
+ours	agent/js/mit_ts_entries.js
 ours	agent/mit_ai_ajax.php
 ours	agent/mit_ct_reviews.php
 ours	agent/mit_diagrams_ajax.php
@@ -606,6 +635,7 @@ ours	agent/mit_ninjaone_ajax.php
 ours	agent/mit_qbo_batch.php
 ours	agent/mit_qbo_batches.php
 ours	agent/mit_receipt.php
+ours	agent/mit_ts_entries_ajax.php
 ours	agent/mit_unbilled_parts.php
 ours	agent/mit_usage_review.php
 ours	agent/modals/mit_ai/document.php
@@ -669,8 +699,10 @@ ours	functions/mit_db_upgrade.php
 ours	functions/mit_dev_mode.php
 ours	functions/mit_diagram_assets.php
 ours	functions/mit_diagrams.php
+ours	functions/mit_discount_account.php
 ours	functions/mit_dispatch.php
 ours	functions/mit_feedback.php
+ours	functions/mit_holidays.php
 ours	functions/mit_list_views.php
 ours	functions/mit_m365.php
 ours	functions/mit_m365_signin.php
@@ -695,6 +727,7 @@ ours	functions/mit_ticket_layout.php
 ours	functions/mit_ticket_picks.php
 ours	functions/mit_ticket_techs.php
 ours	functions/mit_to_bill.php
+ours	functions/mit_ts_entries.php
 ours	functions/mit_ts_zones.php
 ours	functions/mit_usage.php
 ours	functions/mit_usage_connectors.php
