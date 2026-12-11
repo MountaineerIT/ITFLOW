@@ -390,6 +390,7 @@ hook	functions/reports.php	mitBoardReportEntry	1
 hook	functions/reports.php	mit_boards	2
 hook	functions/request.php	mitMicrosoftTokenFields	2
 hook	functions/request.php	mit_m365	1
+hook	functions/roles.php	mitRoleModuleInfo	2
 hook	functions/search.php	mitBoardVisibleSql	4
 hook	functions/settings.php	mitIntegrationCards	2
 hook	functions/settings.php	mitIntegrationPages	2
@@ -411,6 +412,7 @@ hook	functions/ticket_reply_recipients.php	mitReplyRecipientsHelperFootnotes	2
 hook	functions/ticket_reply_recipients.php	mitReplyRecipientsHelpers	2
 hook	functions/ticket_reply_recipients.php	mit_ticket_techs	1
 hook	functions/timesheets.php	mitReimbOnApprove	2
+hook	functions/timesheets.php	mitReimbPayBackEntries	2
 hook	functions/timesheets.php	mitReimbPayBackFooter	2
 hook	functions/timesheets.php	mitReimbPayBackLabel	2
 hook	functions/timesheets.php	mitReimbPayBackWarning	2
@@ -420,10 +422,12 @@ hook	functions/timesheets.php	mitReimbPayrollUndoProblem	2
 hook	functions/timesheets.php	mitTsZoneLocalDate	2
 hook	functions/timesheets.php	mitTsZoneOf	2
 hook	functions/timesheets.php	mit_footer	2
+hook	functions/timesheets.php	mit_item	2
 hook	functions/timesheets.php	mit_label	2
 hook	functions/timesheets.php	mit_reimb	6
 hook	functions/timesheets.php	mit_reimbursements	3
 hook	functions/timesheets.php	mit_ts_zones	1
+hook	functions/timesheets.php	mit_user	2
 hook	functions/timesheets.php	mit_warn	5
 hook	functions/timesheets.php	mit_why	4
 hook	functions/user.php	mitSessionRestamp	1

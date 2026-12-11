@@ -99,7 +99,7 @@ test('a trip and a purchase go to payroll: one box, the timesheet, approve pays 
     await visit(page, 'agent/timesheet.php', errors);
     const line = (text) => tsBox(page).locator('.list-group-item', { hasText: text });
     await expect(line(made.purchase)).toContainText('Goes to payroll');
-    await expect(line('Smoke payroll client')).toContainText('Goes to payroll');
+    await expect(tsBox(page).locator('.list-group-item', { has: page.locator('.fa-route') }).filter({ hasText: 'Smoke test payroll' })).toContainText('Goes to payroll');
     await expect(tsBox(page).locator('[data-mit-reimb-footer]')).toContainText('Paid with payroll');
 
     // Approve: paid through payroll
@@ -110,7 +110,7 @@ test('a trip and a purchase go to payroll: one box, the timesheet, approve pays 
     expect(await flash(page), 'approved and paid').toMatch(/paid through payroll/i);
     await visit(page, 'agent/timesheet.php', errors);
     await expect(line(made.purchase)).toContainText('Paid back');
-    await expect(line('Smoke payroll client')).toContainText('Paid back');
+    await expect(tsBox(page).locator('.list-group-item', { has: page.locator('.fa-route') }).filter({ hasText: 'Smoke test payroll' })).toContainText('Paid back');
 
     // ITFlow won't change the trip payroll paid
     modal = await openModal(page, `modals/trip/trip_edit.php?id=${made.tripId}`, 'lg');
@@ -119,18 +119,17 @@ test('a trip and a purchase go to payroll: one box, the timesheet, approve pays 
 
     // Reopen (ITFlow's button): back to waiting for payroll
     await visit(page, 'agent/timesheet.php', errors);
-    await page.evaluate(() => {
+    await Promise.all([page.waitForURL(/timesheet\.php/, { waitUntil: 'load' }), page.waitForNavigation(), page.evaluate(() => {
         const form = document.getElementById('timesheetForm');
         const button = form.querySelector('button[name=reopen_timesheet]');
         const input = Object.assign(document.createElement('input'), { type: 'hidden', name: 'reopen_timesheet', value: button.value });
         form.append(input);
         HTMLFormElement.prototype.submit.call(form);
-    });
-    await page.waitForLoadState('load');
+    })]);
     expect(await flash(page), 'reopened, payroll undone').toMatch(/waiting for payroll again/i);
     await visit(page, 'agent/timesheet.php', errors);
     await expect(line(made.purchase)).toContainText('Goes to payroll');
-    await expect(line('Smoke payroll client')).toContainText('Goes to payroll');
+    await expect(tsBox(page).locator('.list-group-item', { has: page.locator('.fa-route') }).filter({ hasText: 'Smoke test payroll' })).toContainText('Goes to payroll');
 });
 
 test.afterAll(async ({ browser }) => {

@@ -62,7 +62,7 @@ test('Admin > Roles: our modules say what each level allows', async ({ page }) =
     const modal = await openModal(page, 'modals/role/role_add.php', 'lg');
     // Since ITFlow 26.12.3 a module is one row, what each level allows in its data-role-allows (shown as the level is picked)
     const allows = (await modal.locator('[data-role-allows]').evaluateAll((els) => els.map((el) => el.getAttribute('data-role-allows')))).join(' ');
-    for (const text of ['Approve and cancel purchase orders', 'See everyone\'s and the payroll report', 'Book, move, assign and merge tickets']) {
+    for (const text of ['Approve and cancel purchase orders', 'Book, move, assign and merge tickets']) { // (Timesheets' texts are ITFlow's own since 26.12.9)
         expect(allows, `level text: ${text}`).toContain(text);
     }
 });

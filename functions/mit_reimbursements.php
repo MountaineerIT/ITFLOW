@@ -117,6 +117,28 @@ function mitReimbPayBackFooter() {
         . ', and locked with it.</span>';
 }
 
+/**
+ * ITFlow's list of what people paid for themselves (timesheetPayBack, one line): our entries not in ITFlow's records yet - a purchase added on a
+ * ticket becomes an expense when its timesheet is approved, mileage logged before 26.11 has no own-vehicle trip. [[user_id, item]] in its shape.
+ */
+function mitReimbPayBackEntries(array $user_ids, $from, $to) {
+    if (!mitReimbReady()) {
+        return [];
+    }
+    $out = [];
+    foreach (mitReimbItems($user_ids, $from, $to) as $user_id => $items) {
+        foreach ($items as $item) {
+            if ($item['source'] !== 'entry') {
+                continue;
+            }
+            $out[] = [intval($user_id), ['date' => $item['date'], 'kind' => $item['kind'], 'miles' => $item['kind'] === 'mileage' ? (float) $item['miles'] : 0.0,
+                'amount' => (float) $item['amount'], 'what' => $item['what'], 'state' => $item['paid'] !== '' ? 'paid_back' : ($item['kind'] === 'mileage' ? 'to_claim' : 'to_reimburse'),
+                'url' => $item['ticket_id'] ? '/agent/ticket.php?ticket_id=' . intval($item['ticket_id']) : '/agent/timesheet.php']];
+        }
+    }
+    return $out;
+}
+
 /** ITFlow's timesheet box (timesheetPayBackState, one line): paid back with payroll, what still waits goes to payroll - not Trips / Expenses. */
 function mitReimbPayBackLabel($state) {
     return in_array($state, ['to_claim', 'to_reimburse'], true) && mitReimbViaPayroll() ? 'Goes to payroll' : '';

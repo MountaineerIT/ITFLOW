@@ -71,7 +71,7 @@ function roleModuleInfo() {
             'levels' => [1 => 'See everyone\'s timesheets and the payroll report', 2 => 'Correct other people\'s hours', 3 => 'Approve, send back and reopen timesheets'],
             'full' => 'approve, send back or reopen timesheets',
         ],
-    ];
+    ] + (function_exists('mitRoleModuleInfo') ? mitRoleModuleInfo() : []); // Mountaineer IT: our modules (Dispatch)
 }
 
 /*

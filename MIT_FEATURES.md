@@ -7,7 +7,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 
 | Feature | Our files | Tests | ITFlow functions | Tables | Columns | ITFlow files hooked |
 |---|---|---|---|---|---|---|
-| [Shared base (helpers, database updates, version, menus, module switches)](#platform) | 81 | 15 | 12 | 47 | 226 | 45 |
+| [Shared base (helpers, database updates, version, menus, module switches)](#platform) | 81 | 15 | 12 | 47 | 226 | 47 |
 | [Our checks (hooks, consistency, portability, AI wall, verify, feature map)](#checks) | 188 | 2 | 3 | 17 | 49 | 7 |
 | [Development mode (a production copy on a test server)](#dev_mode) | 1 | 2 | 2 | 0 | 0 | 6 |
 | [Restore from Admin > Backup](#backup_restore) | 1 | 1 | 2 | 0 | 0 | 4 |
@@ -80,7 +80,9 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `functions/identity_provider.php`: mitPortalEntraTenant, mit_common, mit_entra_tenant
 - `functions/invoice_actions.php`: mit_qbo, mit_qbo_billing
 - `functions/reports.php`: mit_boards
+- `functions/roles.php`: mitRoleModuleInfo
 - `functions/settings.php`: mitIntegrationCards, mitIntegrationPages, mitSettingsFields, mitSettingsPages, mit_settings_index
+- `functions/timesheets.php`: mit_item
 - `functions/user.php`: mitSessionRestamp
 - `includes/cron_jobs.php`: mit_ai_helper, mit_align, mit_boards, mit_customer_thermometer, mit_ninjaone, mit_qbo_billing, mit_usage
 - `includes/footer.php`: mitVersion
@@ -882,7 +884,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `functions.php`: mit_reimbursements, mit_ticket_layout, mit_ts_zones
 - `functions/backup.php`: mit_receipts
 - `functions/expenses.php`: mitReimbExpenseWhyLocked, mitReimbReimbursementWhyLocked
-- `functions/timesheets.php`: mitReimbOnApprove, mitReimbPayBackFooter, mitReimbPayBackLabel, mitReimbPayBackWarning, mitReimbPayrollProblem, mitReimbPayrollUndo, mitReimbPayrollUndoProblem, mitTsZoneLocalDate, mitTsZoneOf, mit_reimbursements, mit_ts_zones, mit_footer, mit_label, mit_reimb, mit_warn, mit_why
+- `functions/timesheets.php`: mitReimbOnApprove, mitReimbPayBackEntries, mitReimbPayBackFooter, mitReimbPayBackLabel, mitReimbPayBackWarning, mitReimbPayrollProblem, mitReimbPayrollUndo, mitReimbPayrollUndoProblem, mitTsZoneLocalDate, mitTsZoneOf, mit_reimbursements, mit_ts_zones, mit_footer, mit_label, mit_reimb, mit_user, mit_warn, mit_why
 - `functions/user_timezone.php`: mitTsSaveZone, mit_ts_zones
 - `includes/cron_jobs.php`: mit_reimbursements, mit_timesheets
 

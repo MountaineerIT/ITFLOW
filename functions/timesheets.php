@@ -1199,6 +1199,7 @@ function timesheetPayBack(array $user_ids, $from, $to) {
             'what' => trim(($row['vendor_name'] ? $row['vendor_name'] . ' - ' : '') . strip_tags((string) $row['expense_description'])),
             'state' => intval($row['expense_reimbursement_id']) ? 'paid_back' : 'to_reimburse', 'url' => '/agent/expenses.php']);
     }
+    foreach (function_exists('mitReimbPayBackEntries') ? mitReimbPayBackEntries($user_ids, $from, $to) : [] as [$mit_user, $mit_item]) { $add($mit_user, $mit_item); } // Mountaineer IT: purchases added on tickets, not recorded yet
     return $out;
 }
 

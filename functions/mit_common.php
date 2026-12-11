@@ -65,11 +65,8 @@ function mitProductIsTangible($product_id) {
 
 /** Admin > Roles: what each level of our modules lets a role do (ITFlow's roleModuleInfo, one guarded line). */
 function mitRoleModuleInfo() {
+    // (Timesheets are ITFlow's own module since 26.12.9 - its roleModuleInfo has them)
     return [
-        'module_timesheets' => [
-            'label' => 'Timesheets', 'icon' => 'fa-user-clock', 'about' => 'Everyone keeps their own - this is for other people\'s',
-            'levels' => [1 => 'See everyone\'s and the payroll report', 2 => 'Correct them', 3 => 'Approve them'],
-        ],
         'module_dispatch' => [
             'label' => 'Dispatch', 'icon' => 'fa-th-list', 'about' => 'The dispatch board - booking needs Support at Modify too',
             'levels' => [1 => 'See the board', 2 => 'Book, move, assign and merge tickets'], 'max' => 2,
