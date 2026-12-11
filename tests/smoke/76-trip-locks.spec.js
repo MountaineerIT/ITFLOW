@@ -33,9 +33,9 @@ test.afterAll(() => {
     db.exec(`DELETE FROM trips WHERE trip_purpose = ${db.q(made.purpose)}`);
     if (made.sheet) {
         if (made.sheetBefore === null) {
-            db.exec(`DELETE FROM mit_timesheets WHERE sheet_id = ${made.sheet}`);
+            db.exec(`DELETE FROM timesheets WHERE timesheet_id = ${made.sheet}`);
         } else {
-            db.exec(`UPDATE mit_timesheets SET status = ${db.q(made.sheetBefore)} WHERE sheet_id = ${made.sheet}`);
+            db.exec(`UPDATE timesheets SET timesheet_status = ${db.q(made.sheetBefore)} WHERE timesheet_id = ${made.sheet}`);
         }
     }
 });
@@ -44,13 +44,14 @@ test('setup: a submitted timesheet day and trips on it', async ({ page }) => {
     made.tech = Number(db.val("SELECT user_id FROM users WHERE user_email = 'tech@test.test'") || 0);
     test.skip(!made.tech, 'no technician on this install');
     test.skip(db.val("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'mit_reimbursements'") !== '1', 'timesheets update not run');
-    const existing = db.one(`SELECT sheet_id, status FROM mit_timesheets WHERE user_id = ${made.tech} AND period_start = '2026-08-01'`);
+    // ITFlow's timesheets since 26.12.9
+    const existing = db.one(`SELECT timesheet_id, timesheet_status FROM timesheets WHERE timesheet_user_id = ${made.tech} AND timesheet_period_start = '2026-08-01'`);
     if (existing) {
-        made.sheet = Number(existing.sheet_id);
-        made.sheetBefore = existing.status;
-        db.exec(`UPDATE mit_timesheets SET status = 'submitted' WHERE sheet_id = ${made.sheet}`);
+        made.sheet = Number(existing.timesheet_id);
+        made.sheetBefore = existing.timesheet_status;
+        db.exec(`UPDATE timesheets SET timesheet_status = 'submitted' WHERE timesheet_id = ${made.sheet}`);
     } else {
-        made.sheet = db.insert(`INSERT INTO mit_timesheets SET user_id = ${made.tech}, period_start = '2026-08-01', period_end = '2026-08-15', status = 'submitted', submitted_at = NOW()`);
+        made.sheet = db.insert(`INSERT INTO timesheets SET timesheet_user_id = ${made.tech}, timesheet_period_start = '2026-08-01', timesheet_period_end = '2026-08-15', timesheet_status = 'submitted', timesheet_submitted_at = NOW()`);
     }
     made.lockedTrip = db.insert(`INSERT INTO trips SET trip_date = '${DAY}', trip_purpose = ${db.q(made.purpose)}, trip_source = 'Office', trip_destination = 'Client site',
         trip_miles = 12, round_trip = 0, trip_own_vehicle = 1, trip_user_id = ${made.tech}, trip_created_by = 1`);

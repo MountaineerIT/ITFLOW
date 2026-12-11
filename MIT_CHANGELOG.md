@@ -4,6 +4,23 @@ Version = ITFlow's release + our iteration (26.10.1, 26.10.2 ...). It goes up wi
 again at .1 when an ITFlow release is merged. Newest first. Shown under Admin > Update. (ITFlow's own release notes are
 CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to develop since 15 October 2026.
 
+## 26.12.9.1 - 2026-12-11
+- ITFlow 26.12.9 merged (database 4.5.6 -> 4.6.7). Several features of ours are now ITFlow's own, with your data copied across by ITFlow's
+  database update - ours are retired and ITFlow's are used from here:
+  - Timesheets and payroll (charge codes, leave banks, holidays, California rules with signing, the Team page, the Payroll report) - under
+    Timesheets in the menu, set up in Admin > Settings > Timesheets; switched on in Settings > Modules.
+  - Percentage discounts, minimum commit lines and unlimited support hours on contracts.
+  - Calendar Sync: each person connects their own Outlook calendar under Account > Calendar (it also takes CalDAV calendars - Nextcloud,
+    Fastmail, iCloud). Everyone who had Outlook connected clicks **Reconnect** there once.
+  - The Dispatch Week magnifier, invoice bulk actions and readable dark-mode emails.
+- ITFlow's own new work: credentials, assets and contacts linked to any number of each other; contacts at several locations; vendors with
+  several contacts; certificates covering several domains; re-keying the password vault (Admin > Backup); library security updates.
+- Kept on top of ITFlow's timesheets: mileage and purchases paid with payroll when a timesheet is approved (now in Admin > Settings >
+  Timesheets, "Mileage and purchases"), adding a purchase from a ticket, the warning when no mileage rate is set, and ticket time dated
+  with the time zone a person was in when they did the work.
+- Calendar Sync signs in with our Microsoft 365 certificate - no client secret to make or renew. In Admin > Settings > Mail, the Microsoft
+  365 card offers **Update permissions** for the calendar app once; after that Calendar Sync uses it (database update M073 tidies up).
+
 ## 26.12.8.3 - 2026-12-09
 - Dispatch's Week view has a magnifier: while you drag a ticket or a booking, the day under the pointer is outlined; rest on it for a moment
   and a larger copy of that day opens beside it, with a line and the time following the pointer, to drop on the exact time. Dropped on the

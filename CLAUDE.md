@@ -1967,6 +1967,40 @@ model: see DEPLOYMENT.md.
   applyTicketSla - the forced id goes through projectTicketsSlaOff too; edit_ticket logs the SLA change only when it was set; scenario-picks-project);
   the dashboard's and client overview's "To bill" tiles count parts on tickets (one guarded line each in functions/dashboard.php dashboardAttention
   and functions/client_overview.php - `mitToBillPartsCount`; smoke 85).
+- ITFlow 26.12.9 (Dec 11, 26.12.9.1 - master, 24 commits; database 4.5.6 -> 4.6.7). Like 26.12, ITFlow took in features of ours, its updates
+  copying our data: timesheets and payroll (4.5.9 - functions/timesheets.php, timesheet_california.php, timesheet_leave.php; charge_codes, timesheets,
+  timesheet_entries, timesheet_people, leave_*, timesheet_* tables; module switch config_module_enable_timesheets), percentage discounts / minimum
+  commits / unlimited contract hours (4.5.8 - *_discount_percent, products.product_never_discounted, item_minimum, contract_unlimited_hours /
+  contract_block_unlimited), Calendar Sync (4.6.6 - functions/calendar_sync*.php, calendar_connections / calendar_sync_items / calendar_busy, Account >
+  Calendar, Admin > Integrations > Calendar Sync; people Reconnect once), the Dispatch Week magnifier, invoice bulk windows, dark-mode email colours
+  (js/pretty_content.js) and our contract / client delete / API fixes. Also 4.6.0-4.6.4: credentials / assets / contacts / certificates linked many to
+  many (asset_contact_id, contact_location_id, credential_asset_id / _contact_id, certificate_domain_id, contact_vendor_id, vendors' contact columns
+  dropped - contact_assets, contact_locations, asset_credentials, contact_credentials, certificate_domains, vendor_contacts; contactOnlyLocationSql).
+  The user's choice (Dec 11): ITFlow's versions, our extras as hooks. THIS SUPERSEDES the per-feature notes above (Timesheets, Outlook calendar per tech,
+  Percentage discounts, Minimum commits, Unlimited support hours, Dispatch Week view magnifier, Emails' own colours in dark mode) wherever they differ.
+  Retired: functions/mit_timesheets.php, mit_ts_california.php, mit_ts_holidays.php, mit_leave.php, mit_timesheet_view.php, mit_invites.php,
+  mit_outlook.php, mit_discount.php, mit_minimum.php, mit_contract_unlimited.php, our timesheet pages / admin page / report / Modules switch
+  (mitModuleOn('timesheets') = ITFlow's moduleOn), agent/js/mit_dispatch_week.js, js/mit_dark_content.js, cron mit_outlook_sync (M073 removes its row
+  and our module_timesheets / notify_timesheet_* settings). Our old tables stay one release, unread. Kept on ITFlow's code:
+  - Mileage and purchases paid with payroll (functions/mit_reimbursements.php): one guarded line each in ITFlow's timesheetDecide approve
+    (`mitReimbPayrollProblem` first, then `mitReimbOnApprove` = mitReimbRecordExpenses + mitReimbPayrollClose, its words added to the message) and
+    timesheetReopen (`mitReimbPayrollUndoProblem`, `mitReimbPayrollUndo`); timesheetPayBackState (`mitReimbPayBackLabel` - "Goes to payroll") and
+    timesheetPayBackBox (`mitReimbPayBackWarning` - no rate / company-vehicle trips `[data-mit-ts-rate-missing]`, `mitReimbPayBackFooter`). Settings:
+    "Mileage and purchases" `#section-mit-payback` on ITFlow's Admin > Settings > Timesheets (`mitReimbSettingsSection` - one line before its save bar;
+    `mitReimbSettingsSave` lines into its settingsSave); the rate is ITFlow's config_mileage_rate (Settings > Billing). cron/mit_timesheets.php ("Timesheet
+    Pay-back") only runs mitReimbRecordEnded (approval off). The ticket's Add a purchase / receipts and our trip / expense locks are unchanged.
+  - Time zone history (functions/mit_ts_zones.php): `mitTsZoneLocalDate` (one line at the start of timesheetLocalDate), `mitTsZoneOf` (timesheetReplyRows'
+    zone), `mitTsSaveZone` from ITFlow's timezoneSave (mit_ts_zone_changes, from after the last submitted / approved timesheet). Scenario
+    `scenario-ts-zone-history.php`.
+  - Calendar Sync on our calendar-only app with the certificate: one line in calendarSyncMicrosoftTokenCall (mitMicrosoftTokenFields) and one in
+    calendarSyncHttp (`mitMicrosoftTestUrl` - a test install's stand-in); MIT_M365_CAL_PERMISSIONS_VERSION 3 adds agent/user/calendar_sync_return.php to
+    the app ("Update permissions" on the Microsoft 365 card), then `mitM365CalendarSyncAdopt` sets Calendar Sync's tenant / client id / the marker sealed
+    by calendarSyncSeal (never over an app typed in there); `mitM365Forget` empties it when ours. Scenario `scenario-calendar-sync-cert.php`.
+  - Round-robin skips leave on ITFlow's timesheet_entries (charge_code_kind leave) and out-of-office in calendar_busy; Dispatch's asset list marks the
+    contact's assets through contact_assets; booking site contacts use contactOnlyLocationSql. API: mit_timesheets / mit_payroll / mit_charge_codes /
+    mit_leave read ITFlow's functions (field names as before); mit_discount_percent / mit_minimum_lines / mit_unlimited_hours read ITFlow's columns
+    (mit_discount_product_id always null - QuickBooks discounts go to "Discounts go to"). .htaccess: ITFlow's caching block, draw.io left out of it.
+  Tests removed with the features (smoke 05, 19, 31, 41, 45, 47, 55-57, 59, 70, 71, 74, 75; their scenarios).
 - AI helper and ITFlow's Knowledge Base (Nov 22, 26.12.1 - the user's request: Ask Bob reads the new Knowledge Base; Write up can save to it,
   published or draft). Library: M070 `mit_ai_sources.kb_article_id` (UNIQUE, FK kb_articles CASCADE); `mitAiKbColumn` / `mitAiKbReady` (kbOn() + the
   column), `mitAiKbSource` - published (`kb_article_published_at` set), unarchived articles only (the user's choice), client 0 (any agent with Support view

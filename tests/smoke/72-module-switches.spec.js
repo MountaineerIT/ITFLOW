@@ -1,6 +1,6 @@
-// Admin > Settings > Modules: our switches saved through ITFlow's own form, and "off" really closing the module everywhere -
-// menu, pages, the timesheet's own saves, its post handlers, the report - then on again. Uses the mysql CLI for the before / after
-// check (ITFLOW_DB, default itflow).
+// Timesheets are ITFlow's own module since 26.12.9 (Admin > Settings > Modules, config_module_enable_timesheets). Ours on them follow its
+// switch: off, a ticket's ⋮ menu has no "Add a purchase", our purchase window answers "switched off" and its handler refuses; on again, they
+// are back. Uses the mysql CLI for the before / after check (ITFLOW_DB, default itflow).
 
 const { execSync } = require('child_process');
 const { test, expect } = require('@playwright/test');
@@ -8,7 +8,7 @@ const { visit, csrf } = require('./helpers');
 
 const DB = process.env.ITFLOW_DB || 'itflow';
 const sql = (q) => execSync(`mysql -N -B ${DB}`, { input: q }).toString().trim();
-const setting = (name) => sql(`SELECT COALESCE(MAX(setting_value), '1') FROM mit_settings WHERE setting_name = '${name}'`);
+const timesheetsOn = () => sql('SELECT config_module_enable_timesheets FROM settings WHERE company_id = 1');
 
 async function saveModules(page, values) {
     await visit(page, 'admin/settings_module.php');
@@ -27,44 +27,31 @@ async function saveModules(page, values) {
     expect(status).toBeLessThan(400);
 }
 
-const fs = require('fs');
-const LOG = process.env.ITFLOW_PHP_LOG;
-const logSize = () => (LOG && fs.existsSync(LOG) ? fs.statSync(LOG).size : 0);
-
-test('Timesheets switched off closes it everywhere, and on again opens it', async ({ page }) => {
-    const before = setting('module_timesheets');
-    const logFrom = logSize();
-    test.skip(before === '0', 'Timesheets are off on this install');
+test('ITFlow\'s Timesheets switch off closes our purchases on tickets too, and on again opens them', async ({ page }) => {
+    test.skip(timesheetsOn() !== '1', 'Timesheets are off on this install');
+    const ticket = sql("SELECT CONCAT(ticket_client_id, ',', ticket_id) FROM tickets WHERE ticket_closed_at IS NULL AND ticket_resolved_at IS NULL AND ticket_archived_at IS NULL AND ticket_client_id > 0 ORDER BY ticket_id DESC LIMIT 1");
+    test.skip(!ticket, 'no open ticket');
+    const [clientId, ticketId] = ticket.split(',');
+    const url = `agent/ticket.php?client_id=${clientId}&ticket_id=${ticketId}`;
+    const modal = `/agent/modals/mit_reimburse/reimburse.php?ticket_id=${ticketId}&kind=purchase`;
     try {
-        await saveModules(page, { mit_module_timesheets: false });
-        expect(setting('module_timesheets'), 'the switch was not saved').toBe('0');
-        // Other module switches untouched
-        expect(setting('module_procurement')).toBe('1');
-
-        await visit(page, 'agent/tickets.php');
-        await expect(page.locator('.app-sidebar a[href*="mit_timesheet"]'), 'menu still shows Timesheets').toHaveCount(0);
+        await saveModules(page, { config_module_enable_timesheets: false });
+        expect(timesheetsOn(), 'ITFlow\'s switch was saved').toBe('0');
+        await visit(page, url);
+        await expect(page.locator('[data-mit-reimb-menu]'), 'no Add a purchase').toHaveCount(0);
+        const answer = await page.evaluate(async (m) => (await fetch(m, { credentials: 'same-origin' })).text(), modal);
+        expect(answer, 'the purchase window').toContain('switched off');
         const token = await csrf(page);
-        await page.goto('agent/mit_timesheet.php');
-        await expect(page.locator('body')).toContainText('switched off');
-        // The "switched off" page itself must not log PHP warnings
-        if (LOG && fs.existsSync(LOG)) {
-            const added = fs.readFileSync(LOG).subarray(Math.min(logFrom, logSize())).toString();
-            expect(added.split('\n').filter((l) => /PHP (Warning|Notice|Fatal|Deprecated)/.test(l)).map((l) => l.replace(/^.*PHP /, '')), 'PHP log while Timesheets is off').toEqual([]);
-        }
-        const ajax = await page.evaluate(async (token) => {
-            const r = await fetch('/agent/mit_timesheet_ajax.php', { method: 'POST', body: new URLSearchParams({ save_day: '1', csrf_token: token }), credentials: 'same-origin' });
-            return r.status;
-        }, token);
-        expect(ajax).toBe(403);
-        const report = await page.evaluate(async () => (await fetch('/agent/reports/mit_payroll.php', { credentials: 'same-origin' })).text());
-        expect(report).not.toMatch(/Paid hours/);
-        await page.goto('agent/reports/index.php').catch(() => {});
-        expect(await page.locator('body').innerText()).not.toMatch(/Timesheets & Payroll/);
+        const posted = await page.evaluate(async ([token, ticketId]) => {
+            const r = await fetch('/agent/post.php', { method: 'POST', body: new URLSearchParams({ csrf_token: token, mit_reimb_save: '1', ticket_id: ticketId, kind: 'purchase', amount: '1', description: 'x' }), credentials: 'same-origin' });
+            return r.url;
+        }, [token, ticketId]);
+        expect(sql(`SELECT COUNT(*) FROM mit_reimbursements WHERE ticket_id = ${Number(ticketId)} AND description = 'x'`), 'nothing saved while off').toBe('0');
+        void posted;
     } finally {
-        await saveModules(page, { mit_module_timesheets: true });
+        await saveModules(page, { config_module_enable_timesheets: true });
     }
-    expect(setting('module_timesheets')).toBe('1');
-    await visit(page, 'agent/mit_timesheet.php');
-    await expect(page.locator('body')).not.toContainText('switched off');
-    await expect(page.locator('.app-sidebar a[href*="mit_timesheet"]').first()).toBeAttached();
+    expect(timesheetsOn()).toBe('1');
+    await visit(page, url);
+    await expect(page.locator('[data-mit-reimb-menu]'), 'Add a purchase back').toHaveCount(1);
 });

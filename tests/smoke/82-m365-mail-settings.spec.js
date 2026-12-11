@@ -62,7 +62,7 @@ test('Admin > Mail: our app card, its certificate marker kept on save, Connect a
 
 // Our app inside ITFlow's tabs (admin/includes/mit_m365_card.php): with Microsoft 365 picked it is the OAuth tab's "The app" section and
 // ITFlow's client ID / secret / tenant fields and redirect address step aside; "Use a different app instead" brings them back; with
-// Google picked (before saving) ITFlow's fields are back and our card returns to the top (the app still serves Outlook calendars).
+// Google picked (before saving) ITFlow's fields are back and our card returns to the top (the app still serves the calendar-only app and sign-in).
 test('Admin > Mail: the app is the OAuth tab\'s first section with Microsoft 365, ITFlow\'s fields with Google', async ({ page }) => {
     const errors = watch(page);
     const app = db.val("SELECT setting_value FROM mit_settings WHERE setting_name = 'm365_client_id'");
@@ -88,7 +88,7 @@ test('Admin > Mail: the app is the OAuth tab\'s first section with Microsoft 365
     }));
     await expect(page.locator('#section-mit-m365'), 'Google: not in the OAuth tab').toHaveCount(0);
     await expect(page.locator('#section-oauth-app'), 'ITFlow\'s fields for Google').toBeVisible();
-    expect(await page.locator('#mitM365').evaluate((el) => !el.hidden && !el.closest('#tab-oauth')), 'our card back on top (Outlook calendars)').toBe(true);
+    expect(await page.locator('#mitM365').evaluate((el) => !el.hidden && !el.closest('#tab-oauth')), 'our card back on top (the app still in use)').toBe(true);
     await expectClean(page, errors);
 });
 

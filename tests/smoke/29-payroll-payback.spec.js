@@ -1,9 +1,9 @@
-// Mileage and purchases paid with payroll (functions/mit_reimbursements.php, mitReimbItems):
-//  - one mileage rate: saved in Admin > Timesheets, it is also ITFlow's "Paid back a mile" (Log a trip offers "In their own
-//    vehicle" only while that is set);
+// Mileage and purchases paid with payroll (functions/mit_reimbursements.php) on ITFlow's timesheets (26.12.9):
+//  - our "Mileage and purchases" section on ITFlow's Admin > Settings > Timesheets saves with its form; the rate is ITFlow's own
+//    "Paid back a mile" (Log a trip offers "In their own vehicle" only while that is set);
 //  - a trip (ITFlow's Log a trip, own vehicle) and a purchase (the ticket's ⋮ menu) share the ticket's "Trips & purchases" box and
-//    the timesheet's "Mileage and purchases" box as "Goes to payroll"; approving the timesheet pays them through payroll; ITFlow
-//    then refuses to change the paid trip; reopening puts them back.
+//    ITFlow's timesheet box of what they paid for themselves as "Goes to payroll" (our label); approving the timesheet (ITFlow's Approve,
+//    our line in timesheetDecide) pays them through payroll; ITFlow then refuses to change the paid trip; reopening puts them back.
 // Uses the admin's own timesheet for this period (approved, then reopened) - skipped when it is approved already or on California
 // rules (those need the person's signature first).
 
@@ -14,35 +14,27 @@ test.describe.configure({ mode: 'serial' });
 
 const made = { clientId: 0, ticketId: 0, tripId: 0, purchase: smokeName('payroll cable') };
 const ticketUrl = () => `agent/ticket.php?client_id=${made.clientId}&ticket_id=${made.ticketId}`;
-const tsBox = (page) => page.locator('.card').filter({ has: page.locator('.card-title i.fa-receipt') }).first();
+const tsBox = (page) => page.locator('.card').filter({ has: page.locator('.card-header i.fa-receipt') }).filter({ hasText: 'Paid for themselves' }).first();
 
-test('one mileage rate: Admin > Timesheets sets ITFlow\'s too, and the labels use ITFlow\'s names', async ({ page }) => {
+test('Mileage and purchases on Admin > Settings > Timesheets: saved with ITFlow\'s form, the rate is ITFlow\'s', async ({ page }) => {
     const errors = watch(page);
-    await visit(page, 'admin/mit_timesheets.php', errors);
-    const rate = page.locator('[data-mit-mileage-rate]');
     test.skip(!featureOn('mitReimbOn'), 'Reimbursements are off');
-    await expect(rate, 'the mileage rate on Admin > Timesheets').toHaveCount(1);
-    const value = (await rate.inputValue()) || '0.7';
-    await rate.fill(value);
-    const account = page.locator('select[name="reimb_account"]');
-    if (await account.count() && (await account.inputValue()) === '0') {
-        await account.selectOption({ index: 1 });
-    }
-    await submit(page.locator('form', { has: rate }), 'mit_ts_settings_save');
-    expect(await flash(page)).toMatch(/saved/i);
-    await visit(page, 'admin/mit_timesheets.php', errors);
-    await expect(page.locator('[data-mit-rate-missing]'), 'no warning once the rate is set').toHaveCount(0);
-    const section = page.locator('[data-mit-reimb-itflow]');
-    if (await section.count()) {
-        await expect(page.locator('body')).not.toContainText('Expenses > Reimburse');
-        await expect(page.locator('select[name="reimb_payback"]')).toContainText('Expenses > To reimburse');
-    }
-    // ITFlow's own rate is the same
-    await visit(page, 'admin/settings_invoice.php', errors);
-    const itflow = page.locator('[name="config_mileage_rate"]');
-    if (await itflow.count()) {
-        expect(Number(await itflow.inputValue()), 'ITFlow\'s Paid back a mile').toBeCloseTo(Number(value), 4);
-    }
+    await visit(page, 'admin/settings_timesheet.php', errors);
+    const section = page.locator('[data-mit-reimb-settings]');
+    await expect(section, 'our section on ITFlow\'s page').toHaveCount(1);
+    await expect(section.locator('select[name="mit_reimb_payback"]')).toContainText('Expenses > To reimburse');
+    await expect(section.locator('a[href*="config_mileage_rate"]'), 'the rate is ITFlow\'s - a link to it').toHaveCount(1);
+    const form = page.locator('form:has(button[name=edit_timesheet_settings])');
+    await form.locator('select[name="mit_reimb_payback"]').selectOption('payroll');
+    const account = form.locator('select[name="mit_reimb_account"]');
+    const was = await account.inputValue();
+    await account.selectOption({ index: was === '0' ? 1 : 0 });
+    await submit(form, 'edit_timesheet_settings');
+    expect(await flash(page), 'ITFlow\'s save message names ours').toMatch(/Paid from/);
+    await visit(page, 'admin/settings_timesheet.php', errors);
+    // Put the account back (an account is needed to approve with payroll)
+    await page.locator('form:has(button[name=edit_timesheet_settings]) select[name="mit_reimb_account"]').selectOption(was === '0' ? { index: 1 } : was);
+    await submit(page.locator('form:has(button[name=edit_timesheet_settings])'), 'edit_timesheet_settings');
 });
 
 // No mileage rate: ITFlow's Log a trip hides "In their own vehicle", and our note in its window says why (mitReimbTripRateNote - one line in
@@ -65,9 +57,9 @@ test('a trip and a purchase go to payroll: one box, the timesheet, approve pays 
     test.setTimeout(120000);
     const errors = watch(page);
     // The admin's own timesheet must be open and not on California rules
-    await visit(page, 'agent/mit_timesheet.php', errors);
-    test.skip(await page.locator('a[href*="mit_ts_reopen"]').count() > 0, 'this period is approved already');
-    test.skip(await page.locator('[data-mit-ts-submit] .fa-file-signature').count() > 0, 'California rules - approving needs a signature');
+    await visit(page, 'agent/timesheet.php', errors);
+    test.skip(await page.locator('button[name=reopen_timesheet]').count() > 0, 'this period is approved already');
+    test.skip(await page.locator('[data-timesheet-submit] .fa-file-signature').count() > 0, 'California rules - approving needs a signature');
     test.skip(await page.locator('[data-modal-url*="decision=approve"]').count() === 0, 'approval is off');
 
     // A ticket for the first client
@@ -103,35 +95,42 @@ test('a trip and a purchase go to payroll: one box, the timesheet, approve pays 
     await expect(box.locator('[data-mit-reimb-in-trips] [data-mit-reimb-state]')).toHaveText('Goes to payroll');
     made.tripId = Number(/id=(\d+)/.exec(await box.locator('a[data-modal-url*="trip.php?id="]').first().getAttribute('data-modal-url'))[1]);
 
-    // The timesheet lists both, waiting for payroll
-    await visit(page, 'agent/mit_timesheet.php', errors);
+    // ITFlow's timesheet box lists both, waiting for payroll (our label, our footer)
+    await visit(page, 'agent/timesheet.php', errors);
     const line = (text) => tsBox(page).locator('.list-group-item', { hasText: text });
-    await expect(tsBox(page).locator('.card-title')).toHaveText('Mileage and purchases');
-    await expect(line(made.purchase).locator('[data-mit-reimb-state]')).toHaveText('Goes to payroll');
-    await expect(line('Smoke payroll client').locator('[data-mit-reimb-state]')).toHaveText('Goes to payroll');
+    await expect(line(made.purchase)).toContainText('Goes to payroll');
+    await expect(line('Smoke payroll client')).toContainText('Goes to payroll');
+    await expect(tsBox(page).locator('[data-mit-reimb-footer]')).toContainText('Paid with payroll');
 
     // Approve: paid through payroll
     await page.locator('[data-modal-url*="decision=approve"]').first().click();
     modal = page.locator('.modal.show').last();
     await modal.locator('form').waitFor();
-    await submit(modal, 'mit_ts_decide');
+    await submit(modal, 'decide_timesheet');
     expect(await flash(page), 'approved and paid').toMatch(/paid through payroll/i);
-    await visit(page, 'agent/mit_timesheet.php', errors);
-    await expect(line(made.purchase).locator('[data-mit-reimb-state]')).toContainText('Paid through payroll');
-    await expect(line('Smoke payroll client').locator('[data-mit-reimb-state]')).toContainText('Paid through payroll');
+    await visit(page, 'agent/timesheet.php', errors);
+    await expect(line(made.purchase)).toContainText('Paid back');
+    await expect(line('Smoke payroll client')).toContainText('Paid back');
 
     // ITFlow won't change the trip payroll paid
     modal = await openModal(page, `modals/trip/trip_edit.php?id=${made.tripId}`, 'lg');
     await submit(modal, 'edit_trip');
     expect(await flash(page), 'ITFlow refuses').toMatch(/paid through payroll/i);
 
-    // Reopen: back to waiting for payroll
-    await visit(page, 'agent/mit_timesheet.php', errors);
-    // The page's address as the Referer, so the handler sends us back here (none -> index.php, whose refresh raced the next visit)
-    await page.goto(new URL(await page.locator('a[href*="mit_ts_reopen"]').getAttribute('href'), page.url()).href, { referer: page.url() });
-    await visit(page, 'agent/mit_timesheet.php', errors);
-    await expect(line(made.purchase).locator('[data-mit-reimb-state]')).toHaveText('Goes to payroll');
-    await expect(line('Smoke payroll client').locator('[data-mit-reimb-state]')).toHaveText('Goes to payroll');
+    // Reopen (ITFlow's button): back to waiting for payroll
+    await visit(page, 'agent/timesheet.php', errors);
+    await page.evaluate(() => {
+        const form = document.getElementById('timesheetForm');
+        const button = form.querySelector('button[name=reopen_timesheet]');
+        const input = Object.assign(document.createElement('input'), { type: 'hidden', name: 'reopen_timesheet', value: button.value });
+        form.append(input);
+        HTMLFormElement.prototype.submit.call(form);
+    });
+    await page.waitForLoadState('load');
+    expect(await flash(page), 'reopened, payroll undone').toMatch(/waiting for payroll again/i);
+    await visit(page, 'agent/timesheet.php', errors);
+    await expect(line(made.purchase)).toContainText('Goes to payroll');
+    await expect(line('Smoke payroll client')).toContainText('Goes to payroll');
 });
 
 test.afterAll(async ({ browser }) => {
