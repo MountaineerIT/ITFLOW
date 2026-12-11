@@ -352,7 +352,13 @@ if (isset($_GET['delete_client'])) {
         redirect();
     }
 
-    // Everything that was only theirs, the way each kind of record is deleted on its own (functions/client.php)
+    // Not while their tickets' time is on a timesheet waiting for approval (functions/timesheets.php)
+    if (($timesheet_held = timesheetDeleteBlocked(0, $client_id)) !== '') {
+        flashAlert(escapeHtml($timesheet_held), 'error');
+        redirect();
+    }
+
+    // Everything that was only theirs goes with them (functions/client.php)
     clientDeleteForGood($client_id);
 
     logAudit("Client", "Delete", "$session_name deleted Client $client_name and all associated data");

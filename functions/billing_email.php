@@ -818,6 +818,7 @@ function billingPaymentReceiptSend(array $applied, array $payment, $notify = fal
     $sent = billingEmailQueue(billingEmailRecipients($first['client_id']), $subject, $email);
     if ($sent) {
         foreach ($applied as $entry) {
+            // Under the status it has now, paid or partly paid - a receipt doesn't make it Sent
             billingLog('invoice', $entry['invoice']['invoice_id'], getFieldById('invoices', $entry['invoice']['invoice_id'], 'invoice_status'), 'Payment receipt emailed to ' . implode(', ', $sent));
         }
     }

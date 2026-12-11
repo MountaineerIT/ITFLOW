@@ -23,12 +23,17 @@ if (!empty($client_id)) {
         exit();
     }
 
+    // Not while their tickets' time is on a timesheet waiting for approval (functions/timesheets.php)
+    if (!empty($client_name) && ($timesheet_held = timesheetDeleteBlocked(0, $client_id)) !== '') {
+        echo json_encode(['success' => 'False', 'message' => $timesheet_held]);
+        exit();
+    }
+
     if (!empty($client_name)) {
-        // Everything that was only theirs, as Clients > Delete does (functions/client.php)
+        // Everything that was only theirs goes with them, as from the client's page (functions/client.php)
         $delete_count = clientDeleteForGood($client_id);
 
         if ($delete_count) {
-
             // Logging
             logAudit("Client", "Delete", "$client_name and all associated data via API ($api_key_name)");
         }
