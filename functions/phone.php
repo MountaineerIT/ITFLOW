@@ -41,7 +41,7 @@ function phoneSystemKinds(): array
             // A call's own page there, by its uuid - with its recording
             'call_path' => '/app/xml_cdr/xml_cdr_details.php?id=',
         ],
-    ];
+    ] + (function_exists('mitPhoneSystemKinds') ? mitPhoneSystemKinds() : []); // Mountaineer IT - 3CX
 }
 
 /** The kind of a phone_systems row, or null when this ITFlow doesn't know it */

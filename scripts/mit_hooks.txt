@@ -31,12 +31,16 @@ hook	admin/database_updates/4.6.6.php	mit_outlook_events	2
 hook	admin/database_updates/4.6.6.php	mit_outlook_links	2
 hook	admin/debug.php	mit_feedback_card	1
 hook	admin/identity_providers.php	mit_m365_signin_card	2
+hook	admin/modals/phone/phone_system_edit.php	mitPhone3cxEditFields	2
+hook	admin/modals/phone/phone_system_setup.php	mitPhone3cxSetupFile	2
+hook	admin/modals/phone/phone_system_setup.php	mit_setup	2
 hook	admin/modals/role/role_add.php	mitBoardRoleField	2
 hook	admin/modals/role/role_edit.php	mitBoardRoleField	2
 hook	admin/oauth_microsoft_mail_callback.php	mitMicrosoftTokenFields	2
 hook	admin/oauth_microsoft_mail_callback.php	mit_m365	1
 hook	admin/oauth_microsoft_mail_callback.php	mit_token_fields	4
 hook	admin/oauth_microsoft_mail_callback.php	mit_token_url	3
+hook	admin/post/phone.php	mitPhone3cxEditSave	2
 hook	admin/post/roles.php	mitBoardRoleSave	4
 hook	admin/post/roles.php	mit_boards_changed	2
 hook	admin/post/settings_company.php	mitBrandLogoProblem	2
@@ -260,6 +264,7 @@ hook	agent/unbilled_time.php	mit_to_bill	9
 hook	agent/user/post/profile.php	mitSessionRestamp	1
 hook	agent/user/post/profile.php	mitThemeSavePreference	1
 hook	agent/user/user_preferences.php	mitThemePreferenceField	1
+hook	api/phone/hook.php	mitPhone3cxRefusesHook	2
 hook	api/v1/billing_lines.php	mitQboApiCheck	2
 hook	api/v1/clients/delete.php	mitQboClientLock	2
 hook	api/v1/contracts/read.php	mitApiExtras	2
@@ -326,6 +331,7 @@ hook	functions.php	mit_list_views	1
 hook	functions.php	mit_m365	1
 hook	functions.php	mit_ninjaone	1
 hook	functions.php	mit_notifications	1
+hook	functions.php	mit_phone_3cx	1
 hook	functions.php	mit_procurement	1
 hook	functions.php	mit_profit	1
 hook	functions.php	mit_projects	1
@@ -405,6 +411,7 @@ hook	functions/labor_cost.php	mit_profit	2
 hook	functions/logging.php	mitDevMode	2
 hook	functions/mail_graph.php	mitMicrosoftTokenFields	4
 hook	functions/mail_graph.php	mit_m365	2
+hook	functions/phone.php	mitPhoneSystemKinds	2
 hook	functions/products.php	mitQboInvoiceLock	2
 hook	functions/purchase_orders.php	mitPoMayApproveOwn	2
 hook	functions/purchase_orders.php	mitPoSeenTotalProblem	2
@@ -614,6 +621,7 @@ ours	admin/mit_qbo_callback.php
 ours	admin/mit_usage_connectors.php
 ours	admin/modals/mit_boards/board.php
 ours	admin/modals/mit_holidays/holiday_edit.php
+ours	admin/modals/mit_phone_3cx/setup.php
 ours	admin/post/mit_ai_helper.php
 ours	admin/post/mit_align.php
 ours	admin/post/mit_boards.php
@@ -624,6 +632,7 @@ ours	admin/post/mit_holidays.php
 ours	admin/post/mit_m365.php
 ours	admin/post/mit_ninjaone.php
 ours	admin/post/mit_no_response_settings.php
+ours	admin/post/mit_phone_3cx.php
 ours	admin/post/mit_qbo.php
 ours	admin/post/mit_usage_connectors.php
 ours	admin/post/mit_usage_settings.php
@@ -644,6 +653,7 @@ ours	agent/mit_dispatch_ajax.php
 ours	agent/mit_feedback_ajax.php
 ours	agent/mit_invoice_approvals.php
 ours	agent/mit_ninjaone_ajax.php
+ours	agent/mit_phone_3cx_pop.php
 ours	agent/mit_qbo_batch.php
 ours	agent/mit_qbo_batches.php
 ours	agent/mit_receipt.php
@@ -665,6 +675,7 @@ ours	agent/post/mit_qbo.php
 ours	agent/post/mit_reimbursements.php
 ours	agent/post/mit_usage.php
 ours	agent/reports/mit_boards.php
+ours	api/phone/mit_3cx.php
 ours	api/v1/mit_boards/move.php
 ours	api/v1/mit_boards/read.php
 ours	api/v1/mit_charge_codes/read.php
@@ -720,6 +731,7 @@ ours	functions/mit_m365.php
 ours	functions/mit_m365_signin.php
 ours	functions/mit_ninjaone.php
 ours	functions/mit_notifications.php
+ours	functions/mit_phone_3cx.php
 ours	functions/mit_procurement.php
 ours	functions/mit_procurement_extras.php
 ours	functions/mit_procurement_parts.php

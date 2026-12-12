@@ -28,6 +28,7 @@ if (isset($_POST['save_phone_system'])) {
     $name = $after['phone_system_name'];
     if ($before) {
         $lines = phoneSystemChangeLines($before, $after);
+        $lines = array_merge($lines, function_exists('mitPhone3cxEditSave') ? mitPhone3cxEditSave($before, $_POST) : []); // Mountaineer IT - 3CX's switches
         if (!$lines) {
             flashAlert('Nothing changed on <strong>' . escapeHtml($name) . '</strong>', 'info');
             redirect();

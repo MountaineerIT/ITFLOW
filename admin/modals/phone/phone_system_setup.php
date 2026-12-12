@@ -17,6 +17,7 @@ $phone_system_id = intval($row['phone_system_id']);
 $name = phoneSystemName($row);
 $kind = phoneKind($row);
 $heard = $row['phone_system_heard_at'];
+if (function_exists('mitPhone3cxSetupFile') && ($mit_setup = mitPhone3cxSetupFile($row)) !== '') { require $mit_setup; exit; } // Mountaineer IT - 3CX's own steps
 
 // What goes in FreeSWITCH's XML - & written as &amp; there
 $xml = function (string $url) {

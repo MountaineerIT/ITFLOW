@@ -293,6 +293,18 @@ return [
         'watch' => ['updateInvoiceStatusFromPayments', 'billingStripeBook', 'recurringInvoiceGenerate', 'productRepriceApply', 'income_import', 'billingTimeInvoice', 'product_category_id', 'invoice_category_id'],
         'overlap' => ['quickbooks', 'qbo', 'xero', 'accounting_sync', 'intuit'],
     ],
+    'phone_3cx' => [
+        'name' => '3CX phone system (CRM template: caller names, call records, pop-ups, switches)',
+        'files' => ['functions/mit_phone_3cx.php', 'api/phone/mit_3cx.php', 'agent/mit_phone_3cx_pop.php', 'admin/modals/mit_phone_3cx/*.php', 'admin/post/mit_phone_3cx.php'],
+        'tests' => ['tests/scenarios/scenario-phone-3cx.php', 'tests/smoke/38-phone-3cx.spec.js'],
+        'assumes' => [
+            'ITFlow\'s phone systems (functions/phone.php, database 4.1.4): phoneSystemKinds() lists the kinds; api/phone/phone_system.php checks the key and sets $phone_system / $phone_reply; phoneCallSave() takes a call record shaped like phoneCdrParse()\'s.',
+            'phoneWho / phoneCallerName name a number; phoneUsersForLine finds agents by user_config_phone_line (extension@domain); phonePopCalls / phonePopCall draw pop-ups from phone_events (ringing / outgoing / answered / ended / missed).',
+            'The Setup window (admin/modals/phone/phone_system_setup.php) sets $row, $phone_system_id, $name, $heard before its FusionPBX steps; the Edit window and save_phone_system (admin/post/phone.php) use phoneSystemChangeLines for the audit log.',
+        ],
+        'watch' => ['function phoneSystemKinds(', 'function phoneCallSave(', 'function phoneWho(', 'function phoneUsersForLine(', 'function phonePopCall(', 'function phoneDomain(', 'phone_event_at', 'save_phone_system', 'phoneSystemChangeLines'],
+        'overlap' => ['3cx', 'crm_template', 'call_journal'],
+    ],
     'usage' => [
         'name' => 'Usage billing (counts on recurring lines, connectors, API)',
         'files' => ['tests/mocks/usage/*', 'functions/mit_usage*.php', 'agent/mit_usage_review.php', 'agent/post/mit_usage.php', 'admin/includes/mit_usage_card.php', 'admin/post/mit_usage_*.php', 'admin/mit_usage_connectors.php', 'api/v1/mit_usage/*.php', 'cron/mit_usage.php'],

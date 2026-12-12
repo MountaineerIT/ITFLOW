@@ -220,6 +220,9 @@ if ($count("SELECT COUNT(*) FROM mit_settings WHERE setting_name = 'm365_cal_cli
 if ($n = $count("SELECT COUNT(*) FROM mit_order_item_links") + $count("SELECT COUNT(*) FROM mit_po_item_projects")) {
     $after[] = "Purchasing: purchase orders, items to order and receiving are ITFlow's own (26.12) and stay. Lost: $n links of ours - which ticket, project or invoice an item was ordered for, PO lines' projects (mit_order_item_links / mit_po_item_projects), and what our receiving did for them (ticket notes, asset links, stock given back to an invoice line).";
 }
+if ($n = $count("SELECT COUNT(*) FROM phone_systems WHERE phone_system_kind = 'mit3cx'")) {
+    $after[] = "3CX ($n phone system" . ($n === 1 ? '' : 's') . "): ours (functions/mit_phone_3cx.php) - stock ITFlow shows it as \"Unknown kind\" and turns away what 3CX sends; calls already kept stay on the Calls page.";
+}
 // Timesheets are ITFlow's own since 26.12.9 (its 4.5.9 copied ours) and stay; what is ours on them stops
 if ($count("SELECT COUNT(*) FROM reimbursements WHERE reimbursement_reference LIKE 'Payroll - timesheet %'") || $count("SELECT COUNT(*) FROM mit_ts_zone_changes WHERE effective_at > '1970-01-02'")) {
     $after[] = "Timesheets: ITFlow's own (26.12.9) and stay. Ours on them stops: approving no longer pays mileage and purchases with payroll (they wait in Trips > To pay back and Expenses > To reimburse), "

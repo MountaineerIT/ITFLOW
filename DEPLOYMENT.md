@@ -261,6 +261,8 @@ break stock ITFlow, and lists what stops working after a move.
 - **Recurring invoices kept as a draft** (26.12.10.1) – stock ITFlow 26.12.10 and later email every invoice a recurring invoice makes
   while outgoing mail is set up. Ours keeps the ones set to "Kept as a draft to check" (`mit_recurring_invoice_drafts`) as drafts; after
   a move they are emailed, so check that list first (and our QuickBooks hold - every invoice a draft while QuickBooks is connected - goes too).
+- **3CX** (26.12.10.1) – ours. Stock ITFlow knows only FusionPBX: a 3CX phone system shows as "Unknown kind" and what 3CX
+  sends is turned away (caller names, call records, pop-ups stop). Calls already kept stay on the Calls page and their tickets.
 - **Microsoft 365 email** – ours signs in with a certificate and sends/receives through Microsoft
   Graph. On stock ITFlow add a client secret to the app in Entra, paste it under Settings > Mail >
   OAuth, and switch SMTP AUTH / IMAP back on for the mailbox.

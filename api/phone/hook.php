@@ -11,6 +11,7 @@
  */
 
 require_once __DIR__ . '/phone_system.php';
+if (function_exists('mitPhone3cxRefusesHook') && mitPhone3cxRefusesHook($phone_system)) { $phone_reply(200, 'OK - desk phones are off for this system'); } // Mountaineer IT
 
 $phone_body = $_SERVER['REQUEST_METHOD'] === 'POST' ? (string) file_get_contents('php://input', false, null, 0, PHONE_HOOK_MAX_BYTES + 1) : '';
 $phone_event = phoneHookEvent($_GET, $phone_body, (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''));

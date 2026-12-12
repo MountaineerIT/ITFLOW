@@ -2041,6 +2041,25 @@ model: see DEPLOYMENT.md.
   Side menu (Dec 11, the user's choice): ITFlow's Timesheets entry moved out of TOOLS under a TIME heading of our own (`[data-mit-nav-time]`) just
   before it - in agent/includes/side_nav.php the Timesheets block now comes before the TOOLS heading, whose condition no longer counts Timesheets. Smoke:
   last test of 87.
+- 3CX phone system (Dec 12, 26.12.10.1 - the user's office 3CX, latest version; the user chose: work as ITFlow's phone systems do, each feature
+  switchable): `functions/mit_phone_3cx.php` (ours, required from functions.php), no tables. A kind `mit3cx` added to ITFlow's phoneSystemKinds()
+  (one `+ mitPhoneSystemKinds()` line in functions/phone.php). 3CX can't send FreeSWITCH call records, so it uses its server-side CRM template:
+  `mitPhone3cxTemplate($system)` (downloaded from the Setup window - GET `mit_3cx_template` in `admin/post/mit_phone_3cx.php`, audit-logged; uploaded
+  in 3CX's Integrations > CRM) has 3CX POST JSON to `api/phone/mit_3cx.php` (ITFlow's phone_system.php key check; 3CX keys only, POST only):
+  ?action=lookup {number} as a call rings / is dialled -> `mitPhone3cxLookup` (phoneWho / phoneCallerName; JSON {contact: {id, first_name, last_name,
+  company, email, url}}), ?action=call at the end (reserved scenario ReportCall - "Enable Call Journaling" must be declared and ticked) {number,
+  type Inbound | Outbound | Missed | Notanswered, agent = extension, duration, talk_seconds, start_utc, end_utc} -> `mitPhone3cxCdr` builds a call
+  record like phoneCdrParse()'s (uuid "3cx-" + hash of system / number / extension / type / start, so a resent journal updates) -> ITFlow's phoneCallSave,
+  and `mitPhone3cxPop` writes phone_events (ringing / outgoing, answered, ended / missed at their own times) for agents whose desk line is
+  extension@`mitPhone3cxDomain` (the address's host, else "3cx") so ITFlow's pop-up shows it after the call with Add to Ticket. 3CX journals only calls
+  whose lookup matched, so the lookup "matches" an unknown number as itself while call records are on. A variable 3CX leaves unfilled ("[Name]") reads
+  as empty. Switches per system (`mitPhone3cxOn` - mit_settings phone3cx_<id>_<feature>): calls, names, app_pop (ContactUrl -> `agent/mit_phone_3cx_pop.php`,
+  phonePopCall's card on a page), itflow_pop, phones (default off; one guarded line at the top of ITFlow's api/phone/hook.php turns the system's desk
+  phones away). Hooks, one line each: phone_system_setup.php (`mitPhone3cxSetupFile` -> our `admin/modals/mit_phone_3cx/setup.php`, then exit),
+  phone_system_edit.php (`mitPhone3cxEditFields` - `[data-mit-phone-3cx-switch]`), admin/post/phone.php save_phone_system (`mitPhone3cxEditSave` lines
+  into the audit log). Not built: a ringing pop inside ITFlow (3CX doesn't say which extension rings at lookup; its Call Control API needs 8SC+
+  Enterprise and a held websocket), recordings (not in the journal). 3cx.com was not reachable when built - the template follows published V20
+  templates; the first real call confirms it. Scenario `scenario-phone-3cx.php`, smoke `38-phone-3cx.spec.js`.
 - AI helper and ITFlow's Knowledge Base (Nov 22, 26.12.1 - the user's request: Ask Bob reads the new Knowledge Base; Write up can save to it,
   published or draft). Library: M070 `mit_ai_sources.kb_article_id` (UNIQUE, FK kb_articles CASCADE); `mitAiKbColumn` / `mitAiKbReady` (kbOn() + the
   column), `mitAiKbSource` - published (`kb_article_published_at` set), unarchived articles only (the user's choice), client 0 (any agent with Support view

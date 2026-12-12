@@ -5,6 +5,13 @@ again at .1 when an ITFlow release is merged. Newest first. Shown under Admin > 
 CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to develop since 15 October 2026.
 
 ## 26.12.10.1 - 2026-12-11
+- 3CX joins ITFlow's phone systems (Admin > Integrations > Phone Systems > New Phone System > 3CX). Download its CRM template from the Setup window and add it in 3CX (Integrations > CRM). Then:
+  - 3CX's app and phones show who is calling - the contact and their client.
+  - Every call is kept in ITFlow when it ends - on the Calls page and the contact, with Add to Ticket and the missed calls count.
+  - The 3CX app can open ITFlow as a call comes in: who it is, their open tickets and New Ticket.
+  - The agent who took a call gets ITFlow's pop-up when it ends, with Add to Ticket (each agent picks their extension under Preferences > My desk phone).
+  - Yealink desk phones can report to ITFlow too (starts off - 3CX's phone template has to be changed).
+  - Each of these has its own switch in the system's Edit window.
 - ITFlow 26.12.10 merged (database 4.6.7 -> 4.7.2). ITFlow's own changes include:
   - Finance > Income is now Finance > Payments (a client's Income tab is Payments too).
   - A client in another time zone shows their local time on their pages.
