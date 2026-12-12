@@ -118,6 +118,8 @@ if (!empty($_GET['expire_days'])) {
     $expire_days = '';
     $expire_query = '';
 }
+// How many of the filters under More filters are on - shown on its button
+$more_filters = ($rmm_filter !== '' ? 1 : 0) + ($expire_days !== '' ? 1 : 0);
 
 // Extra columns, picked from the filter bar
 $extra_column_options = [
@@ -173,19 +175,19 @@ foreach ($asset_type_tabs as $tab_key => $tab) {
 
 $sql = mysqli_query(
     $mysqli,
-    "SELECT SQL_CALC_FOUND_ROWS asset_archived_at, asset_client_id, asset_contact_id, asset_description, asset_favorite,
+    "SELECT SQL_CALC_FOUND_ROWS asset_archived_at, asset_client_id, asset_description, asset_favorite,
         asset_id, asset_install_date, asset_location_id, asset_make, asset_model, asset_name, asset_os, asset_physical_location,
         asset_purchase_date, asset_serial, asset_status, asset_type, asset_uri, asset_uri_2,
         asset_uri_client, asset_warranty_expire, client_id, client_name,
-        contact_archived_at, contact_name, contact_photo, interface_ip, interface_ipv6, interface_mac,
+        " . assetContactNamesSql() . " AS contact_name, interface_ip, interface_ipv6, interface_mac,
         location_archived_at, location_name FROM assets
     LEFT JOIN clients ON asset_client_id = client_id
-    LEFT JOIN contacts ON asset_contact_id = contact_id
     LEFT JOIN locations ON asset_location_id = location_id
     LEFT JOIN asset_interfaces ON interface_asset_id = asset_id AND interface_primary = 1
     WHERE $archive_query
     $tag_query
-    AND (asset_name LIKE '%$q%' OR asset_description LIKE '%$q%' OR asset_type LIKE '%$q%' OR interface_ip LIKE '%$q%' OR interface_ipv6 LIKE '%$q%' OR interface_mac LIKE '%$q%' OR asset_make LIKE '%$q%' OR asset_model LIKE '%$q%' OR asset_serial LIKE '%$q%' OR asset_os LIKE '%$q%' OR contact_name LIKE '%$q%' OR location_name LIKE '%$q%' OR client_name LIKE '%$q%'
+    AND (asset_name LIKE '%$q%' OR asset_description LIKE '%$q%' OR asset_type LIKE '%$q%' OR interface_ip LIKE '%$q%' OR interface_ipv6 LIKE '%$q%' OR interface_mac LIKE '%$q%' OR asset_make LIKE '%$q%' OR asset_model LIKE '%$q%' OR asset_serial LIKE '%$q%' OR asset_os LIKE '%$q%' OR location_name LIKE '%$q%' OR client_name LIKE '%$q%'
+        OR asset_id IN (SELECT asset_id FROM contact_assets JOIN contacts USING (contact_id) WHERE contact_name LIKE '%$q%')
         OR asset_id IN (SELECT asset_tag_asset_id FROM asset_tags JOIN tags ON tag_id = asset_tag_tag_id WHERE tag_name LIKE '%$q%'))
     AND ($type_query)
     " . clientScopeSql('asset_client_id') . "
@@ -209,6 +211,7 @@ $asset_list_specs = assetSpecsFor(array_keys($assets));
 
 // Tags, rack positions and what its RMM says of each for the whole page in three queries, not three per row
 $assets_tags = tagsForRecords('asset', array_keys($assets));
+$assets_contacts = assetContacts(array_keys($assets));
 $assets_linked = assetLinkedNames(array_keys($assets)); // what each is linked to - a printer's knife unit
 $assets_rmm = $rmm_set_up ? rmmDevicesForAssets(array_keys($assets)) : [];
 $assets_racked = [];
@@ -235,7 +238,7 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
             <?php if ($can_edit) { ?>
             <div class="btn-group">
                 <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/asset/asset_add.php?<?= $client_url ?>&type=<?= $type_filter ?>">
-                    <i class="fas fa-plus me-2"></i>New <?= $type_filter ? $asset_type_tabs[$type_filter]['new'] : 'Asset' ?>
+                    <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New <?= $type_filter ? $asset_type_tabs[$type_filter]['new'] : 'Asset' ?></span>
                 </button>
                 <button type="button" class="btn btn-primary dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-label="More actions"></button>
                 <div class="dropdown-menu">
@@ -260,25 +263,6 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
         </div>
     </div>
 
-    <?php if ($tab_counts['']) { ?>
-        <!-- Kind of asset -->
-        <div class="card-header py-2 itflow-asset-tabs">
-            <nav class="nav nav-pills flex-nowrap overflow-auto">
-                <a class="nav-link text-nowrap <?= $type_filter === '' ? 'active' : '' ?>" href="?<?= $url_query_strings_sort ?>&type=">
-                    All <span class="badge rounded-pill ms-1"><?= number_format(intval($tab_counts[''])) ?></span>
-                </a>
-                <?php foreach ($asset_type_tabs as $tab_key => $tab) {
-                    if (!$tab_counts[$tab_key] && $type_filter !== $tab_key) {
-                        continue;
-                    } ?>
-                    <a class="nav-link text-nowrap <?= $type_filter === $tab_key ? 'active' : '' ?>" href="?<?= $url_query_strings_sort ?>&type=<?= $tab_key ?>">
-                        <i class="fas fa-fw <?= $tab['icon'] ?> me-1"></i><?= $tab['label'] ?> <span class="badge rounded-pill ms-1"><?= number_format(intval($tab_counts[$tab_key])) ?></span>
-                    </a>
-                <?php } ?>
-            </nav>
-        </div>
-    <?php } ?>
-
     <div class="card-header py-3">
         <form autocomplete="off">
             <?php if ($client_url) { ?>
@@ -287,14 +271,15 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
             <input type="hidden" name="type" value="<?= $type_filter ?>">
             <input type="hidden" name="archived" value="<?= $archived ?>">
             <div class="row g-2 align-items-center">
-                <div class="<?= $rmm_set_up ? 'col-xl-2' : 'col-xl-3' ?> col-lg-4 col-md-6">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
-                        <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search <?= strtolower($search_noun) ?>, IPs, serials...">
+                        <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search <?= strtolower($search_noun) ?>..." title="Name, IPs, serial numbers">
+                        <button class="btn btn-outline-secondary<?= $more_filters ? ' itflow-filter-on' : '' ?>" title="More filters" type="button" data-bs-toggle="collapse" data-bs-target="#assetMoreFilters" aria-expanded="<?= $more_filters ? 'true' : 'false' ?>"><i class="fas fa-sliders-h"></i><?php if ($more_filters) { ?><span class="ms-1"><?= $more_filters ?></span><?php } ?></button>
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
                 <?php if ($client_url) { ?>
-                <div class="col-xl col-lg-4 col-md-6">
+                <div class="col-lg-2 col-md-6">
                     <select class="form-select select2" name="location" onchange="this.form.submit()">
                         <option value="">- Any location -</option>
                         <?php
@@ -314,7 +299,7 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                     </select>
                 </div>
                 <?php } else { ?>
-                <div class="col-xl col-lg-4 col-md-6">
+                <div class="col-lg-2 col-md-6">
                     <select class="form-select select2" name="client" onchange="this.form.submit()">
                         <option value="" <?php if ($client == "") { echo "selected"; } ?>>- Any client -</option>
                         <?php
@@ -335,7 +320,7 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                     </select>
                 </div>
                 <?php } ?>
-                <div class="col-xl col-lg-4 col-md-6">
+                <div class="col-lg-2 col-md-6">
                     <select class="form-select select2" name="status" onchange="this.form.submit()">
                         <option value="">- Any status -</option>
                         <?= categoryFilterOptionsHtml('asset_status', $status_filter, "SELECT DISTINCT asset_status FROM assets
@@ -344,7 +329,7 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                             " . clientScopeSql('asset_client_id') . " $client_query") ?>
                     </select>
                 </div>
-                <div class="col-xl col-lg-3 col-md-6">
+                <div class="col-lg-2 col-md-6">
                     <select onchange="this.form.submit()" class="form-select select2" name="tags[]" data-placeholder="- Any tag -" multiple>
                         <?php
                         // Tags in use on assets in this scope, plus any already picked
@@ -366,33 +351,7 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                         <?php } ?>
                     </select>
                 </div>
-                <?php if ($rmm_set_up) { ?>
-                    <div class="col-xl col-lg-3 col-md-6">
-                        <select class="form-select select2" name="rmm" onchange="this.form.submit()" aria-label="<?= escapeHtml($rmm_short) ?>">
-                            <option value="">- <?= escapeHtml($rmm_short) ?> -</option>
-                            <?php foreach ($rmm_filters as $rmm_key => $rmm_label) { ?>
-                                <option value="<?= $rmm_key ?>" <?= $rmm_filter === $rmm_key ? 'selected' : '' ?>><?= escapeHtml($rmm_label) ?></option>
-                            <?php } ?>
-                        </select>
-                    </div>
-                <?php } ?>
-                <div class="col-xl col-lg-3 col-md-6">
-                    <select class="form-select select2" name="expire_days" onchange="this.form.submit()">
-                        <option value="" <?php if ($expire_days == "") { echo "selected"; } ?>>- Any warranty -</option>
-                        <option value="expired" <?php if ($expire_days === "expired") { echo "selected"; } ?>>Expired</option>
-                        <?php foreach ([7, 30, 45, 60, 90] as $expire_option) { ?>
-                            <option value="<?= $expire_option ?>" <?php if ($expire_days === $expire_option) { echo "selected"; } ?>>Expiring in <?= $expire_option ?> days</option>
-                        <?php } ?>
-                    </select>
-                </div>
-                <div class="col-xl col-lg-3 col-md-6">
-                    <select onchange="this.form.submit()" class="form-select select2" name="show_column[]" data-placeholder="- More columns -" multiple>
-                        <?php foreach ($extra_column_options as $column_key => $column_label) { ?>
-                            <option value="<?= $column_key ?>" <?php if (in_array($column_key, $extra_columns, true)) { echo 'selected'; } ?>><?= $column_label ?></option>
-                        <?php } ?>
-                    </select>
-                </div>
-                <div class="col-xl-auto col-lg-3 col-md-12">
+                <div class="col-lg-2 col-md-12">
                     <div class="d-flex justify-content-end gap-2">
                         <a href="?<?= $client_url ?>archived=<?= $archived ? 0 : 1 ?>"
                             class="btn <?= $archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $archived ? 'Back to active assets' : 'Show archived assets' ?>">
@@ -475,7 +434,54 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                 </div>
 
             </div>
+            <div class="collapse <?= $more_filters ? 'show' : '' ?>" id="assetMoreFilters">
+                <div class="row g-2 mt-0">
+                    <?php if ($rmm_set_up) { ?>
+                        <div class="col-lg-3 col-md-6">
+                            <select class="form-select select2" name="rmm" onchange="this.form.submit()" aria-label="<?= escapeHtml($rmm_short) ?>">
+                                <option value="">- <?= escapeHtml($rmm_short) ?> -</option>
+                                <?php foreach ($rmm_filters as $rmm_key => $rmm_label) { ?>
+                                    <option value="<?= $rmm_key ?>" <?= $rmm_filter === $rmm_key ? 'selected' : '' ?>><?= escapeHtml($rmm_label) ?></option>
+                                <?php } ?>
+                            </select>
+                        </div>
+                    <?php } ?>
+                    <div class="col-lg-3 col-md-6">
+                        <select class="form-select select2" name="expire_days" onchange="this.form.submit()">
+                            <option value="" <?php if ($expire_days == "") { echo "selected"; } ?>>- Any warranty -</option>
+                            <option value="expired" <?php if ($expire_days === "expired") { echo "selected"; } ?>>Expired</option>
+                            <?php foreach ([7, 30, 45, 60, 90] as $expire_option) { ?>
+                                <option value="<?= $expire_option ?>" <?php if ($expire_days === $expire_option) { echo "selected"; } ?>>Expiring in <?= $expire_option ?> days</option>
+                            <?php } ?>
+                        </select>
+                    </div>
+                    <div class="col-lg-3 col-md-6">
+                        <select onchange="this.form.submit()" class="form-select select2" name="show_column[]" data-placeholder="- More columns -" multiple>
+                            <?php foreach ($extra_column_options as $column_key => $column_label) { ?>
+                                <option value="<?= $column_key ?>" <?php if (in_array($column_key, $extra_columns, true)) { echo 'selected'; } ?>><?= $column_label ?></option>
+                            <?php } ?>
+                        </select>
+                    </div>
+                </div>
+            </div>
         </form>
+
+        <!-- Kind of asset -->
+        <?php if ($tab_counts['']) { ?>
+            <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
+                <a class="nav-link text-nowrap <?= $type_filter === '' ? 'active' : '' ?>" href="?<?= $url_query_strings_sort ?>&type=">
+                    All <span class="badge rounded-pill ms-1"><?= number_format(intval($tab_counts[''])) ?></span>
+                </a>
+                <?php foreach ($asset_type_tabs as $tab_key => $tab) {
+                    if (!$tab_counts[$tab_key] && $type_filter !== $tab_key) {
+                        continue;
+                    } ?>
+                    <a class="nav-link text-nowrap <?= $type_filter === $tab_key ? 'active' : '' ?>" href="?<?= $url_query_strings_sort ?>&type=<?= $tab_key ?>">
+                        <i class="fas fa-fw <?= $tab['icon'] ?> me-1"></i><?= $tab['label'] ?> <span class="badge rounded-pill ms-1"><?= number_format(intval($tab_counts[$tab_key])) ?></span>
+                    </a>
+                <?php } ?>
+            </nav>
+        <?php } ?>
     </div>
     <form id="bulkActions" action="post.php" method="post" enctype="multipart/form-data">
         <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
@@ -572,7 +578,7 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                     $asset_physical_location = escapeHtml($row['asset_physical_location']);
                     $asset_favorite = intval($row['asset_favorite']);
                     $asset_archived_at = escapeHtml($row['asset_archived_at']);
-                    $asset_contact_id = intval($row['asset_contact_id']);
+                    $asset_contacts = $assets_contacts[$asset_id] ?? [];
                     $asset_tone = assetTypeTone($row['asset_type']);
                     $device_icon = getAssetIcon($row['asset_type']);
                     $asset_spec_rows = assetSpecRows($row['asset_type'], $asset_list_specs[$asset_id] ?? [], $client_id);
@@ -581,8 +587,6 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                         return $spec_row['flag'] && $spec_row['flag']['tone'] !== 'success';
                     });
 
-                    $contact_name = escapeHtml($row['contact_name']);
-                    $contact_archived = !empty($row['contact_archived_at']);
                     $location_name = escapeHtml($row['location_name']);
                     $location_archived = !empty($row['location_archived_at']);
 
@@ -711,10 +715,8 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                         <?php } ?>
                         <?php if ($show_contact) { ?>
                             <td data-label="Assigned">
-                                <?php if ($can_edit && ($asset_contact_id || assetTypeHasField($row['asset_type'], 'contact'))) { // a type that is assigned to someone (functions/asset_type.php) ?>
-                                    <?= quickPick('asset_contact', $asset_id, (string) $asset_contact_id, assetQuickHtml('asset_contact', $row), 'list', 0, $client_id) ?>
-                                <?php } elseif ($contact_name) { ?>
-                                    <?= contactLink($client_id, $asset_contact_id, $row['contact_name'], $row['contact_photo'], ['archived' => $contact_archived]) ?>
+                                <?php if ($asset_contacts || ($can_edit && assetTypeHasField($row['asset_type'], 'contact'))) { // a type that is assigned to someone (functions/asset_type.php) ?>
+                                    <?= assetContactsHtml($asset_id, $client_id, $asset_contacts, 'list', $can_edit) ?>
                                 <?php } else { ?>
                                     <span class="text-body-secondary">-</span>
                                 <?php } ?>

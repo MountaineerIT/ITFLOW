@@ -25,7 +25,6 @@
 <script src="<?= staticFileUrl('/js/bootstrap_defaults.js') ?>"></script>
 <script src="<?= staticFileUrl('/js/http.js') ?>"<?= requestFieldsLimitAttributes() ?>></script>
 <script src="<?= staticFileUrl('/js/mit_portal_tables.js') ?>"></script><!-- Mountaineer IT: portal tables scroll on a phone -->
-<script src="<?= staticFileUrl('/js/mit_dark_content.js') ?>"></script><!-- Mountaineer IT: emails' own black text readable in the dark portal -->
 
 <!--- TinyMCE - set up on any .tinymce by js/portal.js -->
 <script src="<?= staticFileUrl('/libs/tinymce/tinymce.min.js') ?>" referrerpolicy="origin"></script>

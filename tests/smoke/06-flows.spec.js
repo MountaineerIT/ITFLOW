@@ -315,12 +315,6 @@ test.afterAll(async ({ browser }) => {
             const id = new URL(url, page.url()).searchParams.get('id');
             await action(page, `mit_reimb_delete=${id}`, ticketUrl());
         }
-        // Entries are also on the timesheet's list - whatever the ticket page left
-        await page.goto('agent/mit_timesheet.php');
-        for (const url of await page.locator('.list-group-item', { hasText: made.ticketName }).locator('[data-modal-url*="mit_reimburse/reimburse.php?id="]').evaluateAll((els) => els.map((e) => e.dataset.modalUrl))) {
-            const id = new URL(url, page.url()).searchParams.get('id');
-            await action(page, `mit_reimb_delete=${id}`, 'agent/mit_timesheet.php');
-        }
         await page.goto(ticketUrl());
         // Deleting the ticket takes its parts (and helpers) with it
         await action(page, `delete_ticket=${made.ticketId}`, ticketUrl());

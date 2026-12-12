@@ -645,7 +645,7 @@ function mitQboLineAccountsFrom(array $rows) {
  */
 function mitQboDiscountLine($amount, $invoice_id = 0) {
     $detail = ['PercentBased' => false];
-    // A percentage discount that names a product posts to that product's category account (functions/mit_discount.php), else the setting
+    // A discount posted as a product goes to that product's category account (functions/mit_discount_account.php), else the setting
     $account = ($invoice_id && function_exists('mitDiscountQboAccount') ? mitDiscountQboAccount($invoice_id) : '') ?: mitQboAccountSettings()['discount_account'];
     if ($account !== '') {
         $detail['DiscountAccountRef'] = ['value' => $account];

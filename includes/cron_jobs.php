@@ -194,6 +194,30 @@ function cronJobRegistry(): array
             'interval_minutes' => 1,
         ],
         [
+            'name' => 'calendar_sync',
+            'label' => 'Calendar Sync',
+            'icon' => 'fa-calendar-check',
+            'script' => 'calendar_sync.php',
+            'description' => 'Keeps the calendars agents connected under Account > Calendar in step with their bookings and calendar entries, and reads their appointments in as busy times.',
+            'schedule' => 'Interval',
+            'interval_minutes' => 1,
+            'not_in_use' => function () {
+                return cronJobModuleOff('calendar') ?: (calendarSyncAnyone() ? '' : 'No agent has connected their calendar (Account > Calendar)');
+            },
+        ],
+        [
+            'name' => 'timesheets',
+            'label' => 'Timesheets',
+            'icon' => 'fa-business-time',
+            'script' => 'timesheets.php',
+            'description' => 'Fills closure days into the pay period that just ended, sends the timesheet reminders set in Admin > Settings > Timesheets, adds the leave earned when timesheets aren\'t approved, and at the start of each leave year takes off what is over the carry-over limit and adds the yearly grant.',
+            'schedule' => 'Interval',
+            'interval_minutes' => 60,
+            'not_in_use' => function () {
+                return intval(cronJobSettings()['config_module_enable_timesheets'] ?? 0) === 1 ? '' : 'Timesheets are turned off in Settings > Modules';
+            },
+        ],
+        [
             'name' => 'ai_triage',
             'label' => 'AI Triage',
             'icon' => 'fa-robot',
@@ -210,7 +234,7 @@ function cronJobRegistry(): array
             'label' => 'Managed Instances',
             'icon' => 'fa-server',
             'script' => 'managed_instances.php',
-            'description' => 'For an ITFlow that manages others (Admin > Managed Instances): notifies when one stops checking in, opens tickets for their problems when set to, and closes requests that were never answered.',
+            'description' => 'For an ITFlow that manages others (Managed Instances, under Support): notifies when one stops checking in, opens tickets for their problems when set to, closes requests that were never answered, and trims the errors they sent once they are 90 days old.',
             'schedule' => 'Interval',
             'interval_minutes' => 5,
             'not_in_use' => function () {
@@ -309,20 +333,11 @@ function cronJobRegistry(): array
             },
         ],
         [
-            // Mountaineer IT (functions/mit_outlook.php)
-            'name' => 'mit_outlook_sync',
-            'label' => 'Outlook Calendar Sync',
-            'script' => 'mit_outlook_sync.php',
-            'description' => 'Puts each agent\'s scheduled tickets in the Outlook calendar they connected under Account > Outlook calendar, and puts back events changed there.',
-            'schedule' => 'Interval',
-            'interval_minutes' => 1,
-        ],
-        [
-            // Mountaineer IT (functions/mit_timesheets.php)
+            // Mountaineer IT (functions/mit_reimbursements.php)
             'name' => 'mit_timesheets',
-            'label' => 'Timesheets',
+            'label' => 'Timesheet Pay-back',
             'script' => 'mit_timesheets.php',
-            'description' => 'Timesheet reminders, and PTO / sick leave earned and carried over, as set in Admin > Timesheets.',
+            'description' => 'Without timesheet approval: once a pay period has settled, its mileage and purchases are recorded and paid with payroll (Admin > Settings > Timesheets, Mileage and purchases).',
             'schedule' => 'Interval',
             'interval_minutes' => 60,
         ],
@@ -549,10 +564,10 @@ function cronJobSettings(): array
 
 /*
  * Why a job has nothing to do because its part of ITFlow is switched off in Admin > Settings > Modules - or ''.
- * itdoc, ticketing or accounting.
+ * itdoc, ticketing, accounting or calendar.
  */
 function cronJobModuleOff(string $module): string
 {
-    $names = ['itdoc' => 'IT documentation is', 'ticketing' => 'Ticketing is', 'accounting' => 'Invoicing and accounting are'];
+    $names = ['itdoc' => 'IT documentation is', 'ticketing' => 'Ticketing is', 'accounting' => 'Invoicing and accounting are', 'calendar' => 'The calendar is'];
     return intval(cronJobSettings()["config_module_enable_$module"] ?? 1) === 1 ? '' : ($names[$module] ?? 'Its module is') . ' turned off in Settings > Modules';
 }

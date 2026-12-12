@@ -167,6 +167,14 @@ if (isset($_POST['add_ticket'])) {
         logTicketHistory($ticket_id, escapeSql("Opened from a phone call: " . phoneCallSentence($phone_call)));
     }
 
+    // Made from an error a managed instance sent (Managed Instances, New Ticket) - the error on it
+    $managed_error = intval($_POST['managed_error_id'] ?? 0) && function_exists('managedErrorRow') ? managedErrorRow($_POST['managed_error_id']) : null;
+    if ($managed_error && in_array(managedInstanceTicketClient($managed_error), [0, $client_id], true)) {
+        mysqli_query($mysqli, "UPDATE tickets SET ticket_source = 'Managed' WHERE ticket_id = $ticket_id");
+        mysqli_query($mysqli, "UPDATE managed_instance_errors SET managed_error_ticket_id = $ticket_id WHERE managed_error_id = " . intval($managed_error['managed_error_id']));
+        logTicketHistory($ticket_id, escapeSql("Opened from an error on " . $managed_error['managed_instance_name']));
+    }
+
     // Made from a call popping up (js/phone_pop.js) - remembered, so the call can go on it when it ends
     $phone_pop_call = phonePopKey($_POST['phone_pop_call'] ?? '');
     if ($phone_pop_call !== '') {
@@ -403,7 +411,7 @@ if (isset($_POST['edit_ticket'])) {
     if ($vendor_now !== intval($row['ticket_vendor_id'])) {
         logTicketHistory($ticket_id, $vendor_now ? "$session_name set the vendor to " . escapeSql((string) getFieldById('vendors', $vendor_now, 'vendor_name')) : "$session_name removed the vendor");
     }
-    if ($sla_change !== null && intval(getFieldById('tickets', $ticket_id, 'ticket_sla_id')) === $sla_change) { // only what was set - none on a project ticket (applyTicketSla)
+    if ($sla_change !== null && intval(getFieldById('tickets', $ticket_id, 'ticket_sla_id')) === $sla_change) {
         $sla_before = intval($row['ticket_sla_id']) ? (string) getFieldById('slas', $row['ticket_sla_id'], 'sla_name') : 'None';
         $sla_after = $sla_change ? (string) getFieldById('slas', $sla_change, 'sla_name') : 'None';
         logTicketHistory($ticket_id, "$session_name changed SLA from " . escapeSql($sla_before) . " to " . escapeSql($sla_after));
@@ -528,6 +536,11 @@ if (isset($_GET['delete_ticket'])) {
         flashAlert("Ticket <strong>" . escapeHtml(ticketReference($row)) . "</strong> is closed - closed tickets are kept, not deleted.", 'error');
         redirect();
     }
+    // Not while its time is on a timesheet waiting for approval (functions/timesheets.php)
+    if (($timesheet_held = timesheetDeleteBlocked($ticket_id)) !== '') {
+        flashAlert(escapeHtml($timesheet_held), 'error');
+        redirect();
+    }
 
     ticketDeleteForGood($ticket_id);
 
@@ -545,10 +558,15 @@ if (isset($_POST['bulk_delete_tickets'])) {
 
     validateCSRFToken();
 
-    $count = $kept = 0;
+    $count = $kept = $held = 0;
     foreach (ticketsForBulk(3) as $ticket_id => $row) {
         if (!empty($row['ticket_closed_at'])) {
             $kept++;
+            continue;
+        }
+        // Its time is on a timesheet waiting for approval (functions/timesheets.php)
+        if (timesheetDeleteBlocked($ticket_id) !== '') {
+            $held++;
             continue;
         }
         ticketDeleteForGood($ticket_id);
@@ -559,7 +577,8 @@ if (isset($_POST['bulk_delete_tickets'])) {
 
     logAudit("Ticket", "Bulk Delete", "$session_name deleted $count ticket(s)");
 
-    flashAlert("Deleted <strong>$count</strong> ticket" . ($count === 1 ? '' : 's') . ($kept ? ", kept <strong>$kept</strong> closed - closed tickets are not deleted" : ''), 'error');
+    flashAlert("Deleted <strong>$count</strong> ticket" . ($count === 1 ? '' : 's') . ($kept ? ", kept <strong>$kept</strong> closed - closed tickets are not deleted" : '')
+        . ($held ? ", kept <strong>$held</strong> with time on a timesheet waiting for approval" : ''), 'error');
 
     redirect();
 
@@ -973,15 +992,16 @@ if (isset($_POST['bulk_add_asset_ticket'])) {
 
     $ticket_ids = [];
     foreach (array_unique(array_map('intval', (array) ($_POST['asset_ids'] ?? []))) as $asset_id) {
-        $asset = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT asset_client_id, asset_name, asset_contact_id, asset_location_id FROM assets WHERE asset_id = $asset_id"));
+        $asset = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT asset_client_id, asset_name, asset_location_id,
+            (SELECT IF(COUNT(*) = 1, MIN(ca.contact_id), 0) FROM contact_assets ca JOIN contacts c ON c.contact_id = ca.contact_id AND c.contact_archived_at IS NULL WHERE ca.asset_id = assets.asset_id) AS contact_id FROM assets WHERE asset_id = $asset_id"));
         if (!$asset) {
             continue;
         }
         $client_id = intval($asset['asset_client_id']);
         enforceClientAccess();
 
-        // The person using it and where it is
-        $contact_id = ticketClientOwnedId('contact', $asset['asset_contact_id'], $client_id);
+        // The person using it - when it is just one - and where it is
+        $contact_id = ticketClientOwnedId('contact', $asset['contact_id'], $client_id);
         $location_id = ticketClientOwnedId('location', $asset['asset_location_id'], $client_id);
         $project_id = ticketProjectId($project_input, $client_id);
         // The asset's name goes in front - unless the subject says where, with [Asset]
@@ -1067,8 +1087,6 @@ if (isset($_POST['add_ticket_reply'])) {
         $ticket_reply_time_worked = ticketWorkTimeWorked($work, $ticket_reply_time_worked);
         $work_sql = ", ticket_reply_work_start = '{$work[0]}', ticket_reply_work_end = '{$work[1]}'";
     }
-    // Mountaineer IT: not onto a day already on a submitted / approved timesheet - the time is kept, the times dropped with a warning (functions/mit_reply_times.php)
-    if (function_exists('mitReplyWorkGuardAdd')) { [$ticket_reply_time_worked, $work_sql] = mitReplyWorkGuardAdd($_POST, $ticket_reply_time_worked, $work_sql); }
 
     // Who sees it: internal note, public note, or public and emailed - or texted (functions/sms.php)
     $send_email = 0;
@@ -1205,7 +1223,6 @@ if (isset($_POST['add_ticket_reply'])) {
             // They chose to email it - say plainly that it didn't go
             flashAlert("Reply added to ticket $reference_html but not emailed - " . (!emailReady() ? 'mail isn\'t set up' : ($email_to === [] ? 'nobody was in To' : 'there\'s no contact or CC with an email address to send it to')), 'warning');
         }
-        if (function_exists('mitReplyTimesFlash')) { mitReplyTimesFlash(); } // Mountaineer IT: a warning about the note's time stays visible
 
     } else {
         // A file uploaded without any accompanying text has no reply to hang off,
@@ -1386,7 +1403,6 @@ if (isset($_POST['edit_ticket_reply'])) {
     }
     $ticket_reply = mysqli_real_escape_string($mysqli, $ticket_reply_html);
     $ticket_reply_time_worked = escapeSql(ticketTimeWorked($_POST['time'] ?? ''));
-    if (function_exists('mitTsReplyTimeGuard')) { mitTsReplyTimeGuard($ticket_reply_id, $ticket_reply_time_worked, $ticket_reply_type); } // Mountaineer IT: time on a submitted timesheet stays
 
     /*
      * When it was worked (functions/ticket.php). Changed times set the time worked; the
@@ -1418,8 +1434,12 @@ if (isset($_POST['edit_ticket_reply'])) {
         }
     }
 
-    // Mountaineer IT: a note can't be moved onto or off a day on a submitted / approved timesheet (functions/mit_reply_times.php)
-    if (function_exists('mitReplyWorkGuardEdit')) { mitReplyWorkGuardEdit($ticket_reply_id, $work_sql); }
+    // Its time stays as it was once its day is on a timesheet that is handed in (functions/timesheets.php)
+    $timesheet_lock = timesheetReplyTimeLock($ticket_reply_id, $ticket_reply_time_worked, isset($work) ? ($work[0] ?? null) : null);
+    if ($timesheet_lock !== '') {
+        flashAlert(escapeHtml($timesheet_lock), 'error');
+        redirect();
+    }
 
     mysqli_query($mysqli, "UPDATE ticket_replies SET ticket_reply = '$ticket_reply', ticket_reply_type = '$ticket_reply_type', ticket_reply_time_worked = '$ticket_reply_time_worked' $work_sql WHERE ticket_reply_id = $ticket_reply_id");
     // Pictures pasted in kept as the ticket's files, and any taken out deleted (functions/ticket_pictures.php)
@@ -1522,7 +1542,13 @@ if (isset($_GET['archive_ticket_reply'])) {
 
     [$reply, $row] = ticketReplyForRequest($_GET['archive_ticket_reply'], 2);
     $ticket_reply_id = intval($reply['ticket_reply_id']);
-    if (function_exists('mitTsReplyTimeGuard')) { mitTsReplyTimeGuard($ticket_reply_id, '00:00:00'); } // Mountaineer IT: time on a submitted timesheet stays
+
+    // Not while its time is on a timesheet that is handed in (functions/timesheets.php)
+    $timesheet_lock = timesheetReplyTimeLock($ticket_reply_id, '00:00:00');
+    if ($timesheet_lock !== '') {
+        flashAlert(escapeHtml($timesheet_lock), 'error');
+        redirect();
+    }
 
     $undo = undoArchivedBefore('ticket_replies', 'ticket_reply_id', [$ticket_reply_id]); // for Undo on the message
     mysqli_query($mysqli, "UPDATE ticket_replies SET ticket_reply_archived_at = NOW() WHERE ticket_reply_id = $ticket_reply_id");
@@ -1727,7 +1753,6 @@ if (isset($_POST['change_client_ticket'])) {
     $project_id = ticketProjectId($row['ticket_project_id'], $client_id);
 
     // The old client's contact saw the public replies - nobody at the new one should
-    if (function_exists('mitTsKeepPublicNotes')) { mitTsKeepPublicNotes($ticket_id); } // Mountaineer IT: their time stays on timesheets
     mysqli_query($mysqli, "UPDATE ticket_replies SET ticket_reply_type = 'Internal' WHERE ticket_reply_ticket_id = $ticket_id AND ticket_reply_type = 'Public'");
 
     mysqli_query($mysqli, "UPDATE tickets SET ticket_client_id = $client_id" . ticketInternalSql($client_id, $internal) . ($internal ? ', ticket_billable = 0' : '') . ", ticket_contact_id = $contact_id, ticket_asset_id = 0, ticket_location_id = 0,

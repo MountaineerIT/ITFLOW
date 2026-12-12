@@ -81,17 +81,21 @@ if (!in_array($sort, $sortable_columns, true)) {
 $sql = mysqli_query(
     $mysqli,
     "SELECT SQL_CALC_FOUND_ROWS vendors.vendor_id, vendor_name, vendor_description, vendor_account_number, vendor_code, vendor_contact_name,
-        vendor_contact_phone, vendor_contact_phone_country_code, vendor_contact_email, vendor_phone, vendor_phone_country_code, vendor_extension,
+        (SELECT COUNT(*) FROM vendor_contacts c WHERE c.vendor_contact_vendor_id = vendors.vendor_id) AS vendor_contact_count,
+        vendor_phone, vendor_phone_country_code, vendor_extension,
         vendor_email, vendor_website, vendor_status_page, vendor_hours, vendor_sla, vendor_favorite, vendor_archived_at, vendor_client_id, vendor_template_name,
         client_id, client_name
     FROM vendors
     LEFT JOIN clients ON client_id = vendor_client_id
     LEFT JOIN vendor_templates ON vendor_templates.vendor_template_id = vendors.vendor_template_id
+    " . vendorMainContactJoin() . "
     WHERE $archive_query
     $tag_query
     AND (vendor_name LIKE '%$q%' OR vendor_description LIKE '%$q%' OR vendor_account_number LIKE '%$q%' OR vendor_website LIKE '%$q%'
-        OR vendor_status_page LIKE '%$q%' OR vendor_portal LIKE '%$q%' OR vendor_contact_name LIKE '%$q%' OR vendor_email LIKE '%$q%' OR vendor_contact_email LIKE '%$q%' OR vendor_notes LIKE '%$q%'
-        OR vendor_phone LIKE '%$phone_query%' OR vendor_contact_phone LIKE '%$phone_query%'" . ($view === 'clients' ? " OR client_name LIKE '%$q%'" : '') . "
+        OR vendor_status_page LIKE '%$q%' OR vendor_portal LIKE '%$q%' OR vendor_email LIKE '%$q%' OR vendor_notes LIKE '%$q%'
+        OR vendor_phone LIKE '%$phone_query%'" . ($view === 'clients' ? " OR client_name LIKE '%$q%'" : '') . "
+        OR vendors.vendor_id IN (SELECT vendor_contact_vendor_id FROM vendor_contacts WHERE vendor_contact_name LIKE '%$q%' OR vendor_contact_title LIKE '%$q%'
+            OR vendor_contact_email LIKE '%$q%' OR vendor_contact_phone LIKE '%$phone_query%' OR vendor_contact_mobile LIKE '%$phone_query%')
         OR vendors.vendor_id IN (SELECT vendor_id FROM vendor_tags JOIN tags USING (tag_id) WHERE tag_name LIKE '%$q%'))
     $client_query
     " . clientScopeSql('vendor_client_id') . "
@@ -114,25 +118,25 @@ $add_url = "modals/vendor/vendor_add.php?" . ($view === 'client' ? "client_id=$c
 
 // The vendor templates this client should have a vendor from, and hasn't
 $missing_templates = $view === 'client' && !$archived ? vendorTemplatesMissingFor($client_id) : [];
+// Ours or every client's - for whoever can see both, each counted in the archive state being shown
+$scope_counts = [];
+if ($view !== 'client' && lookupUserPermission('module_client') >= 1 && vendorCan(0, 1)) {
+    $scope_counts['ours'] = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM vendors WHERE vendor_client_id = 0 AND vendor_archived_at IS " . ($archived ? 'NOT NULL' : 'NULL')))[0]);
+    $scope_counts['clients'] = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM vendors JOIN clients ON client_id = vendor_client_id WHERE vendor_client_id > 0 AND "
+        . ($archived ? "(client_archived_at IS NOT NULL OR vendor_archived_at IS NOT NULL)" : "(client_archived_at IS NULL AND vendor_archived_at IS NULL)") . " " . clientScopeSql('vendor_client_id')))[0]);
+}
 
 ?>
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-building me-2"></i><?= $view === 'clients' ? 'Client Vendors' : 'Vendors' ?></h3>
-        <div class="card-tools d-flex align-items-center gap-2">
-            <?php if ($view !== 'client' && lookupUserPermission('module_client') >= 1 && vendorCan(0, 1)) { ?>
-                <!-- Ours, or every client's -->
-                <nav class="nav nav-pills itflow-vendor-scope d-none d-md-flex">
-                    <a class="nav-link py-1 <?= $view === 'ours' ? 'active' : 'text-light' ?>" href="vendors.php">Ours</a>
-                    <a class="nav-link py-1 <?= $view === 'clients' ? 'active' : 'text-light' ?>" href="vendors.php?view=clients">Clients'</a>
-                </nav>
-            <?php } ?>
+        <h3 class="card-title mt-2"><i class="fas fa-fw fa-building me-2"></i>Vendors</h3>
+        <div class="card-tools">
             <?php if ($can_edit || $num_rows[0]) { ?>
             <div class="btn-group">
                 <?php if ($can_edit) { ?>
                     <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="<?= $add_url ?>">
-                        <i class="fas fa-plus me-2"></i>New Vendor
+                        <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Vendor</span>
                     </button>
                 <?php } ?>
                 <button type="button" class="btn btn-primary dropdown-toggle <?= $can_edit ? 'dropdown-toggle-split' : '' ?>" data-bs-toggle="dropdown" aria-label="More actions"><?= $can_edit ? '' : '<i class="fas fa-ellipsis-v"></i>' ?></button>
@@ -172,7 +176,7 @@ $missing_templates = $view === 'client' && !$archived ? vendorTemplatesMissingFo
             <div class="row g-2 align-items-center">
                 <div class="col-lg-4 col-md-6">
                     <div class="input-group">
-                        <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search name, account, phone, contact...">
+                        <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search vendors..." title="Name, account number, phone, contacts, tags<?= $view === 'clients' ? ', client' : '' ?>">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
@@ -216,14 +220,8 @@ $missing_templates = $view === 'client' && !$archived ? vendorTemplatesMissingFo
                         <?php } ?>
                     </select>
                 </div>
-                <div class="<?= $view === 'clients' ? 'col-lg-2' : 'col-lg-5' ?> col-md-6">
+                <div class="<?= $view === 'clients' ? 'col-lg-2' : 'col-lg-5' ?> col-md-6 ms-auto">
                     <div class="d-flex justify-content-end gap-2">
-                        <?php if ($view !== 'client' && lookupUserPermission('module_client') >= 1 && vendorCan(0, 1)) { ?>
-                            <nav class="nav nav-pills d-md-none me-auto">
-                                <a class="nav-link py-1 <?= $view === 'ours' ? 'active' : '' ?>" href="vendors.php">Ours</a>
-                                <a class="nav-link py-1 <?= $view === 'clients' ? 'active' : '' ?>" href="vendors.php?view=clients">Clients'</a>
-                            </nav>
-                        <?php } ?>
                         <a href="?<?= $client_url ?>archived=<?= $archived ? 0 : 1 ?>"
                             class="btn <?= $archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $archived ? 'Back to active vendors' : 'Show archived vendors' ?>">
                             <i class="fas fa-fw fa-archive"></i><span class="d-lg-none ms-2">Archived</span>
@@ -260,6 +258,17 @@ $missing_templates = $view === 'client' && !$archived ? vendorTemplatesMissingFo
                 </div>
             </div>
         </form>
+        <?php if ($scope_counts) { ?>
+            <!-- Ours, or every client's -->
+            <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
+                <a class="nav-link text-nowrap <?= $view === 'ours' ? 'active' : '' ?>" href="vendors.php<?= $archived ? '?archived=1' : '' ?>">
+                    <i class="fas fa-fw fa-building me-1"></i>Ours <span class="badge rounded-pill ms-1"><?= number_format($scope_counts['ours']) ?></span>
+                </a>
+                <a class="nav-link text-nowrap <?= $view === 'clients' ? 'active' : '' ?>" href="vendors.php?view=clients<?= $archived ? '&archived=1' : '' ?>">
+                    <i class="fas fa-fw fa-users me-1"></i>Clients' <span class="badge rounded-pill ms-1"><?= number_format($scope_counts['clients']) ?></span>
+                </a>
+            </nav>
+        <?php } ?>
     </div>
     <?php if ($missing_templates) { ?>
         <!-- The vendor templates this client should have a vendor from, and hasn't -->
@@ -377,7 +386,7 @@ $missing_templates = $view === 'client' && !$archived ? vendorTemplatesMissingFo
                                 <div class="text-nowrap"><span class="font-monospace"><?= $vendor_account ?></span><button type="button" class="itflow-copy clipboardjs" title="Copy account number" data-clipboard-text="<?= $vendor_account ?>"><i class="far fa-copy"></i></button></div>
                             <?php } ?>
                             <?php if ($vendor_pin) { ?><div class="small text-nowrap"><span class="text-body-secondary me-1">PIN</span><?= $vendor_pin ?></div><?php } ?>
-                            <?php if ($row['vendor_contact_name']) { ?><div class="small text-body-secondary text-truncate"><i class="fas fa-user-tie me-1"></i><?= escapeHtml($row['vendor_contact_name']) ?></div><?php } ?>
+                            <?php if ($row['vendor_contact_name']) { ?><div class="small text-body-secondary text-truncate" title="Main contact"><i class="fas fa-user-tie me-1"></i><?= escapeHtml($row['vendor_contact_name']) ?><?php if ($row['vendor_contact_count'] > 1) { ?> <span title="Contacts there">+<?= intval($row['vendor_contact_count']) - 1 ?></span><?php } ?></div><?php } ?>
                             <?php if (!$vendor_account && !$vendor_pin && !$row['vendor_contact_name']) { ?><span class="text-body-secondary">-</span><?php } ?>
                         </td>
                         <td>

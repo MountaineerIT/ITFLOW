@@ -36,7 +36,7 @@ function mitConsistencyChecks() {
         $findings[] = ['area' => $area, 'level' => $level, 'text' => $text, 'items' => array_slice($items, 0, 10), 'count' => count($items)];
     };
     foreach (['mitConsistencyDatabase', 'mitConsistencyPayroll', 'mitConsistencyQbo', 'mitConsistencyParts', 'mitConsistencyUsage',
-                 'mitConsistencyBoards', 'mitConsistencyOutlook', 'mitConsistencySettings', 'mitConsistencyOrphans', 'mitConsistencyAiHelper'] as $check) {
+                 'mitConsistencyBoards', 'mitConsistencySettings', 'mitConsistencyOrphans', 'mitConsistencyAiHelper'] as $check) {
         try {
             $check($add);
         } catch (Throwable $e) {
@@ -106,8 +106,8 @@ function mitConsistencyPayroll(callable $add) {
     }
     // Payroll payments belong to an approved timesheet
     $bad = [];
-    foreach (mitConsistencyRows("SELECT r.reimbursement_id, r.reimbursement_reference, r.reimbursement_user_id, s.status FROM reimbursements r
-            LEFT JOIN mit_timesheets s ON s.sheet_id = CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(r.reimbursement_reference, 'timesheet ', -1), ' ', 1) AS UNSIGNED)
+    foreach (mitConsistencyRows("SELECT r.reimbursement_id, r.reimbursement_reference, r.reimbursement_user_id, s.timesheet_status AS status FROM reimbursements r
+            LEFT JOIN timesheets s ON s.timesheet_id = CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(r.reimbursement_reference, 'timesheet ', -1), ' ', 1) AS UNSIGNED)
             WHERE r.reimbursement_reference LIKE 'Payroll - timesheet %'", 5000) as $r) {
         if (strpos($r['reimbursement_reference'], 'Payroll - timesheet 0 ') !== 0 && $r['status'] !== 'approved') {
             $bad[] = "#{$r['reimbursement_id']} {$r['reimbursement_reference']}: the timesheet is " . ($r['status'] ?: 'gone');
@@ -119,7 +119,8 @@ function mitConsistencyPayroll(callable $add) {
     // Approved periods with something still owed and not marked paid
     if (mitReimbViaPayroll()) {
         $left = [];
-        foreach (mitConsistencyRows("SELECT user_id, period_start, period_end FROM mit_timesheets WHERE status = 'approved' AND period_end >= CURDATE() - INTERVAL 120 DAY", 5000) as $sheet) {
+        foreach (mitConsistencyRows("SELECT timesheet_user_id AS user_id, timesheet_period_start AS period_start, timesheet_period_end AS period_end FROM timesheets
+                WHERE timesheet_status = 'approved' AND timesheet_period_end >= CURDATE() - INTERVAL 120 DAY", 5000) as $sheet) {
             foreach (mitReimbItems([$sheet['user_id']], $sheet['period_start'], $sheet['period_end'])[intval($sheet['user_id'])] ?? [] as $item) {
                 if ($item['owed'] && $item['paid'] === '' && ($item['source'] !== 'entry' || $item['kind'] === 'purchase')) {
                     $left[] = (getFieldById('users', intval($sheet['user_id']), 'user_name') ?: 'user ' . $sheet['user_id']) . ", {$item['date']}: {$item['what']} ({$item['amount']})";
@@ -217,20 +218,6 @@ function mitConsistencyBoards(callable $add) {
     }
 }
 
-/** Outlook links of people who left. */
-function mitConsistencyOutlook(callable $add) {
-    if (!mitConsistencyTable('mit_outlook_links')) {
-        return;
-    }
-    $rows = mitConsistencyRows("SELECT l.user_id, l.account_email FROM mit_outlook_links l LEFT JOIN users u ON u.user_id = l.user_id
-        WHERE u.user_id IS NULL OR u.user_archived_at IS NOT NULL");
-    if ($rows) {
-        $add('Outlook', 'warn', 'Outlook calendar links of archived or deleted users (the sync removes them - still here = it is not running).', array_map(function ($r) {
-            return "user {$r['user_id']} ({$r['account_email']})";
-        }, $rows));
-    }
-}
-
 /**
  * The AI helper's library against ITFlow's tickets and documents: only resolved / closed, unarchived tickets and unarchived documents
  * belong in it, under their client now. Left over for more than an hour = the AI Helper Library cron job is behind or not running,
@@ -254,12 +241,12 @@ function mitConsistencyAiHelper(callable $add) {
 
 /** Settings our features need from ITFlow's. */
 function mitConsistencySettings(callable $add) {
-    if (function_exists('mitReimbViaPayroll') && mitReimbReady() && mitTsOn() && mitReimbItflowPaysBack()) {
+    if (function_exists('mitReimbViaPayroll') && mitReimbReady() && moduleOn('timesheets') && mitReimbItflowPaysBack()) {
         if (mitReimbItflowRate() <= 0) {
-            $add('Settings', 'warn', 'ITFlow\'s mileage rate (Paid back a mile) is not set - Log a trip has no "In their own vehicle" switch, so no trip is paid back. Set it in Admin > Timesheets.');
+            $add('Settings', 'warn', 'ITFlow\'s mileage rate (Paid back a mile) is not set - Log a trip has no "In their own vehicle" switch, so no trip is paid back. Set it in Admin > Settings > Billing.');
         }
         if (mitReimbViaPayroll() && !mitReimbSettings()['account_id']) {
-            $add('Settings', 'warn', 'Mileage and purchases go on payroll but no "Payroll pays from account" is picked - timesheets with any can\'t be approved (Admin > Timesheets).');
+            $add('Settings', 'warn', 'Mileage and purchases go on payroll but no "Payroll pays from account" is picked - timesheets with any can\'t be approved (Admin > Settings > Timesheets, Mileage and purchases).');
         }
     }
 }

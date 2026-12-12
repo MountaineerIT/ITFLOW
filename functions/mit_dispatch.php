@@ -208,13 +208,15 @@ function mitDispatchAssets($client_id, $contact_id = 0, array $keep = []) {
     }
     $contact_id = intval($contact_id);
     $keep = array_filter(array_map('intval', $keep));
-    $result = mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_type, asset_contact_id, asset_archived_at FROM assets WHERE asset_client_id = $client_id
+    // An asset can be assigned to several contacts (ITFlow's contact_assets, 26.12.9)
+    $theirs = "EXISTS (SELECT 1 FROM contact_assets ca WHERE ca.asset_id = assets.asset_id AND ca.contact_id = $contact_id AND $contact_id > 0)";
+    $result = mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_type, $theirs AS mit_contacts, asset_archived_at FROM assets WHERE asset_client_id = $client_id
         AND (asset_archived_at IS NULL" . ($keep ? " OR asset_id IN (" . implode(',', $keep) . ")" : '') . ")
-        ORDER BY (asset_contact_id = $contact_id AND $contact_id > 0) DESC, asset_name LIMIT 2000");
+        ORDER BY mit_contacts DESC, asset_name LIMIT 2000");
     $assets = [];
     while ($row = mysqli_fetch_assoc($result)) {
         $name = $row['asset_name'] . ($row['asset_type'] ? ' - ' . $row['asset_type'] : '');
-        if ($contact_id && intval($row['asset_contact_id']) === $contact_id) {
+        if (intval($row['mit_contacts'])) {
             $name .= ' (contact\'s)';
         }
         if ($row['asset_archived_at']) {
@@ -291,7 +293,6 @@ function mitDispatchSaveDetails($ticket_id, array $post) {
     if ($client_id && $client_id !== $old_client_id) {
         $vendor_id = ticketClientOwnedId('vendor', $row['ticket_vendor_id'], 0) ?: ticketClientOwnedId('vendor', $row['ticket_vendor_id'], $client_id);
         $project_id = ticketClientOwnedId('project', $row['ticket_project_id'], $client_id);
-        mitTsKeepPublicNotes($ticket_id); // their time stays on timesheets
         mysqli_query($mysqli, "UPDATE ticket_replies SET ticket_reply_type = 'Internal' WHERE ticket_reply_ticket_id = $ticket_id AND ticket_reply_type = 'Public'");
         mysqli_query($mysqli, "UPDATE tickets SET ticket_client_id = $client_id, ticket_contact_id = 0, ticket_asset_id = 0, ticket_location_id = 0,
             ticket_vendor_id = $vendor_id, ticket_project_id = $project_id" . (function_exists('ticketInternalSql') ? ticketInternalSql($client_id) : '') . " WHERE ticket_id = $ticket_id LIMIT 1");
@@ -456,23 +457,6 @@ function mitDispatchBeforeBook(array $post) {
 /** What booking on Dispatch takes, for ITFlow's View only badge and refusal (agent/dispatch.php, agent/ajax.php - one line each). */
 function mitDispatchEditNeeds() {
     return 'Booking and moving tickets takes Dispatch at Edit and Support at Modify in your role (Admin > Roles)';
-}
-
-/** ITFlow's dispatchItems (one line): each shown agent's Outlook busy times too. */
-function mitDispatchOutlookItems($from, $to, array $agent_ids) {
-    if (!function_exists('mitOutlookBusyItems') || !isset(calendarSources()['outlook_busy'])) {
-        return [];
-    }
-    $items = [];
-    foreach ($agent_ids as $agent_id) {
-        foreach (mitOutlookBusyItems($from, $to, ['user_id' => intval($agent_id), 'client_id' => 0]) as $item) {
-            $item['resourceId'] = (string) intval($agent_id);
-            $item['extendedProps']['agent'] = intval($agent_id);
-            $item['editable'] = false;
-            $items[] = $item;
-        }
-    }
-    return $items;
 }
 
 /**

@@ -22,6 +22,9 @@ function productFormInput() {
     if (array_key_exists('type', $_POST)) {
         $in['track_stock'] = !empty($_POST['track_stock']);
     }
+    if (array_key_exists('never_discounted_set', $_POST)) {
+        $in['never_discounted'] = !empty($_POST['never_discounted']);
+    }
     return $in;
 }
 
@@ -36,7 +39,6 @@ if (isset($_POST['add_product'])) {
         flashAlert(escapeHtml($error), 'error');
         redirect();
     }
-    if (function_exists('mitDiscountProductSave')) { mitDiscountProductSave($product_id, $_POST); } // Mountaineer IT: "Never discounted" (functions/mit_discount.php)
     $product = productRow($product_id);
     $name = escapeSql($product['product_name']);
     $type_label = productTypes()[$product['product_type']]['label'];
@@ -69,7 +71,6 @@ if (isset($_POST['edit_product'])) {
         flashAlert(escapeHtml($error), 'error');
         redirect();
     }
-    if (function_exists('mitDiscountProductSave')) { mitDiscountProductSave($product_id, $_POST); } // Mountaineer IT: "Never discounted" (functions/mit_discount.php)
     $product = productRow($product_id);
     $name = escapeSql($product['product_name']);
 

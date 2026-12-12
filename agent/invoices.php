@@ -197,7 +197,7 @@ $stat_money = function ($amount) use ($session_company_currency) {
             <div class="btn-group">
                 <?php if ($can_edit) { ?>
                     <button type="button" class="btn btn-primary ajax-modal" data-modal-url="modals/invoice/invoice_add.php?<?= $client_url ?>">
-                        <i class="fas fa-plus me-2"></i>New Invoice
+                        <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Invoice</span>
                     </button>
                 <?php } ?>
                 <button type="button" class="btn btn-primary dropdown-toggle <?= $can_edit ? 'dropdown-toggle-split' : '' ?>" data-bs-toggle="dropdown" aria-label="More actions"><?= $can_edit ? '' : '<i class="fas fa-ellipsis-v"></i>' ?></button>
@@ -241,9 +241,9 @@ $stat_money = function ($amount) use ($session_company_currency) {
                 <input type="hidden" name="hardware" value="1">
             <?php } ?>
             <div class="row g-2 align-items-center">
-                <div class="<?= $client_url ? 'col-lg-4' : 'col-lg-3' ?> col-md-6">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
-                        <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search number, scope, client, amount...">
+                        <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search invoices..." title="Number, scope, client, amount">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
@@ -253,7 +253,7 @@ $stat_money = function ($amount) use ($session_company_currency) {
                     <input type="hidden" name="dtf" id="dtf" value="<?= escapeHtml($dtf ?? '') ?>">
                     <input type="hidden" name="dtt" id="dtt" value="<?= escapeHtml($dtt ?? '') ?>">
                 </div>
-                <div class="col-lg-3 col-md-6">
+                <div class="col-lg-2 col-md-6">
                     <select class="form-select select2" name="category" onchange="this.form.submit()">
                         <option value="">- Any category -</option>
                         <?= categoryFilterOptionsHtml('Income', $category_filter, "SELECT DISTINCT invoice_category_id FROM invoices") ?>
@@ -274,10 +274,10 @@ $stat_money = function ($amount) use ($session_company_currency) {
                         </select>
                     </div>
                 <?php } ?>
-                <div class="<?= $client_url ? 'col-lg-3' : 'col-lg-2' ?> col-md-6">
+                <div class="<?= $client_url ? 'col-lg-4' : 'col-lg-2' ?> col-md-6">
                     <div class="d-flex justify-content-end gap-2">
                         <?php if ($can_bulk) { ?>
-                            <div class="dropdown" id="bulkActionButton" data-csrf="<?= escapeHtml($_SESSION['csrf_token']) ?>" hidden>
+                            <div class="dropdown" id="bulkActionButton" hidden>
                                 <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
                                     <i class="fas fa-fw fa-layer-group me-2"></i>Bulk Action (<span id="selectedCount">0</span>)
                                 </button>
@@ -287,7 +287,7 @@ $stat_money = function ($amount) use ($session_company_currency) {
                                     $bulk_items = function ($danger) {
                                         foreach (invoiceBulkActions() as $bulk_key => [$bulk_label, $bulk_icon]) {
                                             if (in_array($bulk_key, ['cancel', 'delete'], true) === $danger && invoiceBulkCan($bulk_key)) { ?>
-                                                <a class="dropdown-item<?= $danger ? ' text-danger' : '' ?>" href="#" data-invoice-bulk="<?= $bulk_key ?>">
+                                                <a class="dropdown-item ajax-modal<?= $danger ? ' text-danger' : '' ?>" href="#" data-modal-url="modals/invoice/invoice_bulk.php?action=<?= $bulk_key ?>" data-bulk="true">
                                                     <i class="fas fa-fw <?= $bulk_icon ?> me-2"></i><?= escapeHtml($bulk_label) ?><span class="text-body-secondary">...</span>
                                                 </a>
                                             <?php }
@@ -487,6 +487,5 @@ $stat_money = function ($amount) use ($session_company_currency) {
 </div>
 
 <script src="<?= staticFileUrl('/js/bulk_actions.js') ?>"></script>
-<script src="<?= staticFileUrl('/js/invoice_bulk.js') ?>"></script>
 
 <?php require_once "../includes/footer.php";

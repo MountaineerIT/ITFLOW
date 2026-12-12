@@ -170,13 +170,13 @@ $csrf = $_SESSION['csrf_token'];
             <?php } ?>
             <input type="hidden" name="show" value="<?= escapeHtml($view) ?>">
             <div class="row g-2 align-items-center">
-                <div class="<?= $client_url ? 'col-lg-8' : 'col-lg-6' ?> col-md-6">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
                         <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search contracts..." title="Name, client, support hours or notes">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
-                <div class="<?= $client_url ? 'col-lg-4' : 'col-lg-3' ?> col-md-6">
+                <div class="col-lg-3 col-md-6">
                     <select class="form-select select2" name="type" onchange="this.form.submit()" aria-label="Type">
                         <option value="">- Any type -</option>
                         <?php foreach (CONTRACT_TYPES as $key => $type) { ?>
@@ -251,8 +251,8 @@ $csrf = $_SESSION['csrf_token'];
                                     <?php } ?>
                                     <?php if (isset($hours_left[$contract_id])) {
                                         $left = $hours_left[$contract_id]['left'];
-                                        $low = $row['contract_status'] === 'Active' && ($left <= 0 || $left < floatval($row['contract_hours_alert'] ?? 0)); ?>
-                                        · <span class="<?= $low ? 'text-warning-emphasis' : '' ?>" title="Prepaid hours left, of <?= escapeHtml(contractHoursText($hours_left[$contract_id]['bought'])) ?>" data-contract-hours-chip><i class="fas fa-fw fa-hourglass-half"></i><?= escapeHtml(contractHoursText($left)) ?> left</span>
+                                        $low = $row['contract_status'] === 'Active' && !$hours_left[$contract_id]['unlimited'] && ($left <= 0 || $left < floatval($row['contract_hours_alert'] ?? 0)); ?>
+                                        · <span class="<?= $low ? 'text-warning-emphasis' : '' ?>" title="<?= $hours_left[$contract_id]['unlimited'] ? 'Unlimited support hours this month' : 'Prepaid hours left, of ' . escapeHtml(contractHoursText($hours_left[$contract_id]['bought'])) ?>" data-contract-hours-chip><i class="fas fa-fw fa-hourglass-half"></i><?= escapeHtml(contractHoursLeftText($hours_left[$contract_id])) ?><?= $hours_left[$contract_id]['unlimited'] ? ' hours' : ' left' ?></span>
                                     <?php } ?>
                                 </div>
                             </div>

@@ -1,5 +1,5 @@
 // A Technician (ITFLOW_TECH_EMAIL) can work tickets but not reach Admin or
-// the admin-only parts of our features (Admin > Timesheets' settings form sent with their own token changes nothing). Skipped when no technician login is given.
+// the admin-only parts of our features (our Mileage and purchases section of Admin > Settings > Timesheets, sent with their own token, changes nothing). Skipped when no technician login is given.
 
 const fs = require('fs');
 const path = require('path');
@@ -13,26 +13,11 @@ test.use({ storageState: techState });
 test('a technician can work tickets', async ({ page }) => {
     await visit(page, 'agent/tickets.php');
     await visit(page, 'agent/calendar.php');
-    await visit(page, 'agent/mit_timesheet.php');
-});
-
-test('the timesheet person picker lists only people the technician may open', async ({ page }) => {
-    await visit(page, 'agent/mit_timesheet.php');
-    const people = await page.locator('select[aria-label=Person] option').evaluateAll((o) => o.map((x) => [x.value, x.textContent.trim()]));
-    for (const [userId, name] of people) {
-        await visit(page, `agent/mit_timesheet.php?user_id=${userId}`);
-        // A person they may not open falls back to their own timesheet
-        await expect(page.locator('select[aria-label=Person]'), `${name} is in the picker but their timesheet does not open`).toHaveValue(userId);
-    }
-});
-
-test('a technician cannot set their own employment', async ({ page }) => {
-    await visit(page, 'agent/user/user_preferences.php');
-    await expect(page.locator('select[name=mit_pay_type]'), 'the Employment field is for admins').toHaveCount(0);
+    await visit(page, 'agent/timesheet.php');
 });
 
 test('a technician cannot open Admin', async ({ page }) => {
-    for (const url of ['admin/users.php', 'admin/settings_mail.php', 'admin/mit_timesheets.php', 'admin/backup.php']) {
+    for (const url of ['admin/users.php', 'admin/settings_mail.php', 'admin/settings_timesheet.php', 'admin/backup.php']) {
         await page.goto(url);
         const inAdmin = /\/admin\//.test(page.url()) && await page.locator('.app-sidebar a[href*="/admin/users.php"]').count() > 0;
         expect(inAdmin, `${url} opened for a technician`).toBe(false);
@@ -40,32 +25,32 @@ test('a technician cannot open Admin', async ({ page }) => {
 });
 
 test('a technician cannot save admin settings', async ({ page, browser }) => {
-    // Our Admin > Timesheets settings form, complete and valid, sent with the technician's own valid token
+    // ITFlow's Admin > Settings > Timesheets form with our Mileage and purchases section, complete and valid, sent with the technician's own token
     const use = test.info().project.use;
     const admin = await browser.newContext({ storageState: path.join(__dirname, '.auth', 'admin.json'), baseURL: use.baseURL, ignoreHTTPSErrors: use.ignoreHTTPSErrors });
     const adminPage = await admin.newPage();
+    const form = () => adminPage.locator('form:has(button[name=edit_timesheet_settings])');
     const readForm = async () => {
-        await adminPage.goto('admin/mit_timesheets.php?tab=settings');
-        return adminPage.locator('form:has(button[name=mit_ts_settings_save])').evaluate((form) => Object.fromEntries(new FormData(form)));
+        await adminPage.goto('admin/settings_timesheet.php');
+        return form().evaluate((f) => Object.fromEntries(new FormData(f)));
     };
     const before = await readForm();
-    test.skip(before.autolock_days === undefined, 'Admin > Timesheets not available');
-    const changed = String((Number(before.autolock_days) || 0) + 7);
+    test.skip(before.mit_reimb_payback === undefined, 'no Mileage and purchases section (reimbursements not set up)');
+    const changed = before.mit_reimb_payback === 'payroll' ? 'itflow' : 'payroll';
 
     await visit(page, 'agent/tickets.php');
-    const fields = { ...before, csrf_token: await csrf(page), mit_ts_settings_save: '1', autolock_days: changed };
+    const fields = { ...before, csrf_token: await csrf(page), edit_timesheet_settings: '1', mit_reimb_payback: changed };
     await page.evaluate(async (fields) => {
         await fetch('/admin/post.php', { method: 'POST', body: new URLSearchParams(fields), credentials: 'same-origin' });
     }, fields);
-
     const after = await readForm();
-    if (after.autolock_days !== before.autolock_days) {
+    if (after.mit_reimb_payback !== before.mit_reimb_payback) {
         // It got through - put it back before failing
-        await adminPage.locator('form:has(button[name=mit_ts_settings_save]) input[name=autolock_days]').fill(before.autolock_days);
-        await Promise.all([adminPage.waitForNavigation(), adminPage.locator('button[name=mit_ts_settings_save]').click()]);
+        await form().locator('select[name=mit_reimb_payback]').selectOption(before.mit_reimb_payback);
+        await Promise.all([adminPage.waitForNavigation(), form().locator('button[name=edit_timesheet_settings]').click()]);
     }
     await admin.close();
-    expect(after.autolock_days, 'a technician changed a timesheet setting').toBe(before.autolock_days);
+    expect(after.mit_reimb_payback, 'a technician changed a timesheet setting').toBe(before.mit_reimb_payback);
 });
 
 test('ticket Parts box for everyone; purchasing only with its permission', async ({ page }) => {

@@ -48,14 +48,18 @@ const MIT_M365_GRAPH_SCOPES = ['User.Read', 'Calendars.ReadWrite', 'Mail.ReadWri
     'offline_access', 'openid', 'profile', 'email'];
 const MIT_M365_EXCHANGE_SCOPES = ['IMAP.AccessAsUser.All', 'SMTP.Send'];
 /**
- * The calendar-only app for people's Outlook calendars (functions/mit_outlook.php): their saved sign-ins can only reach
- * their calendar - not their mail, as they could through the main app, which has the Mail permissions for ITFlow's mailbox.
- * Same tenant and the same certificate as the main app; settings m365_cal_client_id / m365_cal_object_id.
+ * The calendar-only app for people's own calendars - ITFlow's Calendar Sync since 26.12.9 (functions/calendar_sync_microsoft.php,
+ * set up to use it by mitM365CalendarSyncAdopt): their saved sign-ins can only reach their calendar - not their mail, as they could
+ * through the main app, which has the Mail permissions for ITFlow's mailbox. Same tenant and the same certificate as the main app;
+ * settings m365_cal_client_id / m365_cal_object_id.
  */
 const MIT_M365_CAL_APP_NAME = 'Mountaineer IT ITFlow Outlook calendars';
 const MIT_M365_CAL_SCOPES = ['User.Read', 'Calendars.ReadWrite', 'offline_access', 'openid', 'profile', 'email'];
-/** Bumped when MIT_M365_CAL_SCOPES changes - setting m365_cal_permissions_version; an older calendar app is offered "Update permissions". */
-const MIT_M365_CAL_PERMISSIONS_VERSION = 2;
+/**
+ * Bumped when MIT_M365_CAL_SCOPES or the app's sign-in address changes - setting m365_cal_permissions_version; an older calendar app is
+ * offered "Update permissions". 3 (26.12.9): ITFlow's Calendar Sync return address (agent/user/calendar_sync_return.php).
+ */
+const MIT_M365_CAL_PERMISSIONS_VERSION = 3;
 
 /** Bumped when the permissions above change - an app set up with fewer is offered "Update permissions". */
 const MIT_M365_PERMISSIONS_VERSION = 2;
@@ -260,23 +264,6 @@ function mitUpgradeSecrets() {
             $done++;
         }
     }
-    try {
-        $result = mysqli_query($mysqli, "SELECT user_id, refresh_token, access_token FROM mit_outlook_links WHERE refresh_token LIKE 'v1:%' OR access_token LIKE 'v1:%'");
-        while ($result && $row = mysqli_fetch_assoc($result)) {
-            $set = [];
-            foreach (['refresh_token', 'access_token'] as $column) {
-                if (strpos((string) $row[$column], 'v1:') === 0 && ($plain = mitDecryptSecret($row[$column])) !== '') {
-                    $set[] = "$column = '" . mysqli_real_escape_string($mysqli, mitEncryptSecret($plain)) . "'";
-                }
-            }
-            if ($set) {
-                mysqli_query($mysqli, "UPDATE mit_outlook_links SET " . implode(', ', $set) . " WHERE user_id = " . intval($row['user_id']));
-                $done++;
-            }
-        }
-    } catch (Throwable $e) {
-        // Database update M004 not run yet - no Outlook sign-ins to upgrade
-    }
     return $done;
 }
 
@@ -411,6 +398,20 @@ function mitM365ClientAssertion($token_url, $client_id) {
  * admin/oauth_microsoft_mail_callback.php, admin/post/settings_mail.php): when the client secret
  * is our marker and the client is our app, sign in with the certificate instead.
  */
+/**
+ * A Microsoft address as this install reaches it: on a test install whose config.php points MIT_M365_LOGIN / MIT_M365_GRAPH at the stand-in
+ * (tests/mocks/ms), Microsoft's own sign-in and Graph addresses are sent there - ITFlow's Calendar Sync has fixed ones. Unchanged otherwise.
+ */
+function mitMicrosoftTestUrl($url) {
+    $url = (string) $url;
+    foreach (['https://login.microsoftonline.com' => MIT_M365_LOGIN, 'https://graph.microsoft.com/v1.0' => MIT_M365_GRAPH] as $real => $here) {
+        if ($here !== $real && strpos($url, $real) === 0) {
+            return $here . substr($url, strlen($real));
+        }
+    }
+    return $url;
+}
+
 function mitMicrosoftTokenFields($url, array $fields) {
     // A secret read straight from the database is sealed since ITFlow 26.12.3 (functions/mail_secret.php)
     if (isset($fields['client_secret']) && function_exists('mailSecretSealed') && mailSecretSealed($fields['client_secret'])) {
@@ -506,7 +507,7 @@ function mitM365RedirectUris() {
     $base = mitM365BaseUrl();
     return [
         $base . '/admin/oauth_microsoft_mail_callback.php',  // ITFlow's mailbox Connect
-        $base . '/agent/user/mit_outlook_callback.php',      // each person's Outlook calendar (Phase 4)
+        $base . '/agent/user/calendar_sync_return.php',      // each person's own calendar - ITFlow's Calendar Sync (26.12.9)
     ];
 }
 
@@ -821,7 +822,57 @@ function mitM365UpdateCalendarPermissions($token) {
     }
     mitM365GrantScopes($token, $sp, $graph['id'], MIT_M365_CAL_SCOPES);
     mitSetSetting('m365_cal_permissions_version', MIT_M365_CAL_PERMISSIONS_VERSION);
+    mitM365CalendarSyncAdopt();
     return mitM365CalendarApp();
+}
+
+/**
+ * ITFlow's Calendar Sync (26.12.9, Admin > Integrations > Calendar Sync) on our calendar-only app: its tenant and client id, and as its
+ * secret the certificate marker - ITFlow's token request goes through mitMicrosoftTokenFields (one line in calendarSyncMicrosoftTokenCall),
+ * which signs with our certificate. Only once the app has the Calendar Sync sign-in address (MIT_M365_CAL_PERMISSIONS_VERSION 3), and only
+ * when Calendar Sync has no app of its own or already ours - an app an admin typed in there is left alone. True when it is ours now.
+ */
+function mitM365CalendarSyncAdopt() {
+    global $mysqli;
+    $app = mitM365App();
+    $calendar = mitM365CalendarApp();
+    if (!$app || !$calendar || $calendar['permissions_version'] < 3 || !function_exists('calendarSyncSeal')) {
+        return false;
+    }
+    try {
+        $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_calendar_sync_microsoft_client_id AS client_id, config_calendar_sync_microsoft_tenant AS tenant,
+            config_calendar_sync_microsoft_client_secret AS secret FROM settings WHERE company_id = 1"));
+    } catch (Throwable $e) {
+        return false; // ITFlow's 4.6.6 not run yet
+    }
+    $current = trim((string) ($row['client_id'] ?? ''));
+    if ($current !== '' && $current !== $calendar['client_id']) {
+        return false;
+    }
+    $secret = function_exists('calendarSyncSecret') ? calendarSyncSecret((string) ($row['secret'] ?? '')) : '';
+    if ($current === $calendar['client_id'] && (string) ($row['tenant'] ?? '') === $app['tenant_id'] && $secret === MIT_M365_CERT_SECRET) {
+        return true;
+    }
+    mysqli_query($mysqli, "UPDATE settings SET config_calendar_sync_microsoft_tenant = '" . mysqli_real_escape_string($mysqli, $app['tenant_id']) . "',
+        config_calendar_sync_microsoft_client_id = '" . mysqli_real_escape_string($mysqli, $calendar['client_id']) . "',
+        config_calendar_sync_microsoft_client_secret = '" . mysqli_real_escape_string($mysqli, calendarSyncSeal(MIT_M365_CERT_SECRET)) . "' WHERE company_id = 1");
+    logAudit('Settings', 'Edit', 'Calendar Sync set to use the Microsoft 365 calendar app (certificate)');
+    return true;
+}
+
+/** Whether ITFlow's Calendar Sync signs in through our calendar-only app. */
+function mitM365CalendarSyncOurs() {
+    global $mysqli;
+    $calendar = mitM365CalendarApp();
+    if (!$calendar) {
+        return false;
+    }
+    try {
+        $row = mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_calendar_sync_microsoft_client_id FROM settings WHERE company_id = 1"));
+    } catch (Throwable $e) {
+        return false;
+    }
+    return trim((string) ($row[0] ?? '')) === $calendar['client_id'];
 }
 
 /** The current certificate as Graph wants it in keyCredentials (base64 DER). */
@@ -888,13 +939,7 @@ function mitM365ProvisionCalendar($token) {
     mitSetSetting('m365_cal_client_id', $client_id);
     mitSetSetting('m365_cal_object_id', $object_id);
     mitSetSetting('m365_cal_permissions_version', MIT_M365_CAL_PERMISSIONS_VERSION);
-    // Sign-ins made through the main app can still reach mail - they go, and each person reconnects once
-    try {
-        mysqli_query($mysqli, "UPDATE mit_outlook_links SET refresh_token = '', access_token = '', access_expires_at = NULL,
-            last_error = 'ITFlow now connects Outlook calendars through a calendar-only app - click Reconnect once.'");
-    } catch (Throwable $e) {
-        // Outlook tables not there yet
-    }
+    mitM365CalendarSyncAdopt();
     return mitM365CalendarApp();
 }
 
@@ -992,12 +1037,17 @@ function mitM365RenewCertificate() {
 }
 
 /**
- * Forget the app here, stop ITFlow's mail using it, and drop every Outlook calendar connection made through it
- * (their events stay in Outlook until people delete them). The app registration itself stays in the tenant.
+ * Forget the app here, stop ITFlow's mail using it, and empty ITFlow's Calendar Sync app when it was our calendar app (people's
+ * events stay in Outlook). The app registration itself stays in the tenant.
  */
 function mitM365Forget() {
     global $mysqli;
     $client_id = mysqli_real_escape_string($mysqli, (string) mitSetting('m365_client_id', ''));
+    // ITFlow's Calendar Sync on our calendar app has no way to sign in without its certificate - its app is emptied (people reconnect once one is set)
+    if (mitM365CalendarSyncOurs()) {
+        mysqli_query($mysqli, "UPDATE settings SET config_calendar_sync_microsoft_tenant = '', config_calendar_sync_microsoft_client_id = '',
+            config_calendar_sync_microsoft_client_secret = NULL WHERE company_id = 1");
+    }
     mysqli_query($mysqli, "UPDATE settings SET config_mail_oauth_client_secret = NULL, config_mail_oauth_refresh_token = NULL,
         config_mail_oauth_access_token = NULL, config_mail_oauth_access_token_expires_at = NULL
         WHERE company_id = 1 AND config_mail_oauth_client_id = '$client_id'");
@@ -1006,17 +1056,6 @@ function mitM365Forget() {
         mitM365SignInForget();
     }
     mitDeleteSettings('m365_');
-    // Outlook sign-ins were for this app - they are no use without it
-    try {
-        mysqli_query($mysqli, "DELETE FROM mit_outlook_links");
-        mysqli_query($mysqli, "DELETE FROM mit_outlook_events");
-        mysqli_query($mysqli, "DELETE FROM mit_outlook_busy");
-        if (function_exists('mitOutlookEntriesReady') && mitOutlookEntriesReady()) {
-            mysqli_query($mysqli, "DELETE FROM mit_outlook_entries");
-        }
-    } catch (Throwable $e) {
-        // Outlook tables not there yet (database updates M004/M005)
-    }
 }
 
 /*
@@ -1049,6 +1088,4 @@ function mitM365KeepCertificateSecret($client_id, $secret) {
     return ($app && trim((string) $client_id) === $app['client_id']) ? MIT_M365_CERT_SECRET : (string) $secret;
 }
 
-// Each person's Outlook calendar, on the same app
-require_once __DIR__ . '/mit_outlook.php';
 require_once __DIR__ . '/mit_m365_signin.php';

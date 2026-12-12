@@ -270,7 +270,7 @@ $pill_url = function ($view) use ($on_days) {
                 <form autocomplete="off">
                     <?php if ($show !== '') { ?><input type="hidden" name="show" value="<?= $show ?>"><?php } ?>
                     <div class="row g-2 align-items-center">
-                        <div class="col-md-7">
+                        <div class="col-xl-6 col-lg-4 col-md-6">
                             <div class="input-group">
                                 <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>"
                                     placeholder="<?= $on_days ? 'Search closure days...' : 'Search SLAs...' ?>" title="<?= $on_days ? 'Name, date, month or day of the week' : 'Name or description' ?>">
@@ -327,7 +327,8 @@ $pill_url = function ($view) use ($on_days) {
                                     <div><?= $date_text ?></div>
                                     <div class="small text-body-secondary"><?= $weekday ?> &middot; <?= escapeHtml($day_distance($date)) ?></div>
                                 </td>
-                                <td class="text-end pe-3">
+                                <td class="text-end pe-3 text-nowrap">
+                                    <?= function_exists('mitHolidayEditButton') ? mitHolidayEditButton($day) : '' // Mountaineer IT - change a closure day (functions/mit_holidays.php) ?>
                                     <form action="post.php" method="post" class="d-inline">
                                         <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
                                         <input type="hidden" name="holiday_id" value="<?= $holiday_id ?>">

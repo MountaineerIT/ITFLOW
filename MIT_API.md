@@ -104,7 +104,7 @@ The answer's `data` has the ticket's new `board_id` / `board_name` and its `tick
 These endpoints only read. Submitting, approving and correcting timesheets stay on the timesheet pages. They need Timesheets
 switched on (Admin > Settings > Modules).
 
-**Who you can see:** a key's login always sees its own timesheets, plus the people it approves (Admin > Timesheets > People). With
+**Who you can see:** a key's login always sees its own timesheets, plus the people it approves (Admin > Settings > Timesheets, People). With
 **Timesheets** view on its role, it sees everyone. Asking for anyone else with `user_id` gives `403`.
 
 **Hours** are worked out the same way as on the Timesheets & Payroll report. An approved pay period keeps the figures it was approved
@@ -303,9 +303,9 @@ Tools that don't know them can ignore them.
 | Endpoint | Added |
 |---|---|
 | `tickets/read` | `mit_board_id`, `mit_board_name` - the ticket's service board |
-| `invoices/read` | `mit_discount_percent` and `mit_discount_product_id` (a percentage discount - ITFlow's `invoice_discount_amount` holds the dollars it comes to now); `mit_minimum_lines` (`[{item_id, minimum}]`, minimum-commit lines); `mit_quickbooks` when QuickBooks Online is connected (`approval`: none / approved / changed, `batch_entry`: the batch status, `entered_by_hand`) |
+| `invoices/read` | `mit_discount_percent` (ITFlow's own `invoice_discount_percent` since 26.12.9, kept under this name; `invoice_discount_amount` holds the dollars it comes to now), `mit_discount_product_id` (always null since 26.12.9 - ITFlow has no discount product); `mit_minimum_lines` (`[{item_id, minimum}]`, from ITFlow's `item_minimum`); `mit_quickbooks` when QuickBooks Online is connected (`approval`: none / approved / changed, `batch_entry`: the batch status, `entered_by_hand`) |
 | `quotes/read`, `recurring_invoices/read` | `mit_discount_percent`, `mit_discount_product_id`, `mit_minimum_lines` |
-| `contracts/read` | `mit_unlimited_hours` - true for unlimited support hours (ITFlow's `contract_monthly_hours` then holds 99999) |
+| `contracts/read` | `mit_unlimited_hours` - true for unlimited support hours (ITFlow's own `contract_unlimited_hours` since 26.12.9) |
 
 ## API / service accounts
 

@@ -4,11 +4,13 @@
  * ITFlow - GET/POST request handler for client credentials
  *
  * Every handler checks the credential module and the credential's own client;
- * anything a form names - the asset, the contact, the tags, a vendor to link
+ * anything a form names - the assets, the contacts, the tags, a vendor to link
  * to - must be that client's. Usernames and passwords are encrypted with the
  * session's vault key (credentialFormSet() in functions/credential.php), and
  * nothing is saved when the vault did not open, rather than writing an empty
- * password over the real one. Vendors and licenses link through post/link.php.
+ * password over the real one. One whose password is kept in the client's own
+ * vault has none here, nor any earlier ones. Vendors and licenses link through
+ * post/link.php.
  */
 
 defined('FROM_POST_HANDLER') || die("Direct file access is not allowed");
@@ -69,6 +71,8 @@ if (isset($_POST['add_credential'])) {
     $credential_id = mysqli_insert_id($mysqli);
 
     credentialSetTags($credential_id, $_POST['tags'] ?? []);
+    linkSet('credential', $credential_id, 'asset', $_POST['assets'] ?? []);
+    linkSet('credential', $credential_id, 'contact', $_POST['contacts'] ?? []);
 
     // Made from a vendor's page - linked to that vendor, if it is the same client's
     $vendor_id = assetClientOwnedId('vendor', $_POST['vendor_id'] ?? 0, $client_id);
@@ -98,23 +102,37 @@ if (isset($_POST['edit_credential'])) {
         redirect();
     }
 
-    // Changed password - record when, for the rotation report and the age shown everywhere,
-    // and keep the one it had under Earlier passwords
-    $old_password = (string) decryptCredentialEntry($row['credential_password']);
-    $password_changed = trim((string) ($_POST['password'] ?? '')) !== $old_password;
-    if ($password_changed && $old_password !== '') {
-        credentialPasswordKeep($row);
+    // Kept in the client's own vault now - none of its password stays here, earlier ones included
+    $external = credentialExternalReady() && ($_POST['storage'] ?? '') === 'external';
+    $moved = '';
+    if ($external) {
+        credentialPasswordHistoryForget($credential_id);
+        $password_changed = false;
+        $moved = credentialExternal($row) === '' ? ' and moved its password to an external vault' : '';
+    } else {
+        // Changed password - record when, for the rotation report and the age shown everywhere,
+        // and keep the one it had under Earlier passwords
+        $old_password = (string) decryptCredentialEntry($row['credential_password']);
+        $password_changed = trim((string) ($_POST['password'] ?? '')) !== $old_password;
+        if ($password_changed && $old_password !== '') {
+            credentialPasswordKeep($row);
+        }
+        $moved = credentialExternal($row) !== '' ? ' and keeps its password in ITFlow again' : '';
     }
 
     mysqli_query($mysqli, "UPDATE credentials SET $set" . ($password_changed ? ", credential_password_changed_at = NOW()" : '') . " WHERE credential_id = $credential_id");
 
-    // Only a form that showed the tags changes them
+    // Only a form that showed the tags changes them, and the assets and contacts likewise
     if (isset($_POST['tags_form'])) {
         credentialSetTags($credential_id, $_POST['tags'] ?? []);
     }
+    if (isset($_POST['links_form'])) {
+        linkSet('credential', $credential_id, 'asset', $_POST['assets'] ?? []);
+        linkSet('credential', $credential_id, 'contact', $_POST['contacts'] ?? []);
+    }
 
     $name = trim($_POST['name']);
-    logAudit("Credential", "Edit", "$session_name edited credential " . escapeSql($name) . ($password_changed ? ' and changed its password' : ''), $client_id, $credential_id);
+    logAudit("Credential", "Edit", "$session_name edited credential " . escapeSql($name) . ($password_changed ? ' and changed its password' : '') . $moved, $client_id, $credential_id);
 
     flashAlert("Credential <strong>$name</strong> saved");
 
@@ -139,6 +157,10 @@ if (isset($_GET['restore_credential_password'])) {
 
     if (!empty($row['credential_archived_at'])) {
         flashAlert('Restore the credential first.', 'error');
+        redirect();
+    }
+    if (credentialExternal($row) !== '') {
+        flashAlert('Its password is kept in an external vault - keep it in ITFlow again first.', 'error');
         redirect();
     }
 
@@ -389,13 +411,13 @@ if (isExportRequest('export_credentials')) {
 
     $sql = mysqli_query(
         $mysqli,
-        "SELECT c.*, client_name, contact_name, asset_name,
+        "SELECT c.*, client_name,
             (SELECT GROUP_CONCAT(tag_name ORDER BY tag_name SEPARATOR ', ') FROM credential_tags ct JOIN tags t ON t.tag_id = ct.tag_id WHERE ct.credential_id = c.credential_id) AS credential_tags,
+            (SELECT GROUP_CONCAT(asset_name ORDER BY asset_name SEPARATOR ', ') FROM asset_credentials ac JOIN assets a ON a.asset_id = ac.asset_id AND a.asset_archived_at IS NULL WHERE ac.credential_id = c.credential_id) AS credential_assets,
+            (SELECT GROUP_CONCAT(contact_name ORDER BY contact_name SEPARATOR ', ') FROM contact_credentials cc JOIN contacts ct2 ON ct2.contact_id = cc.contact_id AND ct2.contact_archived_at IS NULL WHERE cc.credential_id = c.credential_id) AS credential_contacts,
             DATE(c.credential_password_changed_at) AS credential_password_changed
         FROM credentials c
         LEFT JOIN clients ON client_id = credential_client_id
-        LEFT JOIN contacts ON contact_id = credential_contact_id
-        LEFT JOIN assets ON asset_id = credential_asset_id
         WHERE $archive_query
         $tag_query
         AND (c.credential_name LIKE '%$q%' OR c.credential_description LIKE '%$q%' OR c.credential_uri LIKE '%$q%' OR c.credential_note LIKE '%$q%' OR client_name LIKE '%$q%'
@@ -417,9 +439,15 @@ if (isExportRequest('export_credentials')) {
 
         while ($row = mysqli_fetch_assoc($sql)) {
             $row['credential_username'] = decryptCredentialEntry($row['credential_username']);
-            $row['credential_password'] = decryptCredentialEntry($row['credential_password']);
+            $row['credential_password'] = (string) $row['credential_password'] === '' ? '' : decryptCredentialEntry($row['credential_password']);
+            $row['credential_assets'] = (string) $row['credential_assets'];
+            $row['credential_contacts'] = (string) $row['credential_contacts'];
             if (isset($row['credential_otp_secret'])) {
                 $row['credential_otp_secret'] = credentialOtpSecret($row['credential_otp_secret']);
+            }
+            // Its password kept in the client's own vault - no age to give
+            if (credentialExternal($row) !== '') {
+                $row['credential_password_changed'] = '';
             }
             addExportRow($export, $row);
         }

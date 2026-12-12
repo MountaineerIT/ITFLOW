@@ -25,7 +25,7 @@ if (PHP_SAPI !== 'cli' && basename($_SERVER['SCRIPT_FILENAME'] ?? '') === basena
 return [
     'platform' => [
         'name' => 'Shared base (helpers, database updates, version, menus, module switches)',
-        'files' => ['functions/mit_common.php', 'functions/mit_db_upgrade.php', 'admin/database_updates_mountaineerit.php', 'admin/database_updates/mountaineerit/*.php', 'includes/mit_version.php', 'MIT_CHANGELOG.md', 'admin/includes/mit_changelog_card.php', 'functions/mit_settings_index.php', 'admin/includes/mit_modules_fields.php', 'agent/includes/mit_billing_nav.php'],
+        'files' => ['functions/mit_common.php', 'functions/mit_db_upgrade.php', 'admin/database_updates_mountaineerit.php', 'admin/database_updates/mountaineerit/*.php', 'includes/mit_version.php', 'MIT_CHANGELOG.md', 'admin/includes/mit_changelog_card.php', 'functions/mit_settings_index.php', 'agent/includes/mit_billing_nav.php'],
         'tests' => ['tests/scenarios/scenario-collation-columns.php', 'tests/smoke/01-pages.spec.js', 'tests/smoke/90-asset-stamps.spec.js', 'tests/smoke/72-module-switches.spec.js', 'tests/smoke/30-checks.spec.js', 'tests/smoke/77-sign-in-security.spec.js', 'tests/smoke/78-portal-sessions.spec.js', 'tests/smoke/79-platform-pages.spec.js', 'tests/smoke/88-settings-overview.spec.js', 'tests/scenarios/scenario-mail-logo.php', 'tests/scenarios/scenario-api-key-ways.php', 'tests/scenarios/scenario-api-paging-end.php', 'tests/scenarios/scenario-portal-entra-tenant.php', 'tests/smoke/83-contracts.spec.js', 'tests/smoke/99-php-log.spec.js'],
         'assumes' => [
             'ITFlow runs admin/database_updates.php in version order and our runner after it (update_cli, setup, restores).',
@@ -77,8 +77,8 @@ return [
     ],
     'theme' => [
         'name' => 'Modern look, logo options, sign-in screen, client tiles, time fields, portal tables',
-        'files' => ['functions/mit_theme.php', 'css/mit_*.css', 'css/mit_login_nodes.svg', 'css/fonts/inter/*', 'js/mit_theme.js', 'js/mit_time_inputs.js', 'js/mit_nav_sections.js', 'js/mit_dark_content.js', 'js/mit_portal_tables.js', 'functions/mit_client_tiles.php'],
-        'tests' => ['tests/smoke/21-brand-logo.spec.js', 'tests/smoke/26-portal-phone.spec.js', 'tests/smoke/46-client-tiles.spec.js', 'tests/smoke/80-theme-look.spec.js', 'tests/smoke/87-nav-sections.spec.js', 'tests/smoke/93-credential-copy.spec.js', 'tests/smoke/94-quick-look-fit.spec.js', 'tests/smoke/59-dark-email.spec.js'],
+        'files' => ['functions/mit_theme.php', 'css/mit_*.css', 'css/mit_login_nodes.svg', 'css/fonts/inter/*', 'js/mit_theme.js', 'js/mit_time_inputs.js', 'js/mit_nav_sections.js', 'js/mit_portal_tables.js', 'functions/mit_client_tiles.php'],
+        'tests' => ['tests/smoke/21-brand-logo.spec.js', 'tests/smoke/26-portal-phone.spec.js', 'tests/smoke/46-client-tiles.spec.js', 'tests/smoke/80-theme-look.spec.js', 'tests/smoke/87-nav-sections.spec.js', 'tests/smoke/93-credential-copy.spec.js', 'tests/smoke/94-quick-look-fit.spec.js'],
         'assumes' => [
             'A login\'s copy buttons (functions/credential.php): username .itflow-credential-user + .itflow-copy, password .itflow-credential-pw .itflow-credential-copy, link .itflow-copy[title="Copy link"] - set to 1em.',
             'The side menu: li.nav-header headings with the section\'s li items after them in the same list (folded by js/mit_nav_sections.js).',
@@ -118,16 +118,18 @@ return [
         'overlap' => ['schedule_end', 'calendar_color', 'agent_color', 'by_day', 'byday'],
     ],
     'outlook_m365' => [
-        'name' => 'Microsoft 365 app, Graph mail, Outlook calendar per tech',
-        'files' => ['tests/mocks/ms/*', 'functions/mit_m365.php', 'functions/mit_m365_signin.php', 'functions/mit_outlook.php', 'admin/includes/mit_m365_card.php', 'admin/includes/mit_m365_signin_card.php', 'admin/post/mit_m365.php', 'agent/user/mit_outlook*.php', 'agent/user/post/mit_outlook.php', 'cron/mit_outlook_sync.php'],
-        'tests' => ['tests/scenarios/scenario-sched-outlook.php', 'tests/scenarios/scenario-outlook-entries.php', 'tests/scenarios/scenario-dev-mode-mail.php', 'tests/scenarios/scenario-m365-hooks.php', 'tests/scenarios/scenario-m365-signin.php', 'tests/scenarios/scenario-parser-boards.php', 'tests/smoke/82-m365-mail-settings.spec.js', 'tests/smoke/79-platform-pages.spec.js', 'tests/scenarios/scenario-sched-booking.php'],
+        'name' => 'Microsoft 365 app (certificate), Graph mail, sign-in, the calendar-only app ITFlow\'s Calendar Sync signs in with',
+        'files' => ['tests/mocks/ms/*', 'functions/mit_m365.php', 'functions/mit_m365_signin.php', 'admin/includes/mit_m365_card.php', 'admin/includes/mit_m365_signin_card.php', 'admin/post/mit_m365.php'],
+        'tests' => ['tests/scenarios/scenario-calendar-sync-cert.php', 'tests/scenarios/scenario-dev-mode-mail.php', 'tests/scenarios/scenario-m365-hooks.php', 'tests/scenarios/scenario-m365-signin.php', 'tests/scenarios/scenario-parser-boards.php', 'tests/smoke/82-m365-mail-settings.spec.js', 'tests/smoke/79-platform-pages.spec.js', 'tests/scenarios/scenario-sched-booking.php'],
         'assumes' => [
             'Mail OAuth settings (config_mail_oauth_*) and the token flow in functions/request.php httpFormPost / admin/post/settings_mail.php.',
             'cron/mail_queue.php sends one PHPMailer message per email; cron/ticket_email_parser.php reads mail through ImapEngine\'s Mailbox.',
             'Ticket invites are iCal with UID ticket-<id>@ (createiCalStr).',
+            'ITFlow\'s Calendar Sync (functions/calendar_sync*.php, 26.12.9) reads its Microsoft app from config_calendar_sync_microsoft_* (secret sealed by calendarSyncSeal) and asks for tokens in calendarSyncMicrosoftTokenCall; calls go through calendarSyncHttp; people return to agent/user/calendar_sync_return.php.',
         ],
         'watch' => ['httpFormPost', 'XOAUTH2', 'new Mailbox(', 'createiCalStr', 'config_mail_oauth_client_secret',
-            "'oauth-app'", 'ms_connect_group', 'mailOauthRedirect', 'tab-oauth', 'oauth_connect_microsoft_mail', 'settings:reset'],
+            "'oauth-app'", 'ms_connect_group', 'mailOauthRedirect', 'tab-oauth', 'oauth_connect_microsoft_mail', 'settings:reset',
+            'function calendarSyncMicrosoftTokenCall(', 'function calendarSyncHttp(', 'config_calendar_sync_microsoft_client_secret', 'calendar_sync_return.php', 'function calendarSyncSeal('],
         'overlap' => ['graph', 'outlook', 'm365', 'microsoft'],
     ],
     'ticket_techs' => [
@@ -143,8 +145,8 @@ return [
     ],
     'dispatch' => [
         'name' => 'Dispatch board, Workload, This week',
-        'files' => ['agent/includes/mit_dispatch_extras.php', 'functions/mit_dispatch*.php', 'agent/mit_dispatch*.php', 'agent/js/mit_dispatch.js', 'agent/js/mit_dispatch_week.js'],
-        'tests' => ['tests/smoke/47-dispatch-week.spec.js', 'tests/smoke/14-dispatch-role.spec.js', 'tests/smoke/51-dispatch-flow.spec.js', 'tests/smoke/92-dispatch-dialog.spec.js', 'tests/scenarios/scenario-sched-workload.php', 'tests/scenarios/scenario-dispatch-hours.php', 'tests/scenarios/scenario-sched-sources.php', 'tests/smoke/95-time-zones.spec.js'],
+        'files' => ['agent/includes/mit_dispatch_extras.php', 'functions/mit_dispatch*.php', 'agent/mit_dispatch*.php', 'agent/js/mit_dispatch.js'],
+        'tests' => ['tests/smoke/14-dispatch-role.spec.js', 'tests/smoke/51-dispatch-flow.spec.js', 'tests/smoke/92-dispatch-dialog.spec.js', 'tests/scenarios/scenario-sched-workload.php', 'tests/scenarios/scenario-dispatch-hours.php', 'tests/scenarios/scenario-sched-sources.php', 'tests/smoke/95-time-zones.spec.js'],
         'assumes' => [
             'Booking = ticketChangeAssignee + ticketSetSchedule; the Schedule dialog repeats Edit ticket / Change client / SLA rules (change_client_ticket, ticketMergeInto in agent/post/ticket.php).',
             'ticketSlaState for SLA counts; Admin > SLA working hours.',
@@ -200,14 +202,13 @@ return [
         'overlap' => ['reply_recipient', 'ticket_recipient', 'collaborator', 'ticket_cc', 'reply_to', 'internal_notify'],
     ],
     'reply_times' => [
-        'name' => 'Times on ticket notes (start / end)',
+        'name' => 'Times on ticket notes on the agent\'s own clock',
         'files' => ['functions/mit_reply_times.php'],
-        'tests' => ['tests/smoke/09-note-times.spec.js', 'tests/smoke/45-note-time-locks.spec.js', 'tests/smoke/74-ts-ticket-moves.spec.js', 'tests/smoke/95-time-zones.spec.js', 'tests/scenarios/scenario-ts-zone-entry.php'],
+        'tests' => ['tests/smoke/09-note-times.spec.js', 'tests/smoke/95-time-zones.spec.js'],
         'assumes' => [
-            'ticket_replies.ticket_reply_time_worked holds the length; the timer fields are #hours / #minutes / #seconds.',
-            'flashAlert keeps one message (mitReplyTimesFlash adds the time warning back).',
+            'ITFlow keeps a note\'s work times on the company\'s clock (ticket_replies.ticket_reply_work_start / _end, ticketWorkRange); timezoneToView / timezoneFromView move them onto the viewer\'s clock.',
         ],
-        'watch' => ['ticket_reply_time_worked', '#hours', '#minutes', '#seconds', 'flashAlert'],
+        'watch' => ['ticket_reply_work_start', 'ticketWorkRange', 'function timezoneToView(', 'function timezoneFromView('],
         'overlap' => ['work_start', 'work_end', 'time_start', 'started_at'],
     ],
     'quotes' => [
@@ -263,23 +264,26 @@ return [
         'overlap' => ['bulk_mark_paid', 'bulk_delete_invoice', 'bulk_cancel_invoice', 'bulk_mark_sent', 'bulk_email_invoice', 'invoice_bulk'],
     ],
     'timesheets' => [
-        'name' => 'Timesheets, payroll, leave, California rules, holidays, reimbursements',
-        'files' => ['functions/mit_timesheet*.php', 'functions/mit_ts_*.php', 'functions/mit_leave.php', 'functions/mit_invites.php', 'functions/mit_reimbursements.php', 'agent/mit_timesheet*.php', 'agent/js/mit_timesheet.js', 'agent/modals/mit_timesheet/*.php', 'agent/modals/mit_reimburse/*.php', 'agent/post/mit_timesheets.php', 'agent/post/mit_reimbursements.php', 'agent/mit_receipt.php', 'agent/reports/mit_payroll.php', 'agent/includes/mit_timesheet_nav.php', 'admin/mit_timesheets.php', 'admin/modals/mit_timesheets/*.php', 'admin/post/mit_timesheets.php', 'cron/mit_timesheets.php'],
-        'tests' => ['tests/smoke/04-permissions.spec.js', 'tests/smoke/05-california.spec.js', 'tests/smoke/19-own-employment.spec.js', 'tests/smoke/29-payroll-payback.spec.js', 'tests/smoke/41-admin-employment.spec.js', 'tests/smoke/45-note-time-locks.spec.js', 'tests/smoke/31-rest-breaks.spec.js', 'tests/smoke/7[0-9]-*.spec.js', 'tests/scenarios/scenario-ts-*.php', 'tests/scenarios/fixture-hourly.php'],
+        'name' => 'On ITFlow\'s timesheets: mileage and purchases paid with payroll, purchases on tickets, time zone history',
+        'files' => ['functions/mit_ts_zones.php', 'functions/mit_reimbursements.php', 'agent/modals/mit_reimburse/*.php', 'agent/post/mit_reimbursements.php', 'agent/mit_receipt.php', 'cron/mit_timesheets.php',
+            'functions/mit_ts_entries.php', 'agent/mit_ts_entries_ajax.php', 'agent/js/mit_ts_entries.js', 'functions/mit_holidays.php', 'admin/post/mit_holidays.php', 'admin/modals/mit_holidays/*.php'],
+        'tests' => ['tests/smoke/29-payroll-payback.spec.js', 'tests/smoke/76-trip-locks.spec.js', 'tests/smoke/09-note-times.spec.js', 'tests/smoke/39-holiday-edit.spec.js', 'tests/scenarios/scenario-ts-*.php', 'tests/scenarios/scenario-holiday-edit.php'],
         'assumes' => [
-            'Ticket time = ticket_replies.ticket_reply_time_worked by ticket_reply_by; billable by tickets.ticket_billable.',
+            'ITFlow\'s timesheets (functions/timesheets.php, 26.12.9): timesheetDecide approves / sends back, timesheetReopen reopens (our pay-back lines in both); timesheetLocalDate and timesheetReplyRows date ticket time (our zone lines); timesheetPayBackBox / timesheetPayBackState show what they paid for themselves.',
             'Mileage is ITFlow trips (trip_own_vehicle, tripClaim, config_mileage_rate); purchases are ITFlow expenses (expense_paid_by, expenseReimburse, reimbursementDelete).',
-            'Closure days are business_holidays (getBusinessHolidays, restampOpenSlaTickets).',
-            'change_client_ticket turns public replies internal (mitTsKeepPublicNotes runs first).',
+            'Admin > Settings > Timesheets is a settings form (settingsSave with lines from ours); timesheetNotify sends every timesheet notice (our bell / email switches).',
+            'The day panel (agent/js/timesheet.js entriesHtml / openDay / refresh / draw) lists ticket entries from timesheetViewDays; timesheetDayLock / timesheetReplyTimeLock / timesheetWhyLocked say what is locked.',
+            'Closure days are business_holidays (Admin > SLAs, admin/post/sla.php add_holiday / delete_holiday); timesheetClosuresChanged puts open timesheets right.',
         ],
-        'watch' => ['ticket_reply_time_worked', 'trip_own_vehicle', 'tripClaim', 'expenseReimburse', 'reimbursementDelete', 'expense_paid_by',
-            'config_mileage_rate', 'getBusinessHolidays'],
-        'overlap' => ['timesheet', 'payroll', 'leave', 'pto', 'overtime', 'time_entr', 'clock', 'reimburse', 'mileage', 'trip', 'holiday', 'pay_period'],
+        'watch' => ['trip_own_vehicle', 'tripClaim', 'expenseReimburse', 'reimbursementDelete', 'expense_paid_by', 'config_mileage_rate',
+            'function timesheetDecide(', 'function timesheetReopen(', 'function timesheetLocalDate(', 'function timesheetPayBackBox(', 'function timesheetPayBackState(', 'edit_timesheet_settings',
+            'function timesheetNotify(', 'function entriesHtml(', 'function timesheetDayLock(', 'function timesheetReplyTimeLock(', 'function timesheetClosuresChanged(', 'delete_holiday'],
+        'overlap' => ['payroll', 'reimburse', 'mileage', 'zone_change', 'paid_back'],
     ],
     'qbo' => [
         'name' => 'QuickBooks Online (approvals, batches, locks, payments back)',
-        'files' => ['tests/mocks/qbo/*', 'functions/mit_qbo*.php', 'admin/mit_qbo*.php', 'admin/post/mit_qbo.php', 'agent/mit_invoice_approvals.php', 'agent/mit_qbo_batch*.php', 'agent/post/mit_qbo.php', 'cron/mit_qbo_sync.php'],
-        'tests' => ['tests/smoke/10-qbo.spec.js', 'tests/smoke/61-qbo-guards.spec.js', 'tests/smoke/66-qbo-more-doors.spec.js', 'tests/smoke/91-qbo-accounts.spec.js', 'tests/scenarios/scenario-qbo-*.php', 'tests/scenarios/scenario-invoice-bulk.php', 'tests/scenarios/scenario-billing-chain.php'],
+        'files' => ['tests/mocks/qbo/*', 'functions/mit_qbo*.php', 'functions/mit_discount_account.php', 'functions/mit_recurring_drafts.php', 'admin/mit_qbo*.php', 'admin/post/mit_qbo.php', 'agent/mit_invoice_approvals.php', 'agent/mit_qbo_batch*.php', 'agent/post/mit_qbo.php', 'cron/mit_qbo_sync.php'],
+        'tests' => ['tests/smoke/10-qbo.spec.js', 'tests/smoke/61-qbo-guards.spec.js', 'tests/smoke/66-qbo-more-doors.spec.js', 'tests/smoke/91-qbo-accounts.spec.js', 'tests/smoke/48-recurring-draft.spec.js', 'tests/scenarios/scenario-recurring-drafts.php', 'tests/scenarios/scenario-qbo-*.php', 'tests/scenarios/scenario-invoice-bulk.php', 'tests/scenarios/scenario-billing-chain.php'],
         'assumes' => [
             'Every way an invoice or its payments change goes through a guarded handler (agent/post/invoice.php, billing.php, payment.php, ajax.php, API, nightly, portal, guest pay, bank import, reprice).',
             'Payments: payments table + updateInvoiceStatusFromPayments; Stripe booking in billingStripeBook.',
@@ -365,30 +369,6 @@ return [
         'watch' => ['api_key_user_id', 'apiKeyAgentProblem', 'quickPickAgents', 'ticketMentionAgents', 'signInAdmins'],
         'overlap' => ['service_account', 'api_user', 'user_is_api', 'bot_user'],
     ],
-    'contract_unlimited' => [
-        'name' => 'Unlimited support hours on contracts: a switch beside Hours each month, every billable ticket drawn in full by ITFlow\'s prepaid hours, read as "Unlimited"',
-        'files' => ['functions/mit_contract_unlimited.php'],
-        'tests' => ['tests/smoke/55-contract-unlimited.spec.js', 'tests/scenarios/scenario-contract-unlimited.php', 'tests/scenarios/scenario-contract-zero-time.php'],
-        'assumes' => [
-            'ITFlow\'s prepaid hours (functions/contract_hours.php, database 3.4.4): contract_monthly_hours makes a block each month (contractHoursEnsureMonthly / contractHoursSync) and contractHoursDraw takes billable done tickets\' time from blocks with hours left, the rest left to bill.',
-            'Every page prints hours through contractHoursText / contractHoursWords; contractBlocks gives each block\'s used / left / expired; contractFromInput checks the hours (under 1,000) for contracts and templates.',
-            'The contract and template windows have a monthly_hours and an hours_alert box (Cover tab); js/contract_form.js fills them from a template picked on New Contract.',
-        ],
-        'watch' => ['contract_monthly_hours', 'contract_template_monthly_hours', 'contractHoursDraw', 'contractHoursEnsureMonthly', 'Hours each month are a number of hours under 1,000', 'of support each month, used for that month only'],
-        'overlap' => ['unlimited', 'contract_unlimited', 'hours_unlimited'],
-    ],
-    'discount_percent' => [
-        'name' => 'Percentage discounts: ITFlow\'s Discount as a % of discountable lines, products "Never discounted", kept up on recurring invoices, posted as a product in QuickBooks',
-        'files' => ['functions/mit_discount.php', 'admin/database_updates/mountaineerit/M064.php'],
-        'tests' => ['tests/smoke/56-discount-percent.spec.js', 'tests/scenarios/scenario-discount-percent.php', 'tests/scenarios/scenario-discount-pdf.php'],
-        'assumes' => [
-            'ITFlow\'s billingRecalc (functions/billing.php) reads *_discount_amount and works every total out from it - invoices, quotes, recurring invoices; billingLinesOpen says when lines may still change.',
-            'recurringInvoiceGenerate and quoteConvert copy the discount dollars and call billingRecalc on the new document; billingItems gives item_subtotal / item_product_id / item_name.',
-            'agent/modals/billing/billing_form.php has the Discount box named invoice_discount / quote_discount / recurring_invoice_discount, posted to the six add / edit handlers.',
-        ],
-        'watch' => ['function billingRecalc(', 'billingLinesOpen', '_discount_amount', 'Taken off the total, after the lines.'],
-        'overlap' => ['discount_percent', 'discount_type', 'no_discount', 'discountable'],
-    ],
     'diagrams' => [
         'name' => 'Diagrams with draw.io: network and site maps edited inside ITFlow - in Files (editable PNGs, earlier versions kept) and in documents; new ones from the client\'s assets or drawn by AI',
         'files' => ['functions/mit_diagrams.php', 'functions/mit_diagram_assets.php', 'functions/mit_ai_diagram.php', 'agent/mit_diagrams_ajax.php', 'agent/js/mit_diagrams.js', 'agent/modals/mit_diagram/*.php', 'admin/database_updates/mountaineerit/M066.php', 'scripts/mit_drawio_update.sh', 'mit_drawio/*', 'mit_drawio/*/*', 'mit_drawio/*/*/*'],
@@ -404,18 +384,6 @@ return [
         'watch' => ['function saveBase64Images(', 'function documentContentRaw(', 'function documentHtmlPurify(', 'function filesItemMenu(', 'itflow-document-body', 'Document from template', 'itflowDocumentEditor',
             'asset_interface_links', 'rack_units_descending', 'function assetTypeName('],
         'overlap' => ['drawio', 'diagram', 'network_map', 'networkMap', 'topology', 'mxgraph', 'diagrams.net'],
-    ],
-    'minimum_commit' => [
-        'name' => 'Minimum commits: a line that tops an invoice / quote / recurring invoice up to a minimum, 0.00 once the other lines pass it, carried to invoices made from it',
-        'files' => ['functions/mit_minimum.php', 'admin/database_updates/mountaineerit/M065.php'],
-        'tests' => ['tests/smoke/57-minimum-commit.spec.js', 'tests/scenarios/scenario-minimum-commit.php'],
-        'assumes' => [
-            'ITFlow\'s billingRecalc (functions/billing.php) works every total out from the lines\' item_subtotal / item_tax / item_total; our discount hook at its start runs mitMinimumApply first.',
-            'recurringInvoiceGenerate, quoteConvert, Copy Invoice / Quote and Make Recurring copy the lines (names with {period} tokens replaced, item_order kept on recurring runs); our mitDiscountCopy line sits after the copy at each.',
-            'agent/modals/billing/billing_item.php posts qty / price / seat_source to billing_item_save in agent/post/billing.php, which calls billingItemSave; quoteFrequency groups a quote\'s lines.',
-        ],
-        'watch' => ['function billingRecalc(', 'function billingCopyLines(', 'billingLineTax', 'item_order', 'billing_item_save'],
-        'overlap' => ['minimum_commit', 'item_minimum', 'commit_amount', 'minimum_charge'],
     ],
     'api' => [
         'name' => 'Our features through the REST API: service boards, timesheets / payroll, ticket parts, and our fields on ITFlow\'s ticket / invoice / quote / recurring / contract reads',

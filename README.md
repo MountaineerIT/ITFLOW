@@ -52,7 +52,7 @@ Each version is ITFlow's release plus our own number (for example **26.12.8.1** 
 Update shows both, with the release notes. This build is on ITFlow **26.12.8**.
 
 Many features first built here are now part of ITFlow itself (from 26.12 on) - dispatch, extra techs on a ticket, booking end
-times, purchasing, quick tickets and more. This build uses ITFlow's versions of those and keeps its own extras on top of them;
+times, purchasing, quick tickets, timesheets, Outlook calendar sync and more. This build uses ITFlow's versions of those and keeps its own extras on top of them;
 they are listed at the end of the next section.
 
 ## A look around
@@ -92,14 +92,12 @@ they are listed at the end of the next section.
 - Remembered list views on Tickets, booking emails chosen per booking (tech, contact, CCs, site contact, extra addresses)
 - Dispatch extras on ITFlow's board: a service-board picker, and one Schedule window with the ticket's details, its assets and
   the contact's other open tickets - merge a duplicate there and then
-- Outlook calendar sync per tech, with Outlook busy times (all-day events too) shown in ITFlow and counted as clashes
-- Time on Internal tickets (no client) counted on timesheets and never billable; project tickets never take an SLA
+- Project tickets never take an SLA
 
-**Time and payroll**
-- Timesheets by pay period - ticket time filled in automatically, charge codes, approval, overtime and a payroll report
-- California rules for non-exempt staff (meal and rest periods, premiums, daily overtime, signed attestation)
-- Leave banks (PTO, sick) with accrual and carry-over; holidays; mileage and purchases paid back through payroll, with a warning
-  wherever trips can't be paid back because no mileage rate is set
+**Time and payroll** (on ITFlow's own timesheets)
+- Mileage and purchases paid back through payroll when a timesheet is approved, purchases (with receipts) added from a ticket,
+  and a warning wherever trips can't be paid back because no mileage rate is set
+- Ticket time dated with the time zone a person was in when they did the work, so a move never shifts hours already handed in
 
 **Quotes, parts and billing**
 - Quote pricing from cost (markup, margin or set price), a staff-only profit card, images on lines and products, and the full
@@ -112,11 +110,6 @@ they are listed at the end of the next section.
   QuickBooks are locked in ITFlow, its API included
 - Usage billing in ITFlow's own "Quantity from" - a recurring line billed by a count from NinjaOne, Bitwarden, Ingram Micro or
   the API; Users / Devices lines can leave out placeholders ("Not tagged ...", or not tagged at all)
-- Contracts with unlimited support hours - every billable ticket covered by the monthly agreement (after hours too), shown as
-  "Unlimited support hours" in the portal and on the contract the client signs
-- Discounts as a percentage - a nonprofit's 20% off managed services, with products marked "Never discounted" left out; it
-  follows recurring invoices by itself and posts to its own account in QuickBooks
-- Minimum commits - one line tops an agreement up to its minimum (a $300 commit) and shrinks to $0.00 as seats and devices grow
 - Client profitability extras in ITFlow's report: parts cost and break-even hours for flat monthly agreements
 
 **Documentation and diagrams**
@@ -130,15 +123,14 @@ they are listed at the end of the next section.
   before anything is saved
 
 **Integrations**
-- Microsoft 365 - creates its own app with a certificate (renewed by itself) for mail, Outlook calendars and Sign in with Microsoft
+- Microsoft 365 - creates its own app with a certificate (renewed by itself) for mail, ITFlow's Calendar Sync and Sign in with Microsoft
 - NinjaOne asset sync with live device status, MSP Align client health, Customer Thermometer surveys
 - AI helper - asks questions of past tickets, documents and Knowledge Base articles and drafts write-ups (documents or Knowledge
   Base articles), with a hard wall around passwords and secrets
 
 **API**
 - Endpoints for our features: service boards, timesheets and payroll (read only), ticket parts and usage counts
-- Our fields on ITFlow's reads: a ticket's board, percentage discounts and minimum commits, an invoice's QuickBooks state,
-  contracts with unlimited hours. Details in [MIT_API.md](MIT_API.md).
+- Our fields on ITFlow's reads: a ticket's board and an invoice's QuickBooks state. Details in [MIT_API.md](MIT_API.md).
 
 **Running it**
 - One-line Debian installer, restore from Admin > Backup (large backups too, also through a proxy or firewall that limits
@@ -151,7 +143,9 @@ times, colours per tech and clash warnings; extra techs on a ticket; the Dispatc
 email reply; Resolve - no response; statuses that meet the SLA response target and where a client's reply moves a ticket;
 start and end times on notes; each tech's own time zone; New Ticket status and booking; recurring tickets and invoices made
 ahead; offices; more invoice bulk actions; API / service accounts; labor costs in client profitability; purchasing
-(purchase orders, approval, receiving); restore from Admin > Backup; cron health and development mode.
+(purchase orders, approval, receiving); restore from Admin > Backup; cron health and development mode - and since 26.12.9
+timesheets and payroll (leave, California rules, charge codes), Outlook calendar sync, percentage discounts, minimum commits,
+unlimited contract hours, the Dispatch week magnifier and readable emails in dark mode.
 
 The full list, with where each piece lives in the code, is in [MIT_FEATURES.md](MIT_FEATURES.md). Release notes for every
 version are in [MIT_CHANGELOG.md](MIT_CHANGELOG.md) (ITFlow's own are in [CHANGELOG.md](CHANGELOG.md)).

@@ -17,11 +17,17 @@ if (!empty($_POST['api_key_decrypt_password']) && !empty($credential_id)) {
     // Variable assignment from POST - assigning the current database value if a value is not provided
     require_once 'credential_model.php';
 
-    $update_sql = mysqli_query($mysqli,"UPDATE credentials SET credential_name = '$name', credential_description = '$description', credential_uri = '$uri', credential_uri_2 = '$uri_2', credential_username = '$username', credential_password = '$password', credential_otp_secret = '$otp_secret', credential_note = '$note', credential_favorite = $favorite, credential_contact_id = $contact_id, credential_asset_id = $asset_id, credential_client_id = $client_id WHERE credential_id = '$credential_id' AND credential_client_id = $client_id LIMIT 1");
+    $update_sql = mysqli_query($mysqli,"UPDATE credentials SET credential_name = '$name', credential_description = '$description', credential_uri = '$uri', credential_uri_2 = '$uri_2', credential_username = '$username', credential_password = '$password', credential_otp_secret = '$otp_secret', credential_note = '$note', credential_favorite = $favorite, credential_client_id = $client_id"
+        . (credentialExternalReady() ? ", credential_external_url = '$external_url_sql'" : '') . " WHERE credential_id = '$credential_id' AND credential_client_id = $client_id LIMIT 1");
 
     // Check insert & get insert ID
     if ($update_sql && $credential_row) {
         $update_count = mysqli_affected_rows($mysqli);
+
+        // Its password went to an external vault - none of it stays here, earlier ones included
+        if ($external_url !== '' && credentialExternal($credential_row) === '') {
+            credentialPasswordHistoryForget($credential_id);
+        }
 
         if ($password_changed) {
             mysqli_query($mysqli, "UPDATE credentials SET credential_password_changed_at = NOW() WHERE credential_id = $credential_id LIMIT 1");
@@ -33,7 +39,13 @@ if (!empty($_POST['api_key_decrypt_password']) && !empty($credential_id)) {
             }
         }
 
-        // The vendor and license it is for, when sent
+        // The assets, contacts, vendor and license it is for, when sent - a change of links alone is an update too
+        if ($asset_ids !== null) {
+            $update_count += linkSet('credential', $credential_id, 'asset', $asset_ids);
+        }
+        if ($contact_ids !== null) {
+            $update_count += linkSet('credential', $credential_id, 'contact', $contact_ids);
+        }
         if ($vendor_id) {
             mysqli_query($mysqli, "INSERT IGNORE INTO vendor_credentials SET vendor_id = $vendor_id, credential_id = $credential_id");
         }

@@ -51,7 +51,7 @@ $mit_m365_mail_on_other = !$mit_m365_mail_on_ours && !empty($config_mail_oauth_c
                 <div class="flex-grow-1" style="min-width: 16rem;">
                     ITFlow's own app <strong><?= escapeHtml($mit_m365_app['name']) ?></strong> in your Microsoft 365,
                     set up <?= escapeHtml(date('M j, Y', strtotime($mit_m365_app['created_at']))) ?><?= $mit_m365_app['created_by'] !== '' ? ' by ' . escapeHtml($mit_m365_app['created_by']) : '' ?><?= $mit_m365_app['setup'] === 'manual' ? ' (by hand)' : '' ?>.
-                    It signs in as the mailbox you connect below, and staff can connect their own Outlook calendars to it.
+                    It signs in as the mailbox you connect below.
                     <div class="small text-body-secondary mt-1">
                         Certificate expires <?= $mit_m365_expires ? escapeHtml(date('M j, Y', $mit_m365_expires)) : 'unknown' ?> and is replaced automatically <?= MIT_M365_RENEW_DAYS ?> days before.
                         Application (client) ID <code><?= escapeHtml($mit_m365_app['client_id']) ?></code>
@@ -67,7 +67,7 @@ $mit_m365_mail_on_other = !$mit_m365_mail_on_ours && !empty($config_mail_oauth_c
                     </form>
                     <a href="post.php?mit_m365_remove=1&csrf_token=<?= $mit_m365_csrf ?>" class="btn btn-sm btn-outline-danger confirm-link"
                         data-confirm-title="Stop using this Microsoft 365 app?" data-confirm-button="Remove"
-                        data-confirm-text="ITFlow stops sending and receiving through it, and Outlook calendars stop syncing. The app stays in your Microsoft 365 until you delete it in the Entra admin center.">Remove</a>
+                        data-confirm-text="ITFlow stops sending and receiving through it, and staff calendars stop syncing until Calendar Sync has another app. The app stays in your Microsoft 365 until you delete it in the Entra admin center.">Remove</a>
                 </div>
             </div>
 
@@ -101,14 +101,16 @@ $mit_m365_mail_on_other = !$mit_m365_mail_on_ours && !empty($config_mail_oauth_c
                 </div>
             <?php } ?>
 
-            <?php if (mitM365CalendarApp()) { ?>
-                <div class="small text-body-secondary mb-2"><i class="fas fa-calendar-check me-2 text-success"></i>Staff Outlook calendars connect through their own
-                    calendar-only app (<code><?= escapeHtml(mitM365CalendarApp()['client_id']) ?></code>) - their sign-ins cannot reach their mail.</div>
+            <?php if (mitM365CalendarApp()) { mitM365CalendarSyncAdopt(); ?>
+                <div class="small text-body-secondary mb-2" data-mit-m365-calendar-sync="<?= mitM365CalendarSyncOurs() ? 'ours' : 'other' ?>"><i class="fas fa-calendar-check me-2 text-success"></i>Staff calendars
+                    (ITFlow's Calendar Sync, Account &gt; Calendar) connect through a calendar-only app (<code><?= escapeHtml(mitM365CalendarApp()['client_id']) ?></code>) -
+                    their sign-ins cannot reach their mail<?= mitM365CalendarSyncOurs() ? ', and it signs in with this certificate - no client secret.' : '.' ?></div>
                 <?php if (mitM365CalendarApp()['permissions_version'] < MIT_M365_CAL_PERMISSIONS_VERSION) { ?>
-                    <div class="alert alert-warning">
-                        <strong>Update the calendar app's permissions</strong> - it was made without the sign-in permissions
-                        (<code>offline_access, openid, profile, email</code>), so Microsoft may ask staff to approve them when they connect Outlook.
-                        Sign in once as a <strong>Global Administrator</strong>; Outlook connections keep working.
+                    <div class="alert alert-warning" data-mit-m365-calendar-update>
+                        <strong>Update the calendar app for ITFlow's Calendar Sync</strong> - it needs Calendar Sync's sign-in address
+                        (and the sign-in permissions <code>offline_access, openid, profile, email</code>). Once updated, Calendar Sync uses this app
+                        with its certificate, and each person connects their calendar under Account &gt; Calendar.
+                        Sign in once as a <strong>Global Administrator</strong>.
                         <div class="mt-2">
                             <button type="button" class="btn btn-sm btn-primary js-mit-m365-start" data-purpose="calendar_update"><i class="fab fa-microsoft me-2"></i>Update permissions</button>
                         </div>
@@ -116,10 +118,9 @@ $mit_m365_mail_on_other = !$mit_m365_mail_on_ours && !empty($config_mail_oauth_c
                 <?php } ?>
             <?php } elseif ($mit_m365_app['setup'] === 'automatic') { ?>
                 <div class="alert alert-warning">
-                    <strong>Give Outlook calendars their own app.</strong> Staff Outlook sign-ins go through this app, which also has the Mail
-                    permissions for ITFlow's mailbox - so a stolen copy of this server could read their mail. A calendar-only app (Calendars and
-                    User.Read, nothing else) fixes that. Sign in once as a <strong>Global Administrator</strong>; anyone who connected Outlook
-                    reconnects once afterwards.
+                    <strong>Make a calendar app for ITFlow's Calendar Sync.</strong> Staff connect their own Outlook calendars under Account &gt;
+                    Calendar; a calendar-only app (Calendars and User.Read, nothing else) keeps their sign-ins away from mail, and signs in with this
+                    certificate - no client secret to make or renew. Sign in once as a <strong>Global Administrator</strong>.
                     <div class="mt-2">
                         <button type="button" class="btn btn-sm btn-primary js-mit-m365-start" data-purpose="calendar"><i class="fab fa-microsoft me-2"></i>Make the calendar app</button>
                     </div>
@@ -154,7 +155,7 @@ $mit_m365_mail_on_other = !$mit_m365_mail_on_ours && !empty($config_mail_oauth_c
         <?php } else { ?>
 
             <p class="mb-3">
-                ITFlow can create its own app in your Microsoft 365 for email and Outlook calendars - with the permissions it needs, approved
+                ITFlow can create its own app in your Microsoft 365 for email (and a calendar-only one for staff calendars) - with the permissions it needs, approved
                 for your organization, and a certificate it renews itself. You sign in once as a Global Administrator; nothing else to copy or paste.
             </p>
             <button type="button" class="btn btn-primary js-mit-m365-start" data-purpose="create"><i class="fab fa-microsoft me-2"></i>Set up automatically</button>
@@ -335,7 +336,7 @@ $mit_m365_mail_on_other = !$mit_m365_mail_on_ours && !empty($config_mail_oauth_c
                 section.innerHTML = '<div class="row g-3 g-lg-4"><div class="col-lg-4 itflow-settings-section-about">'
                     + '<h2 class="h6 fw-semibold mb-1"><i class="fab fa-fw fa-microsoft me-1"></i>The app</h2>'
                     + '<p class="small text-body-secondary mb-2">ITFlow\'s own app in your Microsoft 365 signs in to the mailbox with a certificate it renews itself - '
-                    + 'no client secret to copy or replace. Staff Outlook calendars connect through it too.</p></div><div class="col-lg-8" data-mit-m365-slot></div></div>';
+                    + 'no client secret to copy or replace.</p></div><div class="col-lg-8" data-mit-m365-slot></div></div>';
                 if (badge) {
                     section.querySelector('.itflow-settings-section-about').appendChild(badge.cloneNode(true)).classList.remove('ms-auto');
                 }

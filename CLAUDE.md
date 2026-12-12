@@ -1967,6 +1967,80 @@ model: see DEPLOYMENT.md.
   applyTicketSla - the forced id goes through projectTicketsSlaOff too; edit_ticket logs the SLA change only when it was set; scenario-picks-project);
   the dashboard's and client overview's "To bill" tiles count parts on tickets (one guarded line each in functions/dashboard.php dashboardAttention
   and functions/client_overview.php - `mitToBillPartsCount`; smoke 85).
+- ITFlow 26.12.9 (Dec 11, 26.12.9.1 - master, 24 commits; database 4.5.6 -> 4.6.7). Like 26.12, ITFlow took in features of ours, its updates
+  copying our data: timesheets and payroll (4.5.9 - functions/timesheets.php, timesheet_california.php, timesheet_leave.php; charge_codes, timesheets,
+  timesheet_entries, timesheet_people, leave_*, timesheet_* tables; module switch config_module_enable_timesheets), percentage discounts / minimum
+  commits / unlimited contract hours (4.5.8 - *_discount_percent, products.product_never_discounted, item_minimum, contract_unlimited_hours /
+  contract_block_unlimited), Calendar Sync (4.6.6 - functions/calendar_sync*.php, calendar_connections / calendar_sync_items / calendar_busy, Account >
+  Calendar, Admin > Integrations > Calendar Sync; people Reconnect once), the Dispatch Week magnifier, invoice bulk windows, dark-mode email colours
+  (js/pretty_content.js) and our contract / client delete / API fixes. Also 4.6.0-4.6.4: credentials / assets / contacts / certificates linked many to
+  many (asset_contact_id, contact_location_id, credential_asset_id / _contact_id, certificate_domain_id, contact_vendor_id, vendors' contact columns
+  dropped - contact_assets, contact_locations, asset_credentials, contact_credentials, certificate_domains, vendor_contacts; contactOnlyLocationSql).
+  The user's choice (Dec 11): ITFlow's versions, our extras as hooks. THIS SUPERSEDES the per-feature notes above (Timesheets, Outlook calendar per tech,
+  Percentage discounts, Minimum commits, Unlimited support hours, Dispatch Week view magnifier, Emails' own colours in dark mode) wherever they differ.
+  Retired: functions/mit_timesheets.php, mit_ts_california.php, mit_ts_holidays.php, mit_leave.php, mit_timesheet_view.php, mit_invites.php,
+  mit_outlook.php, mit_discount.php, mit_minimum.php, mit_contract_unlimited.php, our timesheet pages / admin page / report / Modules switch
+  (mitModuleOn('timesheets') = ITFlow's moduleOn), agent/js/mit_dispatch_week.js, js/mit_dark_content.js, cron mit_outlook_sync (M073 removes its row
+  and our module_timesheets / notify_timesheet_* settings). Our old tables stay one release, unread. Kept on ITFlow's code:
+  - Mileage and purchases paid with payroll (functions/mit_reimbursements.php): one guarded line each in ITFlow's timesheetDecide approve
+    (`mitReimbPayrollProblem` first, then `mitReimbOnApprove` = mitReimbRecordExpenses + mitReimbPayrollClose, its words added to the message) and
+    timesheetReopen (`mitReimbPayrollUndoProblem`, `mitReimbPayrollUndo`); timesheetPayBackState (`mitReimbPayBackLabel` - "Goes to payroll") and
+    timesheetPayBackBox (`mitReimbPayBackWarning` - no rate / company-vehicle trips `[data-mit-ts-rate-missing]`, `mitReimbPayBackFooter`). Settings:
+    "Mileage and purchases" `#section-mit-payback` on ITFlow's Admin > Settings > Timesheets (`mitReimbSettingsSection` - one line before its save bar;
+    `mitReimbSettingsSave` lines into its settingsSave); the rate is ITFlow's config_mileage_rate (Settings > Billing). cron/mit_timesheets.php ("Timesheet
+    Pay-back") only runs mitReimbRecordEnded (approval off). The ticket's Add a purchase / receipts and our trip / expense locks are unchanged.
+  - Time zone history (functions/mit_ts_zones.php): `mitTsZoneLocalDate` (one line at the start of timesheetLocalDate), `mitTsZoneOf` (timesheetReplyRows'
+    zone), `mitTsSaveZone` from ITFlow's timezoneSave (mit_ts_zone_changes, from after the last submitted / approved timesheet). Scenario
+    `scenario-ts-zone-history.php`.
+  - Calendar Sync on our calendar-only app with the certificate: one line in calendarSyncMicrosoftTokenCall (mitMicrosoftTokenFields) and one in
+    calendarSyncHttp (`mitMicrosoftTestUrl` - a test install's stand-in); MIT_M365_CAL_PERMISSIONS_VERSION 3 adds agent/user/calendar_sync_return.php to
+    the app ("Update permissions" on the Microsoft 365 card), then `mitM365CalendarSyncAdopt` sets Calendar Sync's tenant / client id / the marker sealed
+    by calendarSyncSeal (never over an app typed in there); `mitM365Forget` empties it when ours. Scenario `scenario-calendar-sync-cert.php`.
+  - Round-robin skips leave on ITFlow's timesheet_entries (charge_code_kind leave) and out-of-office in calendar_busy; Dispatch's asset list marks the
+    contact's assets through contact_assets; booking site contacts use contactOnlyLocationSql. API: mit_timesheets / mit_payroll / mit_charge_codes /
+    mit_leave read ITFlow's functions (field names as before); mit_discount_percent / mit_minimum_lines / mit_unlimited_hours read ITFlow's columns
+    (mit_discount_product_id always null - QuickBooks discounts go to "Discounts go to"). .htaccess: ITFlow's caching block, draw.io left out of it.
+  Tests removed with the features (smoke 05, 19, 31, 41, 45, 47, 55-57, 59, 70, 71, 74, 75; their scenarios).
+  Speed pass (Dec 11, the user's request - every page fast on a computer and a phone): a copy grown to 60,000 tickets / 360,000 replies /
+  611,000 logs / 15,000 invoices / 1,500 clients (copy 9, `itflow_t9`, made-up rows by INSERT ... SELECT from seq_1_to_N), every reachable
+  agent / admin page crawled as admin and as a technician (server time, HTML size, page elements, phone width 390 px for sideways scroll).
+  Profiled with php-excimer (installed for it, then switched off). Found: `mitTsZoneClean` built PHP's zone list for every ticket note and
+  `mitTsZoneAt` re-worked each change's first day per call - timesheet pages 7-14 s; now `mitTsZoneKnown` (list once a request), changes worked
+  out once a person (`mitTsZoneChanges` keeps 'from'), the lock check in mitTsZoneLocalDate once a person and day. Guard: last check of
+  `scenario-ts-zone-history.php` (60 changes, 20,000 lookups < 0.5 s - 2.6 s before). Our code adds about 5-10 ms to an ordinary page. Left as
+  ITFlow's: the Kanban draws every open ticket (6.7 MB of HTML at 1,500 open), the Tickets tab counts (0.15 s), Client Profitability and Audit
+  activity (about 0.9 s), My activity's log count (1.5 s with 600,000 rows on one person). No page scrolled sideways at phone width.
+  Put back on ITFlow's code after the merge (the user's choice, Dec 11 - they had dropped out):
+  - Note times from the day panel: `functions/mit_ts_entries.php` (mitTsEntryExtras - one line on each entry in ITFlow's timesheetViewDays: reply_id,
+    editable; mitTsEntrySet - Support edit, client in reach, not a day to come, timesheetWhyLocked / timesheetDayLock / timesheetReplyTimeLock, stays on its
+    day, person's clock -> company via mitTsZoneOf, audit line, timesheetNotifyChanged), `agent/mit_ts_entries_ajax.php` (answers as timesheet_save_day),
+    `agent/js/mit_ts_entries.js` (Start / End form, "After the one before" `[data-mit-entry-after]`); hooks in ITFlow's `agent/js/timesheet.js` (entriesHtml's
+    times through window.mitTsEntryWhen, `data-mit-entry` on the row, window.mitTsDayApply before openDay) and `agent/timesheet.php` (our script). Scenario
+    `scenario-ts-entry-times.php`, smoke: second test of 09.
+  - Timesheet notice switches: three lines in ITFlow's timesheetNotify (mitNotifyOn timesheet_app / timesheet_email); the switches on Admin > Settings >
+    Timesheets (`mitNotificationSections('timesheets')`, saved with mitNotificationsSave in its settingsSave). Scenario `scenario-ts-notices.php`, smoke 88.
+  - Closure days changed on Admin > SLAs: `functions/mit_holidays.php` (mitHolidaySave - date clash refused, restampOpenSlaTickets on a move, a moved day's
+    fills through timesheetClosuresChanged, a renamed day's notes renamed - open timesheets only), pencil `mitHolidayEditButton` (one line in the closure
+    days' rows of `admin/sla.php`), `admin/modals/mit_holidays/holiday_edit.php`, `admin/post/mit_holidays.php`. Scenario `scenario-holiday-edit.php`, smoke 39.
+  - The QuickBooks discount's own account on ITFlow's percentage discount: `functions/mit_discount_account.php` (the document's discount product in
+    mit_billing_discounts - percent 0; an invoice falls back to its recurring invoice's, then the quote's) - picker `mitDiscountAccountField` under the
+    Discount box in billing_form.php while QuickBooks is connected, saved / copied by one line each in agent/post/invoice.php, quote.php,
+    recurring_invoice.php; `mitQboDiscountLine` posts to its category's account, else "Discounts go to". Scenario `scenario-qbo-discount-account.php`, smoke 91.
+- ITFlow 26.12.10 (Dec 11, 26.12.10.1 - master, 27 commits; database 4.6.7 -> 4.7.2; merged with 26.12.9.1's unpushed work as one update - the
+  user's choice): Finance > Income renamed Payments (agent/payments.php; handlers still agent/post/income.php - our QuickBooks lines there unchanged),
+  client local time, credentials in an external vault (4.7.2), autopay pays what is past due (`autopayPastDue` / `autopayPayPastDue`), Managed
+  Instances under Support (4.7.0 / 4.7.1), list layout, unlimited hours with an after-hours rate, and 4.6.9: every invoice a recurring invoice makes
+  is emailed (recurring_invoice_auto_send / _email_notify dropped). The user's choice: keep "Kept as a draft" per recurring invoice -
+  `functions/mit_recurring_drafts.php`, M074 `mit_recurring_invoice_drafts` (recurring_invoice_id PK FK CASCADE; a row = draft), copied before 4.6.9 by
+  `mitBeforeItflow469` (functions/mit_db_upgrade.php - draft where auto_send 0 or email_notify 0; M074 makes the table and copies again if the
+  columns are still there); `mitRecurringDraftField` (one line in billing_form.php's recurring block, `[data-mit-recurring-draft]`),
+  `mitRecurringDraftSave` (one line each in agent/post/recurring_invoice.php add / edit, history line), `mitRecurringKeptDraft` on recurringInvoiceGenerate's
+  `$mit_hold` (now also the email condition: `!$mit_hold && config_smtp_provider`), `mitRecurringDraftWhy` (agent/recurring_invoice.php: `$send_to`
+  emptied, Sending line `[data-mit-recurring-draft-why]`). QuickBooks: `autopayPastDue` returns nothing while `mitQboAutopayBlocked` and skips invoices
+  `mitQboTakesPayments` (two lines in functions/billing_pay.php). Scenarios `scenario-recurring-drafts.php`, `scenario-qbo-past-due.php`, smoke 48.
+  Side menu (Dec 11, the user's choice): ITFlow's Timesheets entry moved out of TOOLS under a TIME heading of our own (`[data-mit-nav-time]`) just
+  before it - in agent/includes/side_nav.php the Timesheets block now comes before the TOOLS heading, whose condition no longer counts Timesheets. Smoke:
+  last test of 87.
 - AI helper and ITFlow's Knowledge Base (Nov 22, 26.12.1 - the user's request: Ask Bob reads the new Knowledge Base; Write up can save to it,
   published or draft). Library: M070 `mit_ai_sources.kb_article_id` (UNIQUE, FK kb_articles CASCADE); `mitAiKbColumn` / `mitAiKbReady` (kbOn() + the
   column), `mitAiKbSource` - published (`kb_article_published_at` set), unarchived articles only (the user's choice), client 0 (any agent with Support view

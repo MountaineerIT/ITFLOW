@@ -3,8 +3,7 @@
  * Mountaineer IT - set a TEST install up against the Microsoft 365 / Graph stand-in (127.0.0.1:8765), the way an admin would on a real
  * tenant, through our own code: the app made with the setup sign-in (mitM365DeviceCodeStart / Poll, mitM365Provision - certificate and
  * all), the mailbox service@mountaineerit.test connected to it (the code exchange ITFlow's callback makes - signed with the certificate),
- * ITFlow's mail sending and receiving on Microsoft 365 with email-to-ticket parsing on, and the admin's (user 1) Outlook calendar linked
- * (mitOutlookConnect). Each step only when it is missing - or no longer known to the stand-in (its state was lost): then the app is
+ * ITFlow's mail sending and receiving on Microsoft 365 with email-to-ticket parsing on. Each step only when it is missing - or no longer known to the stand-in (its state was lost): then the app is
  * forgotten here and made again.
  *
  *   php tests/mocks/ms/setup.php /var/www/itflow_tN      (as root; run by start.sh - refuses an install that is not *.test)
@@ -109,14 +108,7 @@ try {
         throw new RuntimeException('the mailbox token has no Mail.Send / Mail.ReadWrite');
     }
 
-    // 3. The admin's Outlook calendar
-    $link = mitOutlookLink(1);
-    $outlook_refresh = $link ? mitDecryptSecret((string) $link['refresh_token']) : '';
-    if ($outlook_refresh === '' || !($known(['refresh' => $outlook_refresh])['refresh'] ?? false)) {
-        $email = (string) mysqli_fetch_row(mysqli_query($mysqli, "SELECT user_email FROM users WHERE user_id = 1"))[0];
-        mitOutlookConnect(1, $code(mitOutlookClientId(), mitM365RedirectUris()[1], MIT_OUTLOOK_SCOPES, $email));
-        echo "  ms setup: Outlook calendar of user 1 ($email) linked\n";
-    }
+    // (3. The admin's Outlook calendar - retired in 26.12.9.1: Calendar Sync is ITFlow's, tested by scenario-calendar-sync-cert.php)
     echo "  ms setup: ready (app " . mitM365App()['client_id'] . ")\n";
 } catch (Throwable $e) {
     fwrite(STDERR, '  ms setup failed: ' . $e->getMessage() . "\n");

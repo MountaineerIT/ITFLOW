@@ -72,6 +72,9 @@ require_once __DIR__ . '/functions/import.php';
 require_once __DIR__ . '/functions/import_kinds.php';
 require_once __DIR__ . '/functions/calendar.php';
 require_once __DIR__ . '/functions/calendar_reminders.php';
+require_once __DIR__ . '/functions/calendar_sync.php';
+require_once __DIR__ . '/functions/calendar_sync_microsoft.php';
+require_once __DIR__ . '/functions/calendar_sync_caldav.php';
 require_once __DIR__ . '/functions/backup.php';
 require_once __DIR__ . '/functions/backup_restore.php';
 require_once __DIR__ . '/functions/search.php';
@@ -117,6 +120,7 @@ require_once __DIR__ . '/functions/service.php';
 require_once __DIR__ . '/functions/client_export.php';
 require_once __DIR__ . '/functions/share.php';
 require_once __DIR__ . '/functions/billing.php';
+require_once __DIR__ . '/functions/billing_rules.php';
 require_once __DIR__ . '/functions/payment_method.php';
 require_once __DIR__ . '/functions/contract.php';
 require_once __DIR__ . '/functions/contract_signature.php';
@@ -134,6 +138,7 @@ require_once __DIR__ . '/functions/tax.php';
 require_once __DIR__ . '/functions/expenses.php';
 require_once __DIR__ . '/functions/expense_import.php';
 require_once __DIR__ . '/functions/trips.php';
+require_once __DIR__ . '/functions/timesheets.php';
 require_once __DIR__ . '/functions/income.php';
 require_once __DIR__ . '/functions/income_import.php';
 require_once __DIR__ . '/functions/accounts.php';
@@ -181,13 +186,18 @@ require_once __DIR__ . '/functions/mit_common.php';
 require_once __DIR__ . '/functions/mit_calendar.php';
 require_once __DIR__ . '/functions/mit_m365.php';
 require_once __DIR__ . '/functions/mit_qbo.php';
+require_once __DIR__ . '/functions/mit_discount_account.php';
+require_once __DIR__ . '/functions/mit_holidays.php';
+require_once __DIR__ . '/functions/mit_recurring_drafts.php';
+require_once __DIR__ . '/functions/mit_ts_entries.php';
 require_once __DIR__ . '/functions/mit_usage.php';
 require_once __DIR__ . '/functions/mit_quotes.php';
 require_once __DIR__ . '/functions/mit_ticket_layout.php';
 require_once __DIR__ . '/functions/mit_procurement.php';
-require_once __DIR__ . '/functions/mit_invites.php';
 require_once __DIR__ . '/functions/mit_profit.php';
-require_once __DIR__ . '/functions/mit_timesheets.php';
+require_once __DIR__ . '/functions/mit_reimbursements.php'; // mileage and purchases on tickets, paid back with payroll (on ITFlow's timesheets)
+require_once __DIR__ . '/functions/mit_reply_times.php'; // a note's work times on the agent's own clock
+require_once __DIR__ . '/functions/mit_ts_zones.php'; // timesheet time zone history
 require_once __DIR__ . '/functions/mit_dispatch.php';
 require_once __DIR__ . '/functions/mit_list_views.php';
 require_once __DIR__ . '/functions/mit_cron_health.php';
@@ -199,9 +209,6 @@ require_once __DIR__ . '/functions/mit_ct.php';
 require_once __DIR__ . '/functions/mit_notifications.php';
 require_once __DIR__ . '/functions/mit_align.php';
 require_once __DIR__ . '/functions/mit_ai_helper.php';
-require_once __DIR__ . '/functions/mit_contract_unlimited.php';
-require_once __DIR__ . '/functions/mit_discount.php';
-require_once __DIR__ . '/functions/mit_minimum.php';
 require_once __DIR__ . '/functions/mit_diagrams.php';
 
 // The connection config.php opened takes the collation the tables have, so that a string the

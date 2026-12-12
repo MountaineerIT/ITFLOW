@@ -90,6 +90,10 @@ function reportCatalog() {
                     'title' => 'Mileage', 'icon' => 'fa-route', 'module' => 'module_financial', 'feature' => ['accounting', 'trips'],
                     'description' => 'Distance driven by agent and client, with what it comes to at your mileage rate.',
                 ],
+                'payroll' => [
+                    'title' => 'Payroll', 'icon' => 'fa-business-time', 'module' => 'module_timesheets', 'feature' => ['timesheets'],
+                    'description' => 'Each person\'s hours from their timesheets - by charge code, regular and overtime, paid and unpaid, leave balances - and what they paid for themselves.',
+                ],
             ],
         ],
         'billing' => [
@@ -140,7 +144,6 @@ function reportCatalog() {
                     'title' => 'Technician Performance', 'icon' => 'fa-user-clock', 'module' => 'module_support', 'feature' => ['ticketing'],
                     'description' => 'Hours logged, billable share, utilization and tickets for each agent.',
                 ],
-                'mit_payroll' => mitTsReportEntry(), // Mountaineer IT - functions/mit_timesheets.php
                 'sla_summary' => [
                     'tab' => 'Overview', 'tabs' => ['sla_summary', 'sla_by_client'], 'title' => 'SLA Performance', 'icon' => 'fa-tachometer-alt', 'module' => 'module_support', 'feature' => ['ticketing'],
                     'description' => 'Response and resolution targets met, by month, priority, agent and client.',
@@ -235,7 +238,7 @@ function reportPermission($module) {
 
 /** Is that part of ITFlow turned on - accounting, ticketing or itdoc? */
 function reportFeatureOn($feature) {
-    return in_array($feature, ['accounting', 'ticketing', 'itdoc', 'trips', 'bookkeeping', 'calendar', 'dispatch', 'purchasing'], true) && moduleOn($feature);
+    return in_array($feature, ['accounting', 'ticketing', 'itdoc', 'trips', 'bookkeeping', 'calendar', 'dispatch', 'purchasing', 'timesheets'], true) && moduleOn($feature);
 }
 
 /** May this user open this report? One that only holds tabs (Template Usage), if they may open any of them. */
@@ -329,7 +332,7 @@ function reportEnforce($key) {
     }
     foreach ($report['feature'] ?? [] as $feature) {
         if (!reportFeatureOn($feature)) {
-            exit('This report needs the ' . (['itdoc' => 'Documentation', 'mit_timesheets' => 'Timesheets'][$feature] ?? ucfirst($feature)) . ' module, which is turned off in Admin > Settings > Modules.');
+            exit('This report needs the ' . ucfirst($feature === 'itdoc' ? 'documentation' : $feature) . ' module, which is turned off in Admin > Settings > Modules.');
         }
     }
     enforceUserPermission($report['module']);
@@ -1748,7 +1751,7 @@ function reportCategoryChartSeries(array $categories, array $grid, $months_shown
 /**
  * A year of a category grid as a table - a row per category with each month,
  * the year and its share, a totals row, and each amount opening the list it
- * came from ($list: income.php or expenses.php).
+ * came from ($list: payments.php or expenses.php).
  */
 function reportCategoryYearTable(array $categories, array $grid, $year, $list, $total_label, $uncategorised = '') {
     $columns = reportYearColumns('month');
@@ -2029,10 +2032,9 @@ function reportLifecycleAssets($client_id = 0, $type = '') {
     $type_sql = $type !== '' ? " AND asset_type = '" . escapeSql($type) . "'" : '';
     $rows = [];
     $sql = mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_type, asset_make, asset_model, asset_os, asset_status, asset_purchase_date, asset_install_date,
-            asset_warranty_expire, asset_client_id, client_name, client_abbreviation, contact_name, location_name
+            asset_warranty_expire, asset_client_id, client_name, client_abbreviation, " . assetContactNamesSql() . " AS contact_name, location_name
         FROM assets
         JOIN clients ON asset_client_id = client_id
-        LEFT JOIN contacts ON asset_contact_id = contact_id
         LEFT JOIN locations ON asset_location_id = location_id
         WHERE asset_archived_at IS NULL AND client_archived_at IS NULL AND COALESCE(asset_status, '') NOT IN ($gone)"
         . reportClientSql('asset_client_id', $client_id) . $type_sql . "
@@ -2249,7 +2251,7 @@ function reportCoverage($client_id = 0) {
     $fill("SELECT location_client_id AS c, COUNT(*) AS locations, SUM(location_primary = 1) AS primary_loc
         FROM locations WHERE location_archived_at IS NULL AND location_client_id $only GROUP BY location_client_id", ['locations', 'primary_loc']);
     $fill("SELECT asset_client_id AS c, COUNT(*) AS assets, SUM(asset_location_id > 0) AS placed,
-            SUM(asset_type IN ($devices)) AS devices, SUM(asset_type IN ($devices) AND asset_contact_id > 0) AS owned
+            SUM(asset_type IN ($devices)) AS devices, SUM(asset_type IN ($devices) AND asset_id IN (SELECT asset_id FROM contact_assets)) AS owned
         FROM assets WHERE asset_archived_at IS NULL AND COALESCE(asset_status, '') NOT IN ($gone) AND asset_client_id $only GROUP BY asset_client_id", ['assets', 'placed', 'devices', 'owned']);
     foreach (['networks' => ['networks', 'network'], 'documents' => ['documents', 'document'], 'domains' => ['domains', 'domain'], 'services' => ['services', 'service'],
         'licenses' => ['software', 'software'], 'credentials' => ['credentials', 'credential']] as $field => [$table, $prefix]) {

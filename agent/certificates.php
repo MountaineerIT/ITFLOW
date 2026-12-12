@@ -3,7 +3,7 @@
 /*
  * Certificates - one client's, or every certificate the agent can see from
  * Across clients. Favorites first. Each row has the host it is served on and
- * the domain it belongs to, who issued it, when it expires (and whether it
+ * the domains it covers, who issued it, when it expires (and whether it
  * renews itself), and what the last check of the host found. The pills along
  * the top count and filter the ones to act on: expiring soon, expired,
  * problems the check found, and the ones nobody is checking.
@@ -83,7 +83,8 @@ $sort_sql = (in_array($sort, ['certificate_expire', 'certificate_checked_at'], t
 [$certificate_columns, $certificate_joins] = certificateSelectSql();
 $search_query = "AND (certificates.certificate_name LIKE '%$q%' OR certificates.certificate_domain LIKE '%$q%' OR certificates.certificate_description LIKE '%$q%'
     OR certificates.certificate_issued_by LIKE '%$q%' OR certificates.certificate_names LIKE '%$q%' OR certificates.certificate_fingerprint LIKE '%$q%'
-    OR certificates.certificate_notes LIKE '%$q%' OR domains.domain_name LIKE '%$q%' OR client_name LIKE '%$q%')";
+    OR certificates.certificate_notes LIKE '%$q%' OR client_name LIKE '%$q%'
+    OR certificates.certificate_id IN (SELECT certificate_id FROM certificate_domains JOIN domains USING (domain_id) WHERE domain_name LIKE '%$q%'))";
 $scope_query = clientScopeSql('certificate_client_id');
 $filters = "$archive_query $issuer_query $search_query $expire_query $scope_query $client_query";
 
@@ -98,6 +99,7 @@ $certificates = [];
 while ($row = mysqli_fetch_assoc($sql)) {
     $certificates[intval($row['certificate_id'])] = $row;
 }
+$certificates_domains = certificateDomains(array_keys($certificates));
 
 // How many of each, for the pills - everything in scope, before the pill itself
 $count_sql = [];
@@ -139,7 +141,7 @@ $export_extra = [
             <div class="btn-group">
                 <?php if ($can_edit) { ?>
                     <button type="button" class="btn btn-primary ajax-modal" data-modal-size="lg" data-modal-url="modals/certificate/certificate_add.php?<?= $client_url ?>">
-                        <i class="fas fa-plus me-2"></i>New Certificate
+                        <i class="fas fa-plus"></i><span class="d-none d-lg-inline ms-2">New Certificate</span>
                     </button>
                 <?php } ?>
                 <?php if ($num_rows[0] > 0 || ($can_edit && $client_url)) { ?>
@@ -171,9 +173,9 @@ $export_extra = [
             <input type="hidden" name="archived" value="<?= $archived ?>">
             <input type="hidden" name="show" value="<?= escapeHtml($show) ?>">
             <div class="row g-2 align-items-center">
-                <div class="<?= $client_url ? 'col-lg-5' : 'col-lg-4' ?> col-md-6">
+                <div class="col-lg-4 col-md-6">
                     <div class="input-group">
-                        <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search name, host, names covered, issuer...">
+                        <input type="search" class="form-control" name="q" value="<?php if (isset($q)) { echo stripslashes(escapeHtml($q)); } ?>" placeholder="Search certificates..." title="Name, host, names covered, issuer">
                         <button class="btn btn-dark" title="Search"><i class="fas fa-search"></i></button>
                     </div>
                 </div>
@@ -205,7 +207,7 @@ $export_extra = [
                     </select>
                 </div>
                 <?php } ?>
-                <div class="<?= $client_url ? 'col-lg-3' : 'col-lg-2' ?> col-md-6">
+                <div class="<?= $client_url ? 'col-lg-4' : 'col-lg-2' ?> col-md-6 ms-auto">
                     <div class="d-flex justify-content-end gap-2">
                         <a href="<?= escapeHtml($filter_url(['archived' => $archived ? '' : 1])) ?>"
                             class="btn <?= $archived ? 'btn-dark' : 'btn-outline-dark' ?>" title="<?= $archived ? 'Back to active certificates' : 'Show archived certificates' ?>">
@@ -361,9 +363,7 @@ $export_extra = [
                                     <?= count($other_names) === 1 ? 'Also ' . escapeHtml($other_names[0]) : 'Also covers ' . count($other_names) . ' names' ?>
                                 </div>
                             <?php } ?>
-                            <?php if (intval($row['certificate_domain_id']) && $row['domain_name'] !== null) { ?>
-                                <div class="small mt-1"><?= domainLink($row['certificate_domain_id'], $row['domain_name'], ['archived' => !empty($row['domain_archived_at'])]) ?></div>
-                            <?php } ?>
+                            <?= certificateDomainsHtml($certificate_id, $certificates_domains[$certificate_id], $can_edit && !$certificate_archived_at) ?>
                         </td>
                         <td class="small">
                             <?php if ($row['certificate_issued_by'] !== '') { ?>

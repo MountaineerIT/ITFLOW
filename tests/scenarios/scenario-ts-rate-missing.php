@@ -2,7 +2,7 @@
 /*
  * No mileage rate (26.11.8.5 - production ran this way unnoticed after 26.11: ITFlow hides Log a trip's "In their own vehicle" switch without
  * ITFlow's rate, so every trip was a company-vehicle trip and nothing reached a timesheet). With the rate at 0: mitReimbRateMissing, the trip
- * window's note where the switch would be (not when the switch shows), and the timesheet's Mileage box warns - with the period's
+ * window's note where the switch would be (not when the switch shows), and ITFlow's timesheet box of what they paid for themselves warns - with the period's
  * company-vehicle trips counted - even when nothing is owed. The company-vehicle count leaves out own-vehicle, archived and other people's trips.
  */
 require __DIR__ . '/bootstrap.php';
@@ -15,7 +15,7 @@ $saved_rate = scenarioValue("SELECT config_mileage_rate FROM settings WHERE comp
 mysqli_query($mysqli, "UPDATE settings SET config_mileage_rate = 0 WHERE company_id = 1");
 $user_id = intval($session_user_id);
 $day = date('Y-m-d');
-$period = function_exists('mitTsPeriodFor') ? mitTsPeriodFor($day) : ['start' => date('Y-m-01'), 'end' => date('Y-m-t')];
+$period = timesheetPeriodFor($day);
 $made = [];
 $trip = function ($own, $miles, $user = null, $archived = false) use ($mysqli, $user_id, $day, &$made) {
     mysqli_query($mysqli, "INSERT INTO trips SET trip_date = '$day', trip_source = 'ZZ from', trip_destination = 'ZZ to', trip_miles = $miles, round_trip = 0,
@@ -43,9 +43,9 @@ try {
         scenarioCheck('the rate is missing', mitReimbRateMissing(), true);
         $note = mitReimbTripRateNote(false);
         scenarioCheck('the trip window says why there is no own-vehicle switch', strpos($note, 'data-mit-trip-rate-missing') !== false && strpos($note, 'In their own vehicle') !== false, true);
-        scenarioCheck('... with a link for an admin', strpos($note, 'href="/admin/mit_timesheets.php?tab=settings"') !== false, true);
+        scenarioCheck('... with a link for an admin', strpos($note, 'href="/admin/settings_invoice.php#setting=config_mileage_rate"') !== false, true);
         scenarioCheck('... and nothing while the switch shows', mitReimbTripRateNote(true), '');
-        $box = mitReimbTimesheetBox($user_id, $period);
+        $box = timesheetPayBackBox($user_id, $period); // ITFlow's box, our warning in it
         scenarioCheck('the timesheet warns, counting the trips', strpos($box, 'data-mit-ts-rate-missing') !== false && strpos($box, "$count trip") !== false, true);
     }
 } finally {

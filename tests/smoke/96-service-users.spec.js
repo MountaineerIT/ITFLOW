@@ -26,13 +26,13 @@ test('an API / service account is left out of our agent lists', async ({ page })
     };
     const lists = async () => ({
         board: await html('admin/modals/mit_boards/board.php'),
-        people: await html('admin/mit_timesheets.php?tab=people'),
+        people: await html('admin/timesheet_people.php'), // ITFlow's own since 26.12.9
     });
     try {
         await visit(page, 'admin/mit_boards.php', errors);
         let seen = await lists();
         expect(seen.board, 'an ordinary agent can be a board member').toContain(NAME);
-        expect(seen.people, 'and is on Admin > Timesheets > People').toContain(NAME);
+        expect(seen.people, 'and is on Timesheets > People').toContain(NAME);
 
         db.exec(`UPDATE users SET user_service_account = 1 WHERE user_id = ${user}`);
         seen = await lists();

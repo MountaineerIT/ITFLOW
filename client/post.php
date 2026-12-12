@@ -112,7 +112,7 @@ if (isset($_POST['add_ticket'])) {
     // Only one of their company's devices - their own, or any of the company's
     // for a primary or technical contact, as the form offers
     if ($asset && !mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM assets WHERE asset_id = $asset AND asset_client_id = $session_client_id AND asset_archived_at IS NULL"
-        . (portalSeesAllTickets() ? '' : " AND asset_contact_id = $session_contact_id")))) {
+        . (portalSeesAllTickets() ? '' : ' AND ' . assetsOfContactSql($session_contact_id))))) {
         $asset = 0;
     }
 
@@ -192,7 +192,7 @@ if (isset($_POST['add_ticket_from_form'])) {
     // Only one of their company's devices, as on a ticket - and only when the form asks
     $asset = intval($_POST['asset'] ?? 0);
     if ($asset && (!ticketTemplateMentionsAsset($template, ticketTemplateTasks($template_id)) || !mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM assets
-        WHERE asset_id = $asset AND asset_client_id = $session_client_id AND asset_archived_at IS NULL" . ($sees_all ? '' : " AND asset_contact_id = $session_contact_id"))))) {
+        WHERE asset_id = $asset AND asset_client_id = $session_client_id AND asset_archived_at IS NULL" . ($sees_all ? '' : ' AND ' . assetsOfContactSql($session_contact_id)))))) {
         $asset = 0;
     }
     $notes = mb_substr(trim((string) ($_POST['notes'] ?? '')), 0, 5000);
@@ -1758,11 +1758,30 @@ if (isset($_POST['set_recurring_payment'])) {
         logAudit("Recurring Invoice", "Auto Payment", "$session_contact_name created Auto Pay for Recurring Invoice $recurring_invoice_prefix$recurring_invoice_number in the amount of " . billingMoney($recurring_invoice_amount, $recurring_invoice_currency_code), $session_client_id, $recurring_invoice_id);
         // In its history, and the agents told - as when it is set up from an invoice's link (autopayCheckoutFinish())
         $card_label = billingCardParts(stripslashes($saved_payment_description))['label'];
-        billingLog('recurring', $recurring_invoice_id, 'Autopay', "Autopay turned on with $card_label by " . stripslashes($session_contact_name) . ' (' . stripslashes($session_contact_email) . ') in the client portal');
+        $pay_past_due = !empty($_POST['pay_past_due']);
+        billingLog('recurring', $recurring_invoice_id, 'Autopay', "Autopay turned on with $card_label by " . stripslashes($session_contact_name) . ' (' . stripslashes($session_contact_email) . ') in the client portal'
+            . ($pay_past_due ? ', ticking to pay what was past due now' : ''));
         appNotify("Autopay", stripslashes($session_contact_name) . " set up autopay for " . $session_client_name . "'s recurring invoice " . stripslashes($recurring_invoice_prefix) . "$recurring_invoice_number with $card_label, in the client portal",
             "/agent/recurring_invoice.php?recurring_invoice_id=$recurring_invoice_id", $session_client_id, $recurring_invoice_id);
 
-        flashAlert("Automatic payment with $saved_payment_description turned on for recurring invoice $recurring_invoice_prefix$recurring_invoice_number");
+        $message = "Automatic payment with $saved_payment_description turned on for recurring invoice $recurring_invoice_prefix$recurring_invoice_number";
+
+        // Ticked to pay what was past due now too - charged to the same card (autopayPayPastDue()), the form's token keeping a double click to one charge
+        if ($pay_past_due) {
+            $token = (string) ($_POST['pay_token'] ?? '');
+            $paid = preg_match('/^[a-f0-9]{32}$/', $token)
+                ? autopayPayPastDue(billingRow('recurring', $recurring_invoice_id, false), $saved_payment_id, (string) ($_POST['pay_past_due_split'] ?? ''), $token, ['name' => (string) ($contact['contact_name'] ?? ''), 'via' => 'in the client portal'])
+                : ['ok' => false, 'error' => 'That page was out of date, so nothing was charged for it - pay it from the invoice'];
+            if (!$paid['ok']) {
+                flashAlert("$message. What was past due wasn't paid: " . escapeHtml($paid['error']) . '.', 'warning');
+                redirect();
+            }
+            // On to its receipt, as when they pay from Invoices
+            flashAlert("$message. Your payment of <strong>" . escapeHtml($paid['text']) . '</strong> went through');
+            redirect('receipt.php?id=' . $paid['payment_id']);
+        }
+
+        flashAlert($message);
     } else {
         // Delete
         mysqli_query($mysqli, "DELETE FROM recurring_payments WHERE recurring_payment_recurring_invoice_id = $recurring_invoice_id");

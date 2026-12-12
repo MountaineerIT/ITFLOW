@@ -83,7 +83,7 @@ try {
     $rn = intval($q1("SELECT COALESCE(MAX(recurring_invoice_number), 0) + 1 FROM recurring_invoices"));
     mysqli_query($mysqli, "INSERT INTO recurring_invoices SET recurring_invoice_prefix = 'REC-', recurring_invoice_number = $rn, recurring_invoice_scope = '$tag',
         recurring_invoice_frequency = 'month', recurring_invoice_next_date = CURDATE(), recurring_invoice_anchor_day = 1, recurring_invoice_status = 1, recurring_invoice_discount_amount = 0,
-        recurring_invoice_amount = 0, recurring_invoice_currency_code = 'USD', recurring_invoice_auto_send = 0, recurring_invoice_category_id = 0,
+        recurring_invoice_amount = 0, recurring_invoice_currency_code = 'USD', recurring_invoice_category_id = 0,
         recurring_invoice_quote_id = 0, recurring_invoice_client_id = $client_id");
     $rid = $made['recurring'][] = intval(mysqli_insert_id($mysqli));
     $error = '';

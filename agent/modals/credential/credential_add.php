@@ -19,11 +19,13 @@ if ($client_id) {
 $credential_form_mode = 'add';
 $credential_id = 0;
 $credential_name = $credential_description = $credential_username = $credential_password = $credential_otp_secret = '';
-$credential_uri = $credential_uri_2 = $credential_note = '';
+$credential_uri = $credential_uri_2 = $credential_note = $credential_external_url = '';
 $credential_favorite = 0;
 $credential_tag_ids = [];
 $credential_contact_id = $client_id ? assetClientOwnedId('contact', $_GET['contact_id'] ?? 0, $client_id) : 0;
 $credential_asset_id = $client_id ? assetClientOwnedId('asset', $_GET['asset_id'] ?? 0, $client_id) : 0;
+$credential_contact_ids = array_filter([$credential_contact_id]);
+$credential_asset_ids = array_filter([$credential_asset_id]);
 
 // Opened from a vendor's page - their portal login, linked to them
 $vendor_id = $client_id ? assetClientOwnedId('vendor', $_GET['vendor_id'] ?? 0, $client_id) : 0;

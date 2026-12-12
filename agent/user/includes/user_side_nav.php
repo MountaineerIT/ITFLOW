@@ -28,27 +28,21 @@
                     'user_details.php' => ['fa-id-badge', 'Profile'],
                     'user_security.php' => ['fa-shield-alt', 'Security'],
                     'user_preferences.php' => ['fa-sliders-h', 'Preferences'],
-                    'mit_outlook.php' => ['fa-calendar-alt', 'Outlook calendar'], // Mountaineer IT
                     'user_activity.php' => ['fa-history', 'Activity'],
                 ];
                 // Your own canned responses - for those who reply on tickets
                 if (intval(lookupUserPermission('module_support')) >= 2) {
                     $account_pages = array_slice($account_pages, 0, 3, true) + ['user_canned_responses.php' => ['fa-comment-dots', 'Canned Responses']] + $account_pages;
                 }
+                // Your own calendar, kept in step with your work (functions/calendar_sync.php)
+                if (moduleOn('calendar')) {
+                    $account_pages = array_slice($account_pages, 0, 3, true) + ['user_calendar.php' => ['fa-calendar-check', 'Calendar']] + $account_pages;
+                }
                 foreach ($account_pages as $page => [$icon, $label]) { ?>
                     <li class="nav-item">
                         <a href="/agent/user/<?= $page ?>" class="nav-link <?= basename($_SERVER["PHP_SELF"]) === $page ? 'active' : '' ?>">
                             <i class="nav-icon fas <?= $icon ?>"></i>
                             <p><?= $label ?></p>
-                        </a>
-                    </li>
-                <?php } ?>
-                <?php if ($session_is_admin) { ?>
-                    <li class="nav-header">ADMINISTRATION</li>
-                    <li class="nav-item">
-                        <a href="/admin/users.php" class="nav-link">
-                            <i class="nav-icon fas fa-users"></i>
-                            <p>Users</p>
                         </a>
                     </li>
                 <?php } ?>

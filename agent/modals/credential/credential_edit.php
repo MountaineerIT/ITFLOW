@@ -22,12 +22,13 @@ $credential_description = escapeHtml($credential['credential_description']);
 $credential_username = escapeHtml(credentialUsername($credential));
 $credential_password = escapeHtml((string) decryptCredentialEntry($credential['credential_password']));
 $credential_otp_secret = escapeHtml(credentialOtpSecret($credential['credential_otp_secret']));
+$credential_external_url = escapeHtml(credentialExternal($credential));
 $credential_uri = escapeHtml($credential['credential_uri']);
 $credential_uri_2 = escapeHtml($credential['credential_uri_2']);
 $credential_note = escapeHtml($credential['credential_note']);
 $credential_favorite = intval($credential['credential_favorite']);
-$credential_contact_id = intval($credential['credential_contact_id']);
-$credential_asset_id = intval($credential['credential_asset_id']);
+$credential_contact_ids = array_map('intval', array_column(linkedRecords('credential', $credential_id, 'contact'), 'id'));
+$credential_asset_ids = array_map('intval', array_column(linkedRecords('credential', $credential_id, 'asset'), 'id'));
 $credential_tag_ids = array_map(function ($tag) {
     return intval($tag['tag_id']);
 }, tagsForRecord('credential', $credential_id));

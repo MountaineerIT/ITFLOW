@@ -141,7 +141,7 @@ foreach ($database_update_files as $version => $file) {
     $database_updates_collation_pass();
 
     try {
-        if (function_exists('mitBeforeItflowUpdate')) { mitBeforeItflowUpdate($version); } // Mountaineer IT: our product columns aside before 2.9.4
+        if (function_exists('mitBeforeItflowUpdate')) { mitBeforeItflowUpdate($version); } // Mountaineer IT: our product columns aside before 2.9.4, recurring drafts kept before 4.6.9
         require $file;
     } catch (Throwable $e) {
         // Stop here - config_current_database_version still points at the last

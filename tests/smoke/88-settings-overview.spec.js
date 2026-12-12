@@ -11,7 +11,7 @@ test('Settings overview: our pages as tiles and in the menu, found by Find a set
     const errors = watch(page);
     await visit(page, 'admin/settings.php', errors);
     const work = page.locator('[data-settings-tiles]');
-    for (const [key, title] of [['mit_timesheets', 'Timesheets'], ['mit_boards', 'Boards']]) {
+    for (const [key, title] of [['mit_boards', 'Boards']]) {
         const tile = work.locator(`[data-settings-tile="${key}"]`);
         if (!(await tile.count())) {
             continue; // its module is off here
@@ -19,9 +19,8 @@ test('Settings overview: our pages as tiles and in the menu, found by Find a set
         await expect(tile, `${title} is a tile`).toContainText(title);
         await expect(tile.locator('[data-settings-now]'), `with how it is set now`).not.toBeEmpty();
     }
-    await expect(work.locator('[data-settings-tile="mit_timesheets"] [data-settings-now]')).toContainText('periods');
-    // The Settings menu lists each once
-    await expect(page.locator('.app-sidebar a[href="/admin/mit_timesheets.php"]'), 'Timesheets once in the menu').toHaveCount(1);
+    // Timesheets are ITFlow's own page since 26.12.9 - no tile of ours. The Settings menu lists ours once
+    await expect(work.locator('[data-settings-tile="mit_timesheets"]'), 'no Timesheets tile of ours').toHaveCount(0);
     await expect(page.locator('.app-sidebar a[href="/admin/mit_boards.php"]')).toHaveCount(1);
 
     // Find a setting: a page of ours, and a setting on our card in ITFlow's Tickets page
@@ -36,7 +35,7 @@ test('Settings overview: our pages as tiles and in the menu, found by Find a set
     await expectClean(page, errors);
 });
 
-test('Our notice switches: Settings > Tickets, Billing > Purchase Orders and Admin > Timesheets', async ({ page }) => {
+test('Our notice switches: Settings > Tickets, Billing > Purchase Orders and Settings > Timesheets', async ({ page }) => {
     const errors = watch(page);
     await visit(page, 'admin/settings_ticket.php', errors);
     const scheduling = page.locator('section#section-mit-scheduling');
@@ -64,10 +63,10 @@ test('Our notice switches: Settings > Tickets, Billing > Purchase Orders and Adm
     await Promise.all([page.waitForLoadState('load'), page.locator('button[name=edit_purchase_order_settings]').click()]);
     await expect(page.locator('input[data-mit-notify="po_email"]'), 'put back').toBeChecked({ checked: was });
 
-    // Timesheets: on our own page
-    await visit(page, 'admin/mit_timesheets.php', errors);
-    await expect(page.locator('input[data-mit-notify="timesheet_app"]'), 'the timesheet notices on Admin > Timesheets').toHaveCount(1);
-    await expect(page.locator('[data-mit-ts-notices]')).toBeVisible();
+    // Timesheet notices: our switches on ITFlow's Admin > Settings > Timesheets (they switch its timesheetNotify - 26.12.9.1)
+    await visit(page, 'admin/settings_timesheet.php', errors);
+    await expect(page.locator('input[data-mit-notify="timesheet_app"]'), 'the bell switch on ITFlow\'s timesheet settings').toHaveCount(1);
+    await expect(page.locator('input[data-mit-notify="timesheet_email"]')).toHaveCount(1);
     await expectClean(page, errors);
 });
 

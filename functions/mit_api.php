@@ -129,14 +129,13 @@ function mitApiExtras(array $rows, $resource) {
                 $rows = mitApiBillingExtras($rows, 'recurring', 'recurring_invoice_id');
                 break;
             case 'contracts':
-                if (function_exists('mitContractUnlimited')) {
-                    foreach ($rows as &$row) {
-                        if (is_array($row) && array_key_exists('contract_monthly_hours', $row)) {
-                            $row['mit_unlimited_hours'] = mitContractUnlimited($row);
-                        }
+                // ITFlow's own contract_unlimited_hours since 26.12.9 - kept under our older name for callers that read it
+                foreach ($rows as &$row) {
+                    if (is_array($row) && array_key_exists('contract_monthly_hours', $row)) {
+                        $row['mit_unlimited_hours'] = !empty($row['contract_unlimited_hours']);
                     }
-                    unset($row);
                 }
+                unset($row);
                 break;
         }
     } catch (Throwable $e) {
@@ -145,26 +144,31 @@ function mitApiExtras(array $rows, $resource) {
     return $rows;
 }
 
-/** Percentage discount and minimum-commit lines on billing reads. */
+/**
+ * Percentage discount and minimum-commit lines on billing reads - ITFlow's own since 26.12.9 (<doc>_discount_percent, item_minimum),
+ * kept under our older names (mit_discount_percent, mit_minimum_lines) for callers that read them. ITFlow has no discount product.
+ */
 function mitApiBillingExtras(array $rows, $type, $id_key) {
-    $discounts = function_exists('mitDiscountReady') && mitDiscountReady();
-    $minimums = function_exists('mitMinimumReady') && mitMinimumReady();
+    global $mysqli;
+    $prefix = ['invoice' => 'invoice', 'quote' => 'quote', 'recurring' => 'recurring_invoice'][$type];
+    $items = ['invoice' => ['invoice_items', 'item_invoice_id'], 'quote' => ['quote_items', 'item_quote_id'], 'recurring' => ['recurring_invoice_items', 'item_recurring_invoice_id']][$type];
+    $minimums = [];
+    $ids = array_filter(array_map(function ($row) use ($id_key) { return is_array($row) ? intval($row[$id_key] ?? 0) : 0; }, $rows));
+    if ($ids) {
+        $sql = @mysqli_query($mysqli, "SELECT item_id, {$items[1]} AS doc_id, item_minimum FROM {$items[0]} WHERE {$items[1]} IN (" . implode(',', $ids) . ") AND item_minimum IS NOT NULL ORDER BY item_order, item_id");
+        while ($sql && ($r = mysqli_fetch_assoc($sql))) {
+            $minimums[intval($r['doc_id'])][] = ['item_id' => intval($r['item_id']), 'minimum' => floatval($r['item_minimum'])];
+        }
+    }
     foreach ($rows as &$row) {
-        $id = intval($row[$id_key] ?? 0);
+        $id = is_array($row) ? intval($row[$id_key] ?? 0) : 0;
         if (!$id) {
             continue;
         }
-        if ($discounts) {
-            $rule = mitDiscountRule($type, $id);
-            $row['mit_discount_percent'] = $rule ? $rule['percent'] : null;
-            $row['mit_discount_product_id'] = $rule && $rule['product_id'] ? $rule['product_id'] : null;
-        }
-        if ($minimums) {
-            $row['mit_minimum_lines'] = [];
-            foreach (mitMinimumLines($type, $id) as $item_id => $minimum) {
-                $row['mit_minimum_lines'][] = ['item_id' => $item_id, 'minimum' => $minimum];
-            }
-        }
+        $percent = $row["{$prefix}_discount_percent"] ?? null;
+        $row['mit_discount_percent'] = $percent === null || $percent === '' ? null : floatval($percent);
+        $row['mit_discount_product_id'] = null;
+        $row['mit_minimum_lines'] = $minimums[$id] ?? [];
     }
     unset($row);
     return $rows;
@@ -232,27 +236,27 @@ function mitApiBoardOpenCounts() {
 
 /** Stop unless timesheets are on and set up. */
 function mitApiTsRequire() {
-    if (!function_exists('mitTsOn') || !mitTsOn()) {
+    if (!function_exists('moduleOn') || !moduleOn('timesheets')) {
         mitApiFail(503, 'Timesheets are switched off here (Admin > Settings > Modules), or need the database update.');
     }
 }
 
 /**
  * The people the key's user may see timesheets of - their own, their reports, or everyone with Timesheets View (as
- * mitTsVisibleUsers) - with anyone who has hours in the dates. A user_id parameter narrows it (refused if not visible).
+ * ITFlow's timesheetVisibleUsers) - with anyone who has hours in the dates. A user_id parameter narrows it (refused if not visible).
  */
 function mitApiTsPeople($from, $to) {
     global $session_user_id;
-    $users = mitTsUsers(mitTsUsersWithActivity($from, $to));
-    if (mitTsLevel() < 1) {
-        $users = array_intersect_key($users, array_flip(array_merge(mitTsMyReports(), [intval($session_user_id)])));
+    $users = timesheetUsers(timesheetUsersWithActivity($from, $to));
+    if (timesheetLevel() < 1) {
+        $users = array_intersect_key($users, array_flip(array_merge(timesheetMyReports(), [intval($session_user_id)])));
     }
     $one = intval($_GET['user_id'] ?? 0);
     if ($one) {
-        if (!mitTsMaySee($one)) {
+        if (!timesheetMaySee($one)) {
             mitApiFail(403, "The key's user may not see that person's timesheets (needs Timesheets view, or to be their approver).");
         }
-        $users = array_intersect_key(mitTsUsers([$one]), [$one => true]);
+        $users = array_intersect_key(timesheetUsers([$one]), [$one => true]);
     }
     return $users;
 }
@@ -260,10 +264,10 @@ function mitApiTsPeople($from, $to) {
 /** The dates asked for: from / to, or the pay period holding `period` (any date in it), else the last finished period. */
 function mitApiTsRange() {
     if (isset($_GET['period']) && $_GET['period'] !== '') {
-        $p = mitTsPeriodFor(mitApiDate('period', date('Y-m-d')));
+        $p = timesheetPeriodFor(mitApiDate('period', date('Y-m-d')));
         return [$p['start'], $p['end']];
     }
-    $last = mitTsPeriodShift(mitTsPeriodFor(), -1);
+    $last = timesheetPeriodShift(timesheetPeriodFor(), -1);
     $from = mitApiDate('from', $last['start']);
     $to = mitApiDate('to', isset($_GET['from']) ? $from : $last['end']);
     if ($to < $from) {
@@ -275,12 +279,12 @@ function mitApiTsRange() {
     return [$from, $to];
 }
 
-/** One person's totals (mitTsTotals, minutes) as hours for the API. */
+/** One person's totals (ITFlow's timesheetTotals, minutes) as hours for the API. */
 function mitApiTsHours(array $t, array $codes) {
     $by_code = [];
     foreach ($t['codes'] as $code_id => $minutes) {
         if ($minutes) {
-            $by_code[] = ['code_id' => intval($code_id), 'code_name' => $codes[$code_id]['code_name'] ?? "Code $code_id", 'hours' => mitApiHours($minutes)];
+            $by_code[] = ['code_id' => intval($code_id), 'code_name' => $codes[$code_id]['charge_code_name'] ?? "Code $code_id", 'hours' => mitApiHours($minutes)];
         }
     }
     return [
@@ -308,7 +312,7 @@ function mitApiTsHours(array $t, array $codes) {
 
 /** A person's identity for payroll rows. */
 function mitApiTsPerson($user_id, array $user) {
-    $p = mitTsPerson($user_id);
+    $p = timesheetPerson($user_id);
     return ['user_id' => intval($user_id), 'user_name' => $user['user_name'], 'user_email' => $user['user_email'],
         'employee_id' => $p['employee_id'] !== '' ? $p['employee_id'] : null, 'pay_type' => $p['pay_type']];
 }

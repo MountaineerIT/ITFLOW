@@ -42,7 +42,7 @@ DEFINE("CURRENT_DATABASE_VERSION", $row['config_current_database_version']);
 // functions/app.php). Read here without the functions, which the client portal loads after this file
 $settings_moved = version_compare((string) ($row['config_current_database_version'] ?? '0'), '4.5.0', '>=');
 $settings_before_move = $settings_moved ? [] : (mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT config_start_page, config_ticket_timer_autostart,
-    config_invoice_show_tax_id, config_recurring_auto_send_invoice FROM settings WHERE company_id = 1")) ?: []);
+    config_invoice_show_tax_id FROM settings WHERE company_id = 1")) ?: []);
 
 // Mail - SMTP
 $config_smtp_provider = $row['config_smtp_provider'];
@@ -126,9 +126,6 @@ $config_ticket_timer_autostart = function_exists('userMovedPreferences') ? (user
 // Cron
 $config_enable_cron = intval($row['config_enable_cron']);
 
-// Recurring invoices email what they make as each says - until the 4.5.0 update, only while its switch is on too
-$config_recurring_auto_send_invoice = intval($settings_before_move['config_recurring_auto_send_invoice'] ?? 1);
-
 // Modules
 $config_module_enable_itdoc = intval($row['config_module_enable_itdoc']);
 $config_module_enable_ticketing = intval($row['config_module_enable_ticketing']);
@@ -147,6 +144,10 @@ if (version_compare((string) ($row['config_current_database_version'] ?? '0'), '
 }
 if (version_compare((string) ($row['config_current_database_version'] ?? '0'), '3.9.6', '>=')) {
     $config_kb_public_enable = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_kb_public_enable FROM settings WHERE company_id = 1"))[0] ?? 0);
+}
+// Timesheets - from database 4.5.9 (their rules are read by timesheetSettings())
+if (version_compare((string) ($row['config_current_database_version'] ?? '0'), '4.5.9', '>=')) {
+    $config_module_enable_timesheets = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT config_module_enable_timesheets FROM settings WHERE company_id = 1"))[0] ?? 0);
 }
 $config_client_portal_require_mfa = intval($row['config_client_portal_require_mfa']);
 // A start page whose module is switched off (Admin > Settings > Modules) opens the dashboard instead

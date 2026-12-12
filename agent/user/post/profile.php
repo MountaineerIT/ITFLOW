@@ -133,7 +133,6 @@ if (isset($_POST['edit_your_user_preferences'])) {
         $reminder_email = intval($_POST['reminder_email'] ?? 0) === 1 ? 1 : 0;
         mysqli_query($mysqli, "UPDATE user_settings SET user_config_booking_reminder = " . ($booking_reminder === null ? 'NULL' : $booking_reminder) . ", user_config_reminder_email = $reminder_email WHERE user_id = $session_user_id");
     }
-    mitTsSavePreferences($session_user_id, $_POST); // Mountaineer IT: timesheet
     mitThemeSavePreference($session_user_id, $_POST); // Mountaineer IT: look
 
     // Where you open ITFlow, and your ticket timer - yours from the 4.5.0 update (functions/user.php). A page that
@@ -174,6 +173,13 @@ if (isset($_POST['edit_your_user_preferences'])) {
         $weekly_summary = intval($_POST['weekly_summary']) === 1 ? 1 : 0;
         mysqli_query($mysqli, "INSERT INTO user_settings (user_id, user_config_weekly_summary) VALUES ($session_user_id, $weekly_summary)
             ON DUPLICATE KEY UPDATE user_config_weekly_summary = $weekly_summary");
+    }
+
+    // Reminders to fill in your timesheet (functions/timesheets.php)
+    if (moduleOn('timesheets') && array_key_exists('timesheet_reminders', $_POST)) {
+        $timesheet_reminders = intval($_POST['timesheet_reminders']) === 1 ? 1 : 0;
+        mysqli_query($mysqli, "INSERT INTO user_settings (user_id, user_config_timesheet_reminders) VALUES ($session_user_id, $timesheet_reminders)
+            ON DUPLICATE KEY UPDATE user_config_timesheet_reminders = $timesheet_reminders");
     }
 
     // Your desk phone - its calls pop up (functions/phone.php)

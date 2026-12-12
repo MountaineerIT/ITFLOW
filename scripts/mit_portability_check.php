@@ -213,24 +213,23 @@ $count = function ($sql) use ($mysqli) {
         return 0;
     }
 };
-if ($n = $count("SELECT COUNT(*) FROM mit_outlook_links")) {
-    $after[] = "Outlook calendars: $n connected - sync stops; ITFlow's events already in Outlook stay until deleted (they have the ITFlow category).";
+if ($count("SELECT COUNT(*) FROM mit_settings WHERE setting_name = 'm365_cal_client_id' AND setting_value <> ''")
+    && $count("SELECT COUNT(*) FROM settings s JOIN mit_settings m ON m.setting_name = 'm365_cal_client_id' AND m.setting_value = s.config_calendar_sync_microsoft_client_id")) {
+    $after[] = "Calendar Sync: ITFlow's own (26.12.9), but its Microsoft app is our calendar-only app signing with our certificate - stock ITFlow can't sign in with it. Give Admin > Integrations > Calendar Sync a client secret of that app (or another app) and staff reconnect once.";
 }
 if ($n = $count("SELECT COUNT(*) FROM mit_order_item_links") + $count("SELECT COUNT(*) FROM mit_po_item_projects")) {
     $after[] = "Purchasing: purchase orders, items to order and receiving are ITFlow's own (26.12) and stay. Lost: $n links of ours - which ticket, project or invoice an item was ordered for, PO lines' projects (mit_order_item_links / mit_po_item_projects), and what our receiving did for them (ticket notes, asset links, stock given back to an invoice line).";
 }
-$n = $count("SELECT COUNT(*) FROM mit_timesheets");
-if ($n || $count("SELECT COUNT(*) FROM modules WHERE module_name = 'module_timesheets'")) {
-    $after[] = "Timesheets: $n timesheet" . ($n === 1 ? '' : 's') . " and the hours on charge codes are not shown by stock ITFlow (they stay in mit_timesheets / mit_time_entries / mit_charge_codes / mit_timesheet_people), and nor are PTO / sick balances (mit_leave_*) - export the Timesheets & Payroll report first. Ticket time itself is ITFlow's and stays. Admin > Roles keeps an unused \"Timesheets\" permission.";
+// Timesheets are ITFlow's own since 26.12.9 (its 4.5.9 copied ours) and stay; what is ours on them stops
+if ($count("SELECT COUNT(*) FROM reimbursements WHERE reimbursement_reference LIKE 'Payroll - timesheet %'") || $count("SELECT COUNT(*) FROM mit_ts_zone_changes WHERE effective_at > '1970-01-02'")) {
+    $after[] = "Timesheets: ITFlow's own (26.12.9) and stay. Ours on them stops: approving no longer pays mileage and purchases with payroll (they wait in Trips > To pay back and Expenses > To reimburse), "
+        . "and ticket time is dated with each person's zone now, not the one in force when it was worked (mit_ts_zone_changes is not read).";
 }
 if ($count("SELECT COUNT(*) FROM modules WHERE module_name = 'module_dispatch'")) {
-    $after[] = "Dispatch: ITFlow's own (26.12) and stays - without our extras (service boards on it, editing the ticket and choosing who is emailed in the Schedule window, Outlook busy times, the separate Dispatch permission). Admin > Roles keeps an unused \"Dispatch\" permission - delete its row from the modules table if it bothers you.";
+    $after[] = "Dispatch: ITFlow's own (26.12) and stays - without our extras (service boards on it, editing the ticket and choosing who is emailed in the Schedule window, the separate Dispatch permission). Admin > Roles keeps an unused \"Dispatch\" permission - delete its row from the modules table if it bothers you.";
 }
 if ($n = $count("SELECT COUNT(*) FROM mit_reimbursements")) {
-    $after[] = "Reimbursements: $n mileage / purchase entries on tickets are not shown by stock ITFlow (they stay in mit_reimbursements, receipts in uploads/mit_receipts) - export the payroll report first. The trips and expenses they made are ordinary ITFlow records and stay.";
-}
-if ($n = $count("SELECT COUNT(*) FROM mit_ts_work_periods") + $count("SELECT COUNT(*) FROM mit_ts_attestations")) {
-    $after[] = "California time records: start / meal / end times, meal-period answers, change history and signed attestations ($n rows) are not shown by stock ITFlow - they stay in mit_ts_* (keep them at least 3 years); export the payroll detail report first.";
+    $after[] = "Reimbursements: $n mileage / purchase entries logged on tickets (mit_reimbursements, receipts in uploads/mit_receipts) are not shown by stock ITFlow. The trips and expenses they made are ordinary ITFlow records and stay.";
 }
 if ($n = $count("SELECT COUNT(*) FROM mit_ninja_devices WHERE asset_id IS NOT NULL")) {
     $after[] = "NinjaOne: $n assets linked to NinjaOne devices - the sync, mapping and NinjaOne buttons stop; the assets stay (with the [NinjaOne Sync] lines in their notes, which the n8n workflow reads).";

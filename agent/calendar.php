@@ -61,12 +61,6 @@ foreach ($sources as $key => $source) {
 
 <?= agentNavGroupTabsHtml('calendar') ?>
 <style>
-    /* Mountaineer IT: Outlook busy times (functions/mit_outlook.php) - striped, so they read as "busy", not booked work */
-    #itflowCalendar [data-kind="outlook_busy"] {
-        background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, .2) 0 4px, transparent 4px 10px);
-        opacity: .85;
-        cursor: default;
-    }
     /* Mountaineer IT: service bookings in one colour, the agent's colour as a bar down the left (functions/mit_calendar.php) */
     #itflowCalendar [data-mit-agent] { box-shadow: inset 6px 0 0 var(--mit-agent), inset 7px 0 0 rgba(255, 255, 255, .7); }
     #itflowCalendar [data-mit-agent] .itflow-cal-event { padding-left: 6px; }
@@ -179,6 +173,10 @@ foreach ($sources as $key => $source) {
                     <?php } ?>
                 </div>
                 <button type="button" class="btn btn-sm btn-outline-secondary w-100 ajax-modal" data-modal-size="lg" data-modal-url="modals/calendar/calendar_feed.php" id="calendarMyLink"><i class="fas fa-link me-1"></i><?= $my_feed ? 'My calendar link' : 'Set it up' ?></button>
+                <?php $my_sync = calendarSyncConnection($session_user_id); // Your own calendar, synced both ways (functions/calendar_sync.php)
+                if ($my_sync || calendarSyncKindsReady()) { ?>
+                    <a class="d-block small text-center mt-2" href="user/user_calendar.php"><i class="fas fa-calendar-check me-1"></i><?= $my_sync ? 'Your own calendar is synced' : 'Or sync your own calendar, both ways' ?></a>
+                <?php } ?>
             </div>
         </div>
 

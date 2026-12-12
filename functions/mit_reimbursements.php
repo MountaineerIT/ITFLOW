@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Mountaineer IT - reimbursements on tickets (database update M017), required from functions/mit_timesheets.php.
+ * Mountaineer IT - reimbursements on tickets (database update M017), required from functions.php (26.12.9: ITFlow's timesheets - functions/timesheets.php).
  *
  * An agent logs, on the ticket they worked:
  *   - mileage: from, to, miles, round trip - an ordinary ITFlow trip is made for it (Trips, the Mileage
@@ -10,7 +10,7 @@
  *     the customer, the price paid as our cost) when they tick it and procurement is on.
  * Reimbursements belong to the pay period of their date: they show on the person's timesheet and the payroll
  * report, and are locked with the timesheet. Approving it records each purchase as an ITFlow expense (with the
- * receipt) when a category and account are set (Admin > Timesheets > Settings - ts_mileage_rate,
+ * receipt) when a category and account are set (Admin > Settings > Timesheets, Mileage and purchases - ts_mileage_rate,
  * ts_reimb_category, ts_reimb_account).
  *
  * Paid back through ITFlow (26.11, mitReimbItflowPaysBack): ITFlow's own "paid personally" expenses and Reimburse step pay
@@ -45,7 +45,7 @@ function mitReimbReady() {
 
 /** Are reimbursements in use? They come with timesheets (and their on/off switch). */
 function mitReimbOn() {
-    return mitReimbReady() && mitTsOn();
+    return mitReimbReady() && moduleOn('timesheets');
 }
 
 /** Does ITFlow pay people back itself (26.11: expenses.expense_paid_by, trips.trip_own_vehicle)? */
@@ -70,6 +70,78 @@ function mitReimbItflowPaysBack() {
  */
 function mitReimbViaPayroll() {
     return mitReimbItflowPaysBack() && (string) mitSetting('ts_payback', 'payroll') !== 'itflow';
+}
+
+/**
+ * ITFlow's timesheetDecide approving a timesheet (one line, 26.12.9): each purchase in the period not recorded yet becomes an expense, then,
+ * paid back with payroll, its mileage and purchases are closed off as paid through payroll. What payroll paid, in words, or ''.
+ */
+function mitReimbOnApprove($user_id, array $period, $sheet_id) {
+    if (!mitReimbReady()) {
+        return '';
+    }
+    mitReimbRecordExpenses($user_id, $period);
+    return mitReimbPayrollClose($user_id, $period, $sheet_id);
+}
+
+/**
+ * ITFlow's timesheet box of what they paid for themselves (timesheetPayBackBox, one line): trips saved as company-vehicle trips are not paid
+ * back - said, above all when no mileage rate is set (then every trip is one; ITFlow hides Log a trip's own-vehicle switch). '' otherwise.
+ */
+function mitReimbPayBackWarning($user_id, array $period) {
+    if (!mitReimbReady()) {
+        return '';
+    }
+    [$company_trips, $company_miles] = mitReimbCompanyTrips($user_id, $period['start'], $period['end']);
+    $miles = rtrim(rtrim(number_format($company_miles, 1), '0'), '.');
+    if (mitReimbRateMissing()) {
+        return '<div class="alert alert-warning small rounded-0 border-0 border-bottom py-2 mb-0" data-mit-ts-rate-missing><i class="fas fa-exclamation-triangle me-1"></i>'
+            . 'No mileage rate is set, so trips can\'t be marked as driven in your own vehicle and none are paid back'
+            . ($company_trips ? ' - ' . $company_trips . ' trip' . ($company_trips === 1 ? '' : 's') . " ($miles mi) this period" : '')
+            . '. Set the rate in ' . mitReimbRateWhere() . ', then switch on "In their own vehicle" on each trip.</div>';
+    }
+    if ($company_trips) {
+        return '<div class="alert alert-light small rounded-0 border-0 border-bottom py-2 mb-0" data-mit-ts-company-trips><i class="fas fa-car me-1"></i>'
+            . $company_trips . ' trip' . ($company_trips === 1 ? '' : 's') . " ($miles mi) this period " . ($company_trips === 1 ? 'is' : 'are')
+            . ' in a company vehicle, so not paid back. Driven in your own? Open the trip and switch on "In their own vehicle".</div>';
+    }
+    return '';
+}
+
+/** ITFlow's timesheet box's footer (timesheetPayBackBox, one line): paid with payroll, said so. '' = ITFlow's words. */
+function mitReimbPayBackFooter() {
+    if (!mitReimbViaPayroll()) {
+        return '';
+    }
+    return '<span data-mit-reimb-footer>Paid with payroll for this period - marked paid when ' . (timesheetSettings()['approval'] ? 'it is approved' : 'the period has ended')
+        . ', and locked with it.</span>';
+}
+
+/**
+ * ITFlow's list of what people paid for themselves (timesheetPayBack, one line): our entries not in ITFlow's records yet - a purchase added on a
+ * ticket becomes an expense when its timesheet is approved, mileage logged before 26.11 has no own-vehicle trip. [[user_id, item]] in its shape.
+ */
+function mitReimbPayBackEntries(array $user_ids, $from, $to) {
+    if (!mitReimbReady()) {
+        return [];
+    }
+    $out = [];
+    foreach (mitReimbItems($user_ids, $from, $to) as $user_id => $items) {
+        foreach ($items as $item) {
+            if ($item['source'] !== 'entry') {
+                continue;
+            }
+            $out[] = [intval($user_id), ['date' => $item['date'], 'kind' => $item['kind'], 'miles' => $item['kind'] === 'mileage' ? (float) $item['miles'] : 0.0,
+                'amount' => (float) $item['amount'], 'what' => $item['what'], 'state' => $item['paid'] !== '' ? 'paid_back' : ($item['kind'] === 'mileage' ? 'to_claim' : 'to_reimburse'),
+                'url' => $item['ticket_id'] ? '/agent/ticket.php?ticket_id=' . intval($item['ticket_id']) : '/agent/timesheet.php']];
+        }
+    }
+    return $out;
+}
+
+/** ITFlow's timesheet box (timesheetPayBackState, one line): paid back with payroll, what still waits goes to payroll - not Trips / Expenses. */
+function mitReimbPayBackLabel($state) {
+    return in_array($state, ['to_claim', 'to_reimburse'], true) && mitReimbViaPayroll() ? 'Goes to payroll' : '';
 }
 
 /** The reference a payroll close-off writes on ITFlow's reimbursement - found again by reopen. */
@@ -111,11 +183,11 @@ function mitReimbPayrollProblem($user_id, array $period) {
     }
     $settings = mitReimbSettings();
     if (!$settings['account_id'] || !isset(mitReimbAsAdmin('paymentAccounts')[$settings['account_id']])) {
-        return 'This timesheet has mileage or purchases to pay with payroll - pick the account payroll pays from first (Admin > Timesheets > Settings, Reimbursements).';
+        return 'This timesheet has mileage or purchases to pay with payroll - pick the account payroll pays from first (Admin > Settings > Timesheets, Mileage and purchases).';
     }
     foreach ($unpaid as $item) {
         if ($item['source'] === 'trip' && !$item['claimed'] && $settings['rate'] <= 0) {
-            return 'This timesheet has trips to pay with payroll - set the mileage rate first (Admin > Timesheets > Settings, Reimbursements).';
+            return 'This timesheet has trips to pay with payroll - set the mileage rate first (Admin > Settings > Billing, Paid back a mile).';
         }
     }
     return '';
@@ -135,7 +207,7 @@ function mitReimbPayrollClose($user_id, array $period, $sheet_id) {
     }
     return mitReimbAsAdmin(function () use ($user_id, $period, $sheet_id) {
         $settings = mitReimbSettings();
-        $by = mitTsWho();
+        $by = timesheetWho();
         $items = mitReimbItems([$user_id], $period['start'], $period['end'])[$user_id] ?? [];
         $note = [];
         $made = [];
@@ -234,7 +306,7 @@ function mitReimbPayrollUndo($user_id, array $period, $sheet_id) {
                 foreach (array_intersect(array_map('intval', $made), $expense_ids) as $expense_id) {
                     $deleted = expenseDelete($expense_id, $error);
                     if ($deleted) {
-                        logAudit('Expense', 'Delete', escapeSql(mitTsWho() . ' reopened a timesheet - its mileage expense ' . expenseLabel($deleted) . ' was removed and the trips wait again'), intval($deleted['expense_client_id']));
+                        logAudit('Expense', 'Delete', escapeSql(timesheetWho() . ' reopened a timesheet - its mileage expense ' . expenseLabel($deleted) . ' was removed and the trips wait again'), intval($deleted['expense_client_id']));
                     }
                 }
             }
@@ -270,8 +342,8 @@ function mitReimbRateMissing() {
 /** Where an admin sets the rate (both rates at once), as a link - plain text for everyone else. */
 function mitReimbRateWhere() {
     return !empty($GLOBALS['session_is_admin'])
-        ? '<a href="/admin/mit_timesheets.php?tab=settings">Admin &gt; Timesheets (Reimbursements)</a>'
-        : 'Admin &gt; Timesheets (Reimbursements) - ask an admin';
+        ? '<a href="/admin/settings_invoice.php#setting=config_mileage_rate">Admin &gt; Settings &gt; Billing (Paid back a mile)</a>'
+        : 'Admin &gt; Settings &gt; Billing (Paid back a mile) - ask an admin';
 }
 
 /**
@@ -309,6 +381,70 @@ function mitReimbSettings() {
         'category_id' => intval(mitSetting('ts_reimb_category', '0')),
         'account_id' => intval(mitSetting('ts_reimb_account', '0')),
     ];
+}
+
+/**
+ * "Mileage and purchases" on ITFlow's Admin > Settings > Timesheets (one line before its save bar, 26.12.9 - was our Admin > Timesheets):
+ * how what people paid for themselves is paid back, and the expense category / account it is recorded with. The rate is ITFlow's own
+ * mileage rate (Settings > Billing). Saved by mitReimbSettingsSave (one line in admin/post/settings_timesheet.php).
+ */
+function mitReimbSettingsSection() {
+    global $mysqli;
+    if (!mitReimbReady() || !mitReimbItflowPaysBack() || !function_exists('settingsSectionStart')) {
+        return '';
+    }
+    $reimb = mitReimbSettings();
+    $categories = [0 => '- None -'];
+    $result = mysqli_query($mysqli, "SELECT category_id, category_name FROM categories WHERE category_type = 'Expense' AND (category_archived_at IS NULL OR category_id = " . intval($reimb['category_id']) . ") ORDER BY category_name");
+    while ($row = mysqli_fetch_assoc($result)) {
+        $categories[intval($row['category_id'])] = $row['category_name'];
+    }
+    $accounts = [0 => '- Pick an account -'];
+    $result = mysqli_query($mysqli, "SELECT account_id, account_name FROM accounts WHERE account_archived_at IS NULL OR account_id = " . intval($reimb['account_id']) . " ORDER BY account_name");
+    while ($row = mysqli_fetch_assoc($result)) {
+        $accounts[intval($row['account_id'])] = $row['account_name'];
+    }
+    $payroll = mitReimbViaPayroll();
+    $html = settingsSectionStart('mit-payback', 'Mileage and purchases', 'What people paid for themselves - own-vehicle trips and expenses paid personally, '
+        . 'and purchases added on a ticket - shows on their timesheet.')
+        . '<div data-mit-reimb-settings>'
+        . settingsSelect('mit_reimb_payback', $payroll ? 'payroll' : 'itflow', ['payroll' => 'With payroll, when the timesheet is approved', 'itflow' => 'Through ITFlow (Trips > To pay back, Expenses > To reimburse)'],
+            ['icon' => 'fa-hand-holding-usd', 'label' => 'Paid back', 'help' => 'With payroll, approving a timesheet marks its mileage and purchases paid through payroll from the account below, '
+                . 'so they leave Trips > To pay back and Expenses > To reimburse; reopening it undoes that. Without timesheet approval, a period is closed off once it has settled.'])
+        . settingsSelect('mit_reimb_category', $reimb['category_id'], $categories, ['icon' => 'fa-tag', 'label' => 'Purchases are recorded in', 'help' => 'The expense category a purchase added on a ticket gets.'])
+        . settingsSelect('mit_reimb_account', $reimb['account_id'], $accounts, ['icon' => 'fa-piggy-bank', 'label' => 'Paid from',
+            'help' => 'The account payroll pays them back from.' . ($payroll && !$reimb['account_id'] ? ' Pick one - timesheets with mileage or purchases can\'t be approved until then.' : '')])
+        . '<div class="form-text mb-3">The mileage rate is ITFlow\'s - <a href="settings_invoice.php#setting=config_mileage_rate">Settings &gt; Billing</a>'
+        . ($reimb['rate'] > 0 ? ' (' . escapeHtml(rtrim(rtrim(number_format($reimb['rate'], 4, '.', ''), '0'), '.')) . ' a mile now).' : ' - not set, so Log a trip has no "In their own vehicle".') . '</div>'
+        . '</div>' . settingsSectionEnd();
+    return $html;
+}
+
+/** Save the section above - lines for ITFlow's settingsSave (its "saved" message and the audit log). */
+function mitReimbSettingsSave(array $post) {
+    global $mysqli;
+    $lines = [];
+    if (!isset($post['mit_reimb_payback']) || !mitReimbReady()) {
+        return $lines;
+    }
+    $payback = $post['mit_reimb_payback'] === 'itflow' ? 'itflow' : 'payroll';
+    if ((string) mitSetting('ts_payback', 'payroll') !== $payback) {
+        mitSetSetting('ts_payback', $payback);
+        $lines[] = 'Paid back: ' . ($payback === 'payroll' ? 'with payroll' : 'through ITFlow');
+    }
+    $category_id = intval($post['mit_reimb_category'] ?? 0);
+    $category_id = $category_id && mysqli_num_rows(mysqli_query($mysqli, "SELECT 1 FROM categories WHERE category_id = $category_id AND category_type = 'Expense'")) ? $category_id : 0;
+    if (intval(mitSetting('ts_reimb_category', '0')) !== $category_id) {
+        mitSetSetting('ts_reimb_category', $category_id);
+        $lines[] = 'Purchases are recorded in: ' . ($category_id ? getFieldById('categories', $category_id, 'category_name') : 'none');
+    }
+    $account_id = intval($post['mit_reimb_account'] ?? 0);
+    $account_id = $account_id && getFieldById('accounts', $account_id, 'account_name') ? $account_id : 0;
+    if (intval(mitSetting('ts_reimb_account', '0')) !== $account_id) {
+        mitSetSetting('ts_reimb_account', $account_id);
+        $lines[] = 'Paid from: ' . ($account_id ? getFieldById('accounts', $account_id, 'account_name') : 'none');
+    }
+    return $lines;
 }
 
 /** A money value posted from a form ("1,234.50", "$12"), or null when it cannot be read. */
@@ -501,7 +637,7 @@ function mitReimbItemFinish(array $item) {
     } elseif ($item['source'] === 'trip' && !$item['claimed']) {
         $item['state'] = ['Waiting in Trips > To pay back', 'warning'];
     } elseif ($item['source'] === 'entry') {
-        $item['state'] = [mitTsSettings()['approval'] ? 'An expense once approved' : 'An expense once the period ends', 'secondary'];
+        $item['state'] = [timesheetSettings()['approval'] ? 'An expense once approved' : 'An expense once the period ends', 'secondary'];
     } else {
         $item['state'] = ['Waiting in Expenses > To reimburse', 'warning'];
     }
@@ -514,7 +650,7 @@ function mitReimbSheetStatusOn($user_id, $date) {
     $key = intval($user_id) . '|' . substr((string) $date, 0, 7);
     if (!isset($cache[$key])) {
         $start = substr((string) $date, 0, 7) . '-01';
-        $cache[$key] = mitTsLockedDates($user_id, date('Y-m-d', strtotime("$start -1 month")), date('Y-m-t', strtotime("$start +1 month")), ['open', 'submitted', 'returned', 'approved']);
+        $cache[$key] = timesheetLockedDates($user_id, date('Y-m-d', strtotime("$start -1 month")), date('Y-m-t', strtotime("$start +1 month")), ['open', 'submitted', 'returned', 'approved']);
     }
     return $cache[$key][$date] ?? '';
 }
@@ -586,13 +722,13 @@ function mitReimbWhat(array $row) {
 function mitReimbWhyLocked(array $row) {
     global $session_user_id;
     $user_id = intval($row['user_id']);
-    if ($user_id !== intval($session_user_id) && !mitTsMayCorrect($user_id)) {
+    if ($user_id !== intval($session_user_id) && !timesheetMayCorrect($user_id)) {
         return 'Only ' . ($row['user_name'] ?? 'they') . ', or whoever corrects their timesheet, can change it.';
     }
     if ($paid = mitReimbPaidBack($row)) {
         return $paid;
     }
-    return mitTsWhyDayLocked($user_id, $row['entry_date']);
+    return timesheetDayLock($user_id, $row['entry_date']);
 }
 
 /** '' or why an entry is settled: its trip claimed for mileage, or its expense paid back (through payroll or in ITFlow). */
@@ -651,7 +787,7 @@ function mitReimbSave(array $ticket, ?array $row, array $post, array $files) {
         return [false, 'Pick the date.'];
     }
     // The period the entry lands in must be open to this agent - and the one it leaves, when the date moves
-    $why = mitTsWhyDayLocked($user_id, $date);
+    $why = timesheetDayLock($user_id, $date);
     if ($why === '' && $row) {
         $why = mitReimbWhyLocked($row);
     }
@@ -670,7 +806,7 @@ function mitReimbSave(array $ticket, ?array $row, array $post, array $files) {
         }
         $rate = $row ? (float) $row['rate'] : mitReimbSettings()['rate'];
         if (!$row && $rate <= 0) {
-            return [false, 'No rate per mile is set yet - ask an admin (Admin > Timesheets > Settings).'];
+            return [false, 'No rate per mile is set yet - ask an admin (Admin > Settings > Billing, Paid back a mile).'];
         }
         $amount = round($miles * $rate, 2);
         $purpose = mb_substr("$reference - " . $ticket['ticket_subject'], 0, 200);
@@ -780,7 +916,7 @@ function mitReimbDelete(array $row) {
                 @unlink(dirname(__DIR__) . '/uploads/expenses/' . basename($expense['expense_receipt']));
             }
             mysqli_query($mysqli, "DELETE FROM expenses WHERE expense_id = " . intval($row['expense_id']));
-            logAudit('Expense', 'Delete', escapeSql(mitTsWho() . ' removed the expense of a reimbursed purchase that was taken off a timesheet'), intval($row['client_id']), intval($row['expense_id']));
+            logAudit('Expense', 'Delete', escapeSql(timesheetWho() . ' removed the expense of a reimbursed purchase that was taken off a timesheet'), intval($row['client_id']), intval($row['expense_id']));
         }
     }
     mysqli_query($mysqli, "DELETE FROM mit_reimbursements WHERE reimb_id = " . intval($row['reimb_id']));
@@ -832,7 +968,7 @@ function mitReimbTripWhyLocked($trip_id, array $new = []) {
         if ($user_id && calendarIsDate($date) && ($why = mitReimbClosedDay($user_id, $date)) !== '') {
             return "Driving in their own vehicle on " . date('M j', strtotime($date)) . " - $why";
         }
-        if ($user_id && calendarIsDate($date) && ($held = mitTsLockedDates($user_id, $date, $date, ['submitted', 'approved']))) {
+        if ($user_id && calendarIsDate($date) && ($held = timesheetLockedDates($user_id, $date, $date, ['submitted', 'approved']))) {
             $name = (string) getFieldById('users', $user_id, 'user_name');
             return 'Driving in their own vehicle on ' . date('M j', strtotime($date)) . ' is on ' . ($name !== '' ? "$name's" : 'their') . ' timesheet, which is '
                 . $held[$date] . ' - ' . ($held[$date] === 'approved' ? 'reopen it' : 'send it back') . ' to change trips on that day.';
@@ -869,7 +1005,7 @@ function mitReimbExpenseWhyLocked(array $expense, array $in = []) {
         if ($user_id && calendarIsDate($date) && ($why = mitReimbClosedDay($user_id, $date)) !== '') {
             return 'Paid personally on ' . date('M j', strtotime($date)) . " - $why";
         }
-        if ($user_id && calendarIsDate($date) && ($held = mitTsLockedDates($user_id, $date, $date, ['submitted', 'approved']))) {
+        if ($user_id && calendarIsDate($date) && ($held = timesheetLockedDates($user_id, $date, $date, ['submitted', 'approved']))) {
             $name = (string) getFieldById('users', $user_id, 'user_name');
             return 'Paid personally on ' . date('M j', strtotime($date)) . ', which is on ' . ($name !== '' ? "$name's" : 'their') . ' timesheet - ' . $held[$date] . '. '
                 . ($held[$date] === 'approved' ? 'Reopen it' : 'Send it back') . ' to change what they paid for on that day.';
@@ -883,10 +1019,10 @@ function mitReimbExpenseWhyLocked(array $expense, array $in = []) {
  * dated into a period already paid that way would never be paid. Returns why it can't go there, or ''.
  */
 function mitReimbClosedDay($user_id, $date) {
-    if (!mitReimbReady() || !mitReimbViaPayroll() || mitTsSettings()['approval'] || !empty($GLOBALS['mit_reimb_undoing'])) {
+    if (!mitReimbReady() || !mitReimbViaPayroll() || timesheetSettings()['approval'] || !empty($GLOBALS['mit_reimb_undoing'])) {
         return '';
     }
-    $period = mitTsPeriodFor($date);
+    $period = timesheetPeriodFor($date);
     if (mitSetting('ts_payroll_closed_' . intval($user_id) . '_' . $period['start'], '') === '') {
         return '';
     }
@@ -912,26 +1048,26 @@ function mitReimbSyncExpense(array $row) {
     global $mysqli;
     mysqli_query($mysqli, "UPDATE expenses SET expense_date = '" . escapeSql($row['entry_date']) . "', expense_amount = " . round((float) $row['amount'], 2) . ",
         expense_description = '" . escapeSql(mitReimbExpenseDescription($row)) . "' WHERE expense_id = " . intval($row['expense_id']));
-    logAudit('Expense', 'Edit', escapeSql(mitTsWho() . ' changed a reimbursed purchase - its expense was updated to match'), intval($row['client_id']), intval($row['expense_id']));
+    logAudit('Expense', 'Edit', escapeSql(timesheetWho() . ' changed a reimbursed purchase - its expense was updated to match'), intval($row['client_id']), intval($row['expense_id']));
 }
 
 /**
  * Without timesheet approval, purchases become ITFlow expenses once their period has settled (cron, like leave earned -
- * mitLeaveAccrueEnded): when it locks, or else 7 days after it ends. Returns lines for the log.
+ * ITFlow's leave): when it locks, or else 7 days after it ends. Returns lines for the log.
  */
 function mitReimbRecordEnded() {
     $log = [];
-    if (!mitReimbReady() || mitTsSettings()['approval']) {
+    if (!mitReimbReady() || timesheetSettings()['approval']) {
         return $log;
     }
-    $wait = mitTsSettings()['autolock_days'] ?: 7;
-    $period = mitTsPeriodShift(mitTsPeriodFor(), -1);
-    for ($i = 0; $i < 4; $i++, $period = mitTsPeriodShift($period, -1)) {
+    $wait = timesheetSettings()['lock_days'] ?: 7;
+    $period = timesheetPeriodShift(timesheetPeriodFor(), -1);
+    for ($i = 0; $i < 4; $i++, $period = timesheetPeriodShift($period, -1)) {
         if (date('Y-m-d') <= date('Y-m-d', strtotime($period['end'] . " +$wait days"))) {
             continue;  // still settling
         }
         // Anyone with something in that period - someone who has left since included
-        foreach (mitTsUsers(mitTsUsersWithActivity($period['start'], $period['end'])) as $user_id => $user) {
+        foreach (timesheetUsers(timesheetUsersWithActivity($period['start'], $period['end'])) as $user_id => $user) {
             if (($done = mitReimbRecordExpenses($user_id, $period)) > 0) {
                 $log[] = "{$user['user_name']}: $done purchase(s) recorded as expenses for {$period['label']}";
             }
@@ -964,7 +1100,7 @@ function mitReimbRecordEnded() {
 }
 
 /**
- * Hook when a timesheet is approved (mitTsDecide): each purchase in the period not recorded yet becomes an ITFlow
+ * Hook when a timesheet is approved (ITFlow's timesheetDecide - one line): each purchase in the period not recorded yet becomes an ITFlow
  * expense, with a copy of its receipt - when invoicing is on and a category and account are set. Returns how many.
  */
 function mitReimbRecordExpenses($user_id, array $period) {
@@ -1003,7 +1139,7 @@ function mitReimbRecordExpenses($user_id, array $period) {
             . ($receipt !== '' ? ", expense_receipt = '" . escapeSql($receipt) . "'" : ''));
         $expense_id = mysqli_insert_id($mysqli);
         mysqli_query($mysqli, "UPDATE mit_reimbursements SET expense_id = $expense_id WHERE reimb_id = " . intval($row['reimb_id']));
-        logAudit('Expense', 'Create', escapeSql(mitTsWho() . " recorded expense $description from an approved timesheet"), intval($row['client_id']), $expense_id);
+        logAudit('Expense', 'Create', escapeSql(timesheetWho() . " recorded expense $description from an approved timesheet"), intval($row['client_id']), $expense_id);
         $done++;
     }
     return $done;
@@ -1019,7 +1155,7 @@ function mitReimbRecordExpenses($user_id, array $period) {
  */
 function mitReimbMaySeeReceipt(array $row) {
     global $session_user_id;
-    return intval($row['user_id']) === intval($session_user_id) || mitTsMaySee($row['user_id'])
+    return intval($row['user_id']) === intval($session_user_id) || timesheetMaySee($row['user_id'])
         || (lookupUserPermission('module_financial') >= 1 && (!intval($row['client_id']) || hasClientAccess($row['client_id'])));
 }
 
@@ -1085,65 +1221,3 @@ function mitReimbTicketCard(array $ticket, $can_edit) {
     return $html . '<div class="px-3 py-2 border-top small text-muted d-flex"><span>' . ($itflow_trips ? (in_array('mileage', array_column($rows, 'kind'), true) ? 'Logged for pay back' : 'Purchases') : 'Total') . '</span><span class="ms-auto fw-semibold">' . mitMoney($total) . '</span></div></div></div>';
 }
 
-/** One line of the list (timesheet): what, when, where it came from, its state and amount - and Change for our own entries. */
-function mitReimbItemHtml(array $item) {
-    $entry = $item['entry'];
-    $icon = $item['kind'] === 'mileage' ? ($item['source'] === 'trip' ? 'fa-route' : 'fa-car') : 'fa-shopping-bag';
-    $from = $item['source'] === 'trip' && !$entry ? ' · logged in Trips' : '';
-    $html = '<div class="list-group-item px-3 py-2' . ($item['owed'] ? '' : ' text-body-secondary') . '" data-mit-reimb-item="' . $item['source'] . '"><div class="d-flex align-items-start gap-2">'
-        . '<i class="fas fa-fw ' . $icon . ' text-muted mt-1"></i><div class="flex-grow-1" style="min-width:0">'
-        . '<div class="text-truncate" title="' . escapeHtml($item['what']) . '">' . escapeHtml($item['what']) . '</div>'
-        . '<div class="small text-muted">' . escapeHtml(date('M j', strtotime($item['date']))) . ' · ' . escapeHtml($item['where']) . $from
-        . ($entry && !empty($entry['receipt']) && mitReimbMaySeeReceipt($entry) ? ' · <a href="/agent/mit_receipt.php?id=' . intval($entry['reimb_id']) . '" target="_blank" rel="noopener"><i class="fas fa-paperclip me-1"></i>receipt</a>' : '')
-        . ' · <span class="badge text-bg-' . $item['state'][1] . '-subtle text-' . $item['state'][1] . '-emphasis border" data-mit-reimb-state>' . escapeHtml($item['state'][0]) . '</span>'
-        . '</div></div><div class="text-end small text-nowrap fw-semibold">' . ($item['owed'] ? '' : '<s>') . mitMoney($item['amount']) . ($item['owed'] ? '' : '</s>') . '</div>';
-    if ($entry && mitReimbWhyLocked($entry) === '') {
-        $html .= '<button type="button" class="btn btn-sm btn-light ajax-modal" title="Change" data-modal-url="/agent/modals/mit_reimburse/reimburse.php?id=' . intval($entry['reimb_id']) . '"><i class="fas fa-pen"></i></button>';
-    }
-    return $html . '</div></div>';
-}
-
-/** The person's mileage and purchases on their timesheet (agent/mit_timesheet.php): the period's list (mitReimbItems) and what is owed. */
-function mitReimbTimesheetBox($user_id, array $period) {
-    if (!mitReimbOn()) {
-        return '';
-    }
-    $items = mitReimbItems([$user_id], $period['start'], $period['end'])[intval($user_id)] ?? [];
-    // Trips saved as company-vehicle trips are not paid back - say so, above all when no rate is set (then every trip is one)
-    [$company_trips, $company_miles] = mitReimbCompanyTrips($user_id, $period['start'], $period['end']);
-    $warn = '';
-    if (mitReimbRateMissing()) {
-        $warn = '<div class="alert alert-warning small rounded-0 border-0 border-bottom py-2 mb-0" data-mit-ts-rate-missing><i class="fas fa-exclamation-triangle me-1"></i>'
-            . 'No mileage rate is set, so trips can\'t be marked as driven in your own vehicle and none are paid back'
-            . ($company_trips ? ' - ' . $company_trips . ' trip' . ($company_trips === 1 ? '' : 's') . ' (' . rtrim(rtrim(number_format($company_miles, 1), '0'), '.') . ' mi) this period' : '')
-            . '. Set the rate in ' . mitReimbRateWhere() . ', then switch on "In their own vehicle" on each trip.</div>';
-    } elseif ($company_trips) {
-        $warn = '<div class="alert alert-light small rounded-0 border-0 border-bottom py-2 mb-0" data-mit-ts-company-trips><i class="fas fa-car me-1"></i>'
-            . $company_trips . ' trip' . ($company_trips === 1 ? '' : 's') . ' (' . rtrim(rtrim(number_format($company_miles, 1), '0'), '.') . ' mi) this period '
-            . ($company_trips === 1 ? 'is' : 'are') . ' in a company vehicle, so not paid back. Driven in your own? Open the trip and switch on "In their own vehicle".</div>';
-    }
-    if (!$items) {
-        return $warn === '' ? '' : '<div class="card mb-3"><div class="card-header px-3 py-2"><h5 class="card-title mt-1"><i class="fas fa-fw fa-receipt me-2"></i>Mileage and purchases</h5></div>'
-            . $warn . '</div>';
-    }
-    $t = mitReimbTotals([$user_id], $period['start'], $period['end'])[intval($user_id)];
-    $payroll = mitReimbViaPayroll();
-    $approval = mitTsSettings()['approval'];
-    $html = '';
-    foreach ($items as $item) {
-        $html .= mitReimbItemHtml($item);
-    }
-    if ($payroll) {
-        $footer = 'Paid with payroll for this period - marked paid when ' . ($approval ? 'it is approved' : 'the period has ended') . ', and locked with it.'
-            . ($t['elsewhere'] > 0 ? ' Crossed out: already paid back in ITFlow, so not in the total.' : '');
-    } elseif (mitReimbItflowPaysBack()) {
-        $footer = 'Paid back through ITFlow - mileage from Trips > To pay back, purchases from Expenses > To reimburse - not with payroll. Locked when the period is approved.';
-    } else {
-        $footer = 'Logged on tickets. Paid with this period and locked when it is approved.';
-    }
-    return '<div class="card mb-3"><div class="card-header px-3 py-2"><h5 class="card-title mt-1"><i class="fas fa-fw fa-receipt me-2"></i>Mileage and purchases</h5>'
-        . '<div class="card-tools small text-muted pt-1">' . ($t['miles'] ? rtrim(rtrim(number_format($t['miles'], 1), '0'), '.') . ' mi · ' : '')
-        . '<strong data-mit-reimb-total>' . mitMoney($t['total']) . '</strong></div></div>' . $warn
-        . '<div class="card-body p-0"><div class="list-group list-group-flush">' . $html . '</div></div>'
-        . '<div class="card-footer small text-muted py-2" data-mit-reimb-footer>' . $footer . '</div></div>';
-}

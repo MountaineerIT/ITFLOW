@@ -78,6 +78,7 @@ foreach ($c_templates as $template_id => $template) {
         'net_terms' => $template['contract_template_net_terms'] === null ? '' : intval($template['contract_template_net_terms']), 'support_hours' => (string) $template['contract_template_support_hours'],
         'details' => documentHtmlPurify((string) $template['contract_template_details']),
         'monthly_hours' => $c_hours($template['contract_template_monthly_hours'] ?? 0), 'hours_alert' => $c_hours($template['contract_template_hours_alert'] ?? 0),
+        'unlimited_hours' => intval($template['contract_template_unlimited_hours'] ?? 0),
     ];
     foreach (CONTRACT_SLA_PRIORITIES as $part) {
         $c_template_data[$template_id]["sla_$part"] = intval($template["contract_template_sla_{$part}_id"]);
@@ -263,7 +264,21 @@ $tab = 'contractTab' . bin2hex(random_bytes(3));
                     <input type="text" class="form-control" name="support_hours" maxlength="100" placeholder="Mon-Fri 8am-6pm, emergencies 24/7" value="<?= escapeHtml($c_value('support_hours')) ?>" data-contract-field="support_hours">
                 </div>
             </div>
-            <?php if (contractHoursReady()) { ?>
+            <?php if (contractHoursReady()) {
+                $hours_unlimited = contractUnlimitedReady() && intval($c_value('unlimited_hours', 0));
+                // With an after-hours rate of its own, unlimited hours leave out tickets opened outside business hours (contractUnlimitedBillsAfterHours())
+                $hours_after_billed = floatval($c_value('rate_after_hours', '')) > 0;
+                // The business hours after hours is judged by - Admin > Settings > Tickets > SLAs
+                $business_hours = slaBusinessHoursText(); ?>
+                <?php if (contractUnlimitedReady()) { ?>
+                    <div class="form-check form-switch mb-2">
+                        <input class="form-check-input" type="checkbox" role="switch" name="unlimited_hours" value="1" id="<?= $tab ?>Unlimited"<?= $hours_unlimited ? ' checked' : '' ?> data-contract-field="unlimited_hours" data-contract-unlimited>
+                        <label class="form-check-label" for="<?= $tab ?>Unlimited">Unlimited support hours</label>
+                    </div>
+                    <small class="text-secondary d-block mb-3" data-contract-unlimited-on="all"<?= $hours_unlimited && !$hours_after_billed ? '' : ' hidden' ?>>Every billable ticket is covered - after-hours work too - drawn in full, so nothing goes to bill. Put in an After hours rate to bill tickets opened outside business hours<?= $business_hours !== '' ? ' (' . escapeHtml($business_hours) . ')' : '' ?> instead. The client sees Unlimited support hours.</small>
+                    <small class="text-secondary d-block mb-3" data-contract-unlimited-on="business"<?= $hours_unlimited && $hours_after_billed ? '' : ' hidden' ?>><?php if ($business_hours !== '') { ?>Tickets opened in business hours - <?= escapeHtml($business_hours) ?>, from Admin > Settings > Tickets > SLAs - are covered, drawn in full. Ones opened outside them bill at the After hours rate. The client sees Unlimited support hours during business hours.<?php } else { ?>No business hours are set in Admin > Settings > Tickets > SLAs, so every ticket counts as opened in them and is covered - the After hours rate never applies.<?php } ?></small>
+                <?php } ?>
+                <div data-contract-hours-fields<?= $hours_unlimited ? ' hidden' : '' ?>>
                 <div class="row g-3 mb-1">
                     <div class="col-md-6">
                         <label class="form-label">Hours included each month</label>
@@ -272,7 +287,6 @@ $tab = 'contractTab' . bin2hex(random_bytes(3));
                             <input type="text" inputmode="decimal" class="form-control" name="monthly_hours" placeholder="None" value="<?= escapeHtml($c_hours($c_value('monthly_hours', 0))) ?>" data-contract-field="monthly_hours">
                             <span class="input-group-text">hours</span>
                         </div>
-                        <?= function_exists('mitContractUnlimitedField') ? mitContractUnlimitedField($c_value('monthly_hours', 0)) : '' ?>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label">Tell the owner under</label>
@@ -284,20 +298,21 @@ $tab = 'contractTab' . bin2hex(random_bytes(3));
                     </div>
                 </div>
                 <small class="text-secondary d-block mb-3">Tickets' time is drawn from the hours included each month - for that month only - and from any hours bought on the contract, before it is billed.</small>
+                </div>
             <?php } ?>
             <div class="row g-3 mb-3">
                 <div class="col-md-4">
                     <label class="form-label">Hourly rate</label>
                     <div class="input-group">
                         <span class="input-group-text"><i class="fas fa-fw fa-dollar-sign"></i></span>
-                        <input type="text" inputmode="decimal" class="form-control" name="rate_standard" placeholder="<?= escapeHtml($c_hints['rate']) ?>" value="<?= escapeHtml($c_money($c_value('rate_standard', ''))) ?>" data-contract-field="rate_standard">
+                        <input type="text" inputmode="decimal" class="form-control" name="rate_standard" placeholder="<?= escapeHtml($c_hints['rate']) ?>" data-contract-rate value="<?= escapeHtml($c_money($c_value('rate_standard', ''))) ?>" data-contract-field="rate_standard">
                     </div>
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">After hours</label>
                     <div class="input-group">
                         <span class="input-group-text"><i class="fas fa-fw fa-moon"></i></span>
-                        <input type="text" inputmode="decimal" class="form-control" name="rate_after_hours" placeholder="<?= escapeHtml($c_hints['after_hours']) ?>" value="<?= escapeHtml($c_money($c_value('rate_after_hours', ''))) ?>" data-contract-field="rate_after_hours">
+                        <input type="text" inputmode="decimal" class="form-control" name="rate_after_hours" placeholder="<?= escapeHtml(!empty($hours_unlimited) ? 'Covered' : $c_hints['after_hours']) ?>" data-hint="<?= escapeHtml($c_hints['after_hours']) ?>" value="<?= escapeHtml($c_money($c_value('rate_after_hours', ''))) ?>" data-contract-field="rate_after_hours" data-contract-after-hours>
                     </div>
                 </div>
                 <div class="col-md-4">
@@ -309,6 +324,9 @@ $tab = 'contractTab' . bin2hex(random_bytes(3));
                     </div>
                 </div>
             </div>
+            <?php // A rate of 0 bills nothing and leaves its tickets in Unbilled Time - Unlimited support hours covers them
+            $rate_zero = contractUnlimitedReady() && empty($hours_unlimited) && trim((string) $c_value('rate_standard', '')) !== '' && floatval($c_value('rate_standard', '')) == 0; ?>
+            <small class="text-warning-emphasis d-block mb-2" data-contract-zero-rate<?= $rate_zero ? '' : ' hidden' ?>><i class="fas fa-fw fa-info-circle me-1"></i>A rate of 0 bills nothing, but its tickets still wait in Unbilled Time at 0.00 until they go on an invoice. To cover them instead, switch on <strong>Unlimited support hours</strong> above.</small>
             <small class="text-secondary d-block mb-3">While the contract is in force, time bills at these rates - the after-hours one for tickets opened outside business hours - and new invoices are due on these terms. Leave one empty and the default in Admin > Settings > Billing applies - a rate of 0 bills that time at nothing.</small>
 
             <?php if (!moduleOn('ticketing')) {

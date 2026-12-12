@@ -4,6 +4,50 @@ Version = ITFlow's release + our iteration (26.10.1, 26.10.2 ...). It goes up wi
 again at .1 when an ITFlow release is merged. Newest first. Shown under Admin > Update. (ITFlow's own release notes are
 CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to develop since 15 October 2026.
 
+## 26.12.10.1 - 2026-12-11
+- ITFlow 26.12.10 merged (database 4.6.7 -> 4.7.2). ITFlow's own changes include:
+  - Finance > Income is now Finance > Payments (a client's Income tab is Payments too).
+  - A client in another time zone shows their local time on their pages.
+  - A login can be kept in the client's own password manager - ITFlow keeps only the link to it.
+  - Turning on autopay can pay what is already past due at the same time.
+  - Managed Instances move to the Support menu, with their errors, backups and white-labelling.
+  - Every list has the same search and filter layout; Archive and Restore on files work again.
+  - Unlimited support hours cover after-hours work too unless the contract has an after-hours rate of its own.
+- ITFlow now emails every invoice a recurring invoice makes. Ours keeps the choice: a recurring invoice's Edit window has **Each invoice -
+  Emailed to the client as it is made / Kept as a draft to check**, and the page's Sending line says which. Recurring invoices set to leave a
+  draft (or "Don't email the invoices") before the update stay as drafts (database update M074). While QuickBooks is connected every
+  invoice is still kept for approval and sent from QuickBooks.
+- While QuickBooks is connected, ITFlow's new "pay what is past due" card charge is not offered - clients pay through QuickBooks, as with autopay.
+- Timesheets is back under its own TIME heading in the side menu, above Tools.
+- Also kept on top of ITFlow's versions (they had dropped out in the merge):
+  - Fixing a ticket note's times from the timesheet: in a day's panel, click a ticket entry's times to change its start and end, or
+    "After the one before" to start it where the previous entry ended (same length). The ticket's note changes with it.
+  - Timesheet notices can be switched on or off for the bell and for email, in Admin > Settings > Timesheets.
+  - A closure day can be renamed or moved on Admin > SLAs (the pencil beside it); hours filled in for it on open timesheets follow.
+  - A percentage discount can still post to its own QuickBooks account: pick its discount product under the Discount box (shown while
+    QuickBooks is connected); otherwise "Discounts go to" is used.
+- Speed: with a production-sized copy (60,000 tickets, 360,000 notes, 600,000 log lines), timesheet pages took 7 to 14 seconds -
+  our time zone history worked every zone out again for every ticket note. Now about a quarter of a second (the Team page 7.4 s -> 0.2 s,
+  a person's timesheet 14 s -> 0.3 s, the Payroll report 3.8 s -> 0.3 s). Every other page was checked at that size, on a computer and
+  at phone width: no page scrolls sideways on a phone.
+
+## 26.12.9.1 - 2026-12-11
+- ITFlow 26.12.9 merged (database 4.5.6 -> 4.6.7). Several features of ours are now ITFlow's own, with your data copied across by ITFlow's
+  database update - ours are retired and ITFlow's are used from here:
+  - Timesheets and payroll (charge codes, leave banks, holidays, California rules with signing, the Team page, the Payroll report) - under
+    Timesheets in the menu, set up in Admin > Settings > Timesheets; switched on in Settings > Modules.
+  - Percentage discounts, minimum commit lines and unlimited support hours on contracts.
+  - Calendar Sync: each person connects their own Outlook calendar under Account > Calendar (it also takes CalDAV calendars - Nextcloud,
+    Fastmail, iCloud). Everyone who had Outlook connected clicks **Reconnect** there once.
+  - The Dispatch Week magnifier, invoice bulk actions and readable dark-mode emails.
+- ITFlow's own new work: credentials, assets and contacts linked to any number of each other; contacts at several locations; vendors with
+  several contacts; certificates covering several domains; re-keying the password vault (Admin > Backup); library security updates.
+- Kept on top of ITFlow's timesheets: mileage and purchases paid with payroll when a timesheet is approved (now in Admin > Settings >
+  Timesheets, "Mileage and purchases"), adding a purchase from a ticket, the warning when no mileage rate is set, and ticket time dated
+  with the time zone a person was in when they did the work.
+- Calendar Sync signs in with our Microsoft 365 certificate - no client secret to make or renew. In Admin > Settings > Mail, the Microsoft
+  365 card offers **Update permissions** for the calendar app once; after that Calendar Sync uses it (database update M073 tidies up).
+
 ## 26.12.8.3 - 2026-12-09
 - Dispatch's Week view has a magnifier: while you drag a ticket or a booking, the day under the pointer is outlined; rest on it for a moment
   and a larger copy of that day opens beside it, with a line and the time following the pointer, to drop on the exact time. Dropped on the

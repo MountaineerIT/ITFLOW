@@ -282,9 +282,10 @@ function ticketHelperUid($ticket_id, $user_id) {
 }
 
 /*
- * Email a helper - $kind booked (with the calendar file), cancelled (its
- * cancellation) or added (on it, not booked). Nothing new goes to one who can
- * no longer open the ticket; a cancellation still does, to clear their calendar.
+ * Email a helper - $kind booked (with the calendar file, unless their own
+ * calendar is synced and has it already), cancelled (its cancellation) or added
+ * (on it, not booked). Nothing new goes to one who can no longer open the
+ * ticket; a cancellation still does, to clear their calendar.
  */
 function ticketHelperMail($ticket_id, $user_id, $start, $end, $kind) {
     global $session_name;
@@ -309,7 +310,7 @@ function ticketHelperMail($ticket_id, $user_id, $start, $end, $kind) {
         $opts['when'] = timezoneWhenFor($start, $end, $user_id);
         $opts['where'] = (string) ($mail_row['location_address'] ?? '');
         $subject = "Ticket Scheduled - [$reference] - " . $ticket['ticket_subject'];
-        $cal_str = createiCalStr($start, $title, mb_substr(strip_tags((string) $ticket['ticket_details']), 0, 100) . ' - ' . ticketAgentUrl($ticket),
+        $cal_str = calendarSyncOn($user_id) ? '' : createiCalStr($start, $title, mb_substr(strip_tags((string) $ticket['ticket_details']), 0, 100) . ' - ' . ticketAgentUrl($ticket),
             (string) ($mail_row['location_address'] ?? ''), ticketHelperUid($ticket_id, $user_id), ticketScheduleEnd($start, $end));
     } elseif ($kind === 'cancelled') {
         $opts['cancelled'] = true;
@@ -319,23 +320,20 @@ function ticketHelperMail($ticket_id, $user_id, $start, $end, $kind) {
         $opts['added'] = true;
         $subject = "Ticket - [$reference] - " . $ticket['ticket_subject'];
     }
-    // Mountaineer IT: an agent whose Outlook is synced gets the booking there - no second copy from an invite (functions/mit_outlook.php)
-    if ($cal_str !== '' && function_exists('mitOutlookSyncsEmail') && mitOutlookSyncsEmail($agent['email'])) {
-        $cal_str = '';
-    }
     emailQueue([$agent + ['footnote' => "You get this as an agent helping on $reference."]], $subject,
         ticketAgentEmailContent($ticket, 'helper', $opts), ['from' => ticketEmailFrom()] + ($cal_str !== '' ? ['cal_str' => $cal_str] : []));
 }
 
 /*
  * The ticket's own booking, to its lead alone - a helper who became the lead
- * (ticketHelpersTidy()) - unless it went to them in the last 10 minutes.
+ * (ticketHelpersTidy()) - unless it went to them in the last 10 minutes, or
+ * their own calendar is synced and has it already (functions/calendar_sync.php).
  */
 function ticketHelperLeadInvite($ticket_id) {
     global $mysqli;
     $ticket = ticketRow($ticket_id);
     $agent = $ticket ? ticketMailAgent($ticket['ticket_assigned_to']) : null;
-    if (!$ticket || !$agent || empty($ticket['ticket_schedule']) || !ticketIsOpen($ticket) || !emailReady()) {
+    if (!$ticket || !$agent || empty($ticket['ticket_schedule']) || !ticketIsOpen($ticket) || !emailReady() || calendarSyncOn($ticket['ticket_assigned_to'])) {
         return;
     }
     $reference = ticketReference($ticket);
@@ -346,11 +344,9 @@ function ticketHelperLeadInvite($ticket_id) {
     }
     $mail_row = ticketScheduleRow($ticket['ticket_id']);
     $end = ticketScheduleEnd($ticket['ticket_schedule'], $ticket['ticket_schedule_end'] ?? null);
-    $cal_str = ticketScheduleIcs($mail_row, $ticket['ticket_schedule'], $end);
-    if (function_exists('mitOutlookSyncsEmail') && mitOutlookSyncsEmail($agent['email'])) { $cal_str = ''; } // Mountaineer IT: Outlook sync puts it on their calendar
     emailQueue([$agent + ['footnote' => "You get this as the agent $reference is assigned to."]], $subject,
         ticketAgentEmailContent($ticket, 'scheduled', ['when' => timezoneWhenFor($ticket['ticket_schedule'], $end, $ticket['ticket_assigned_to']), 'where' => (string) ($mail_row['location_address'] ?? '')]),
-        ['from' => ticketEmailFrom(), 'cal_str' => $cal_str]);
+        ['from' => ticketEmailFrom(), 'cal_str' => ticketScheduleIcs($mail_row, $ticket['ticket_schedule'], $end)]);
 }
 
 /*
@@ -464,7 +460,7 @@ function ticketHelperFeedItems(array $feed, $from, $to) {
         JOIN users helper ON helper.user_id = th.user_id
         LEFT JOIN clients ON client_id = ticket_client_id
         LEFT JOIN contacts ON contact_id = ticket_contact_id AND ticket_contact_id > 0
-        LEFT JOIN locations ON location_id = IF(ticket_location_id > 0, ticket_location_id, contacts.contact_location_id)
+        LEFT JOIN locations ON location_id = IF(ticket_location_id > 0, ticket_location_id, " . contactOnlyLocationSql() . ")
         WHERE $start BETWEEN '$from' AND '$to' AND ticket_archived_at IS NULL AND th.user_id <> ticket_assigned_to
         " . ($everyone ? '' : "AND th.user_id = $user_id") . "
         " . clientScopeSql('ticket_client_id'));

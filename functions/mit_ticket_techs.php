@@ -8,11 +8,9 @@
  *    help): one guarded block in ticketHelperSave (mitAgentCanWorkTicket);
  *  - a helper booked before the move keeps the calendar UID their calendar already has ("ticket-<id>-tech-<user>@"), so a move or
  *    cancel still finds it: one line in ticketHelperUid (mitTicketHelperUid);
- *  - an agent whose Outlook is synced gets no invite file (one line in ticketHelperMail - functions/mit_outlook.php);
  *  - helpers can be added in an email reply's To line (one line in ticketReplyRecipients - mitReplyRecipientsHelpers);
  *  - a ticket moved to another client takes off helpers who can't see it and takes its waiting parts along
  *    (mitTicketClientMoved - one line in change_client_ticket);
- *  - their bookings in Outlook (mitTicketTechOutlookBookings, from functions/mit_outlook.php).
  * Also here, used across our features: mitAgentCanSeeClient / mitAgentSupportLevel / mitAgentCanWorkTicket - what another agent's
  * role and client access let them do.
  */
@@ -144,31 +142,3 @@ function mitTicketClientMoved($ticket_id, $client_id) {
     }
 }
 
-/** An agent's open helper bookings for their Outlook (functions/mit_outlook.php), ticket_id => row like the lead's. */
-function mitTicketTechOutlookBookings($user_id, $past_days) {
-    global $mysqli;
-    if (!mitTicketTechsReady()) {
-        return [];
-    }
-    $user_id = intval($user_id);
-    $default_minutes = intval(CALENDAR_TICKET_MINUTES);
-    $past_days = intval($past_days);
-    $s = TICKET_HELPER_START_SQL;
-    $e = TICKET_HELPER_END_SQL;
-    $result = mysqli_query($mysqli, "SELECT tickets.ticket_id, ticket_prefix, ticket_number, ticket_subject, $s AS ticket_schedule, $e AS ticket_schedule_end, ticket_onsite,
-            client_name, contact_name, contact_phone, contact_mobile, location_name, location_address, location_city, location_state, location_zip
-        FROM ticket_helpers th
-        JOIN tickets ON tickets.ticket_id = th.ticket_id
-        LEFT JOIN clients ON client_id = ticket_client_id
-        LEFT JOIN contacts ON contact_id = ticket_contact_id
-        LEFT JOIN locations ON location_id = IF(ticket_location_id > 0, ticket_location_id, contact_location_id)
-        WHERE th.user_id = $user_id AND th.user_id <> ticket_assigned_to AND $s IS NOT NULL
-        AND ticket_resolved_at IS NULL AND ticket_closed_at IS NULL AND ticket_archived_at IS NULL
-        AND COALESCE($e, DATE_ADD($s, INTERVAL $default_minutes MINUTE)) >= DATE_SUB(NOW(), INTERVAL $past_days DAY)
-        ORDER BY ticket_schedule");
-    $bookings = [];
-    while ($result && $row = mysqli_fetch_assoc($result)) {
-        $bookings[intval($row['ticket_id'])] = $row;
-    }
-    return $bookings;
-}

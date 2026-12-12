@@ -318,8 +318,7 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
                                         <?php if ($credential_username !== '') { ?>
                                             <span class="d-inline-flex align-items-center min-w-0"><?= credentialUsernameHtml($credential_username) ?></span>
                                         <?php } ?>
-                                        <?= credentialPasswordHtml($credential_id) ?>
-                                        <?= credentialOtpHtml($credential_id, trim((string) $credential['credential_otp_secret']) !== '') ?>
+                                        <?= credentialSecretHtml($credential) ?>
                                     </span>
                                 </span>
                             </div>
@@ -588,7 +587,7 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
                         <span class="itflow-dash-money-value <?= $money['overdue'] > 0.004 ? 'text-danger-emphasis' : '' ?>"><?= $money_format($money['balance']) ?></span>
                         <span class="small <?= $money['overdue'] > 0.004 ? 'text-danger-emphasis' : 'text-body-tertiary' ?>"><?= $money['overdue'] > 0.004 ? $money_format($money['overdue']) . ' overdue' : 'Nothing overdue' ?></span>
                     </a>
-                    <a href="income.php?client_id=<?= $client_id ?>" class="itflow-dash-rail-item">
+                    <a href="payments.php?client_id=<?= $client_id ?>" class="itflow-dash-rail-item">
                         <span class="small text-body-secondary">Paid this year</span>
                         <span class="itflow-dash-money-value"><?= $money_format($money['paid_ytd']) ?></span>
                         <?php if ($money['paid_change'] !== null) { ?>
@@ -617,7 +616,8 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
                         $overview_contract = $overview_contracts[0] ?? null;
                         // Prepaid hours left across them
                         $overview_hours = contractHoursLeftFor(array_column($overview_contracts, 'contract_id'));
-                        $overview_hours_left = round(array_sum(array_column($overview_hours, 'left')), 2); ?>
+                        $overview_hours_left = round(array_sum(array_column($overview_hours, 'left')), 2);
+                        $overview_hours_unlimited = in_array(true, array_column($overview_hours, 'unlimited'), true); ?>
                         <a href="<?= $overview_contract && count($overview_contracts) === 1 ? 'contract.php?client_id=' . $client_id . '&contract_id=' . intval($overview_contract['contract_id']) : 'contracts.php?client_id=' . $client_id ?>" class="itflow-dash-rail-item" data-overview-contract>
                             <span class="small text-body-secondary">Contract</span>
                             <?php if ($overview_contract) {
@@ -625,7 +625,7 @@ $money_format = function ($amount) use ($currency_format, $client_currency_code,
                                 <span class="fs-5 fw-semibold text-truncate" title="<?= escapeHtml($overview_contract['contract_name']) ?>"><?= escapeHtml($overview_contract['contract_name']) ?></span>
                                 <span class="small <?= in_array($overview_state['key'], ['ending', 'renewing'], true) ? 'text-' . ($overview_state['key'] === 'ending' ? 'warning' : 'primary') . '-emphasis' : 'text-body-tertiary' ?>"><?= escapeHtml($overview_state['when']) ?><?= count($overview_contracts) > 1 ? ' · ' . (count($overview_contracts) - 1) . ' more' : '' ?></span>
                                 <?php if ($overview_hours) { ?>
-                                    <span class="small <?= $overview_hours_left > 0 ? 'text-body-tertiary' : 'text-warning-emphasis' ?>" data-overview-hours><i class="fas fa-hourglass-half me-1" aria-hidden="true"></i><?= escapeHtml(contractHoursText($overview_hours_left)) ?> prepaid left</span>
+                                    <span class="small <?= $overview_hours_left > 0 || $overview_hours_unlimited ? 'text-body-tertiary' : 'text-warning-emphasis' ?>" data-overview-hours><i class="fas fa-hourglass-half me-1" aria-hidden="true"></i><?= $overview_hours_unlimited ? 'Unlimited support hours' : escapeHtml(contractHoursText($overview_hours_left)) . ' prepaid left' ?></span>
                                 <?php } ?>
                             <?php } else { ?>
                                 <span class="fs-5 fw-semibold text-body-tertiary">None</span>

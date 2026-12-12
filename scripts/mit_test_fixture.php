@@ -76,7 +76,11 @@ if (!$has("SELECT 1 FROM contacts WHERE contact_id = 3")) {
 }
 foreach ([8 => ['ACME-PC1', 'Desktop', 'Dell', 3], 9 => ['ACME-PC2', 'Desktop', 'Dell', 3], 10 => ['Front Desk - Printer', 'Printer', 'HP', 0]] as $id => [$name, $type, $make, $contact]) {
     if (!$has("SELECT 1 FROM assets WHERE asset_id = $id")) {
-        $q("INSERT INTO assets SET asset_id = $id, asset_name = '$name', asset_type = '$type', asset_make = '$make', asset_client_id = 1, asset_contact_id = $contact");
+        $q("INSERT INTO assets SET asset_id = $id, asset_name = '$name', asset_type = '$type', asset_make = '$make', asset_client_id = 1");
+    }
+    // Assigned to the contact - ITFlow's contact_assets since 26.12.9 (before: assets.asset_contact_id)
+    if ($contact) {
+        mysqli_query($mysqli, "INSERT IGNORE INTO contact_assets (contact_id, asset_id) VALUES ($contact, $id)");
     }
 }
 mysqli_query($mysqli, "DELETE FROM user_client_permissions WHERE user_id = 10");
@@ -138,33 +142,34 @@ if ($procurement = $module('module_procurement')) {
         ON DUPLICATE KEY UPDATE user_role_permission_level = VALUES(user_role_permission_level)");
 }
 
-// Timesheets as the tests were written against: week from Sunday, 15-minute rounding, internal notes not counted, overtime past 8 h a day /
-// 40 a week, auto lost time, California from Jan 1, payroll paying from the account; Holiday fills closure days (max 8 h a day), Lost time
-// needs a note; the admin, the technician and the limited login keep timesheets (8 h weekdays), the technician approves the limited login's;
-// the admin reads h:mm, everyone else decimal
-foreach (['ts_week_start' => '7', 'ts_rounding' => '15', 'ts_ticket_internal' => '0', 'ts_ot_day' => '480', 'ts_ot_week' => '2400', 'ts_auto_lost' => '1',
-    'ts_ca_start' => '2026-01-01', 'ts_mileage_rate' => '0.70', 'ts_reimb_account' => (string) $account] as $name => $value) {
+// Timesheets (ITFlow's own since 26.12.9 - functions/timesheets.php) as the tests were written against: on, week from Sunday, 15-minute
+// rounding, overtime past 8 h a day / 40 a week, auto lost time; mileage and purchases paid with payroll from the account (ours); Holiday fills
+// closure days (max 8 h a day), Lost time needs a note; the admin, the technician and the limited login keep timesheets (8 h weekdays), the
+// technician approves the limited login's, the technician is on California rules from Jan 1
+mysqli_query($mysqli, "UPDATE settings SET config_module_enable_timesheets = 1, config_timesheet_week_start = 7, config_timesheet_rounding = 15,
+    config_timesheet_overtime_day = 480, config_timesheet_overtime_week = 2400, config_timesheet_auto_lost = 1, config_timesheet_approval = 1 WHERE company_id = 1");
+foreach (['ts_payback' => 'payroll', 'ts_reimb_account' => (string) $account] as $name => $value) {
     mitSetSetting($name, $value);
 }
-mitDeleteSetting('ts_format');
-mysqli_query($mysqli, "UPDATE mit_charge_codes SET code_closure_fill = 1, code_daily_max = 480 WHERE code_name = 'Holiday'");
-mysqli_query($mysqli, "UPDATE mit_charge_codes SET code_note_required = 1 WHERE code_name = 'Lost time'");
-foreach ([1 => 'ca_rules = 0, approver_id = 0', 2 => 'approver_id = 0', 10 => 'approver_id = 2'] as $id => $extra) {
-    $q("INSERT INTO mit_timesheet_people SET user_id = $id, schedule = '480,480,480,480,480,0,0', pay_type = 'hourly', keeps_timesheet = 1, hire_date = '2026-01-05', $extra
-        ON DUPLICATE KEY UPDATE schedule = VALUES(schedule), keeps_timesheet = 1, hire_date = VALUES(hire_date), $extra");
+mysqli_query($mysqli, "UPDATE charge_codes SET charge_code_closure_fill = 1, charge_code_daily_max = 480 WHERE charge_code_name = 'Holiday'");
+mysqli_query($mysqli, "UPDATE charge_codes SET charge_code_note_required = 1 WHERE charge_code_name = 'Lost time'");
+foreach ([1 => ['NULL', 0], 2 => ["'2026-01-01'", 0], 10 => ['NULL', 2]] as $id => [$ca_from, $approver]) {
+    $q("INSERT INTO timesheet_people SET timesheet_person_user_id = $id, timesheet_person_schedule = '480,480,480,480,480,0,0', timesheet_person_pay_type = 'hourly',
+        timesheet_person_keeps = 1, timesheet_person_hire_date = '2026-01-05', timesheet_person_california_from = $ca_from, timesheet_person_approver_id = $approver
+        ON DUPLICATE KEY UPDATE timesheet_person_schedule = VALUES(timesheet_person_schedule), timesheet_person_keeps = 1, timesheet_person_hire_date = VALUES(timesheet_person_hire_date),
+        timesheet_person_california_from = VALUES(timesheet_person_california_from), timesheet_person_approver_id = VALUES(timesheet_person_approver_id)");
 }
-mitSetUserPreference(1, 'timesheet.format', 'hm');
+timesheetSettings(true);
 
-// An approved timesheet with an hour on a paid work code (75-ts-admin-screens: a code used on approved sheets keeps its kind / paid): the admin's
-// (no California rules, so no signed statement) for the first half of October, entered, submitted and approved through the timesheet functions
-$period = mitTsPeriodFor('2026-10-01');
-$sheet = mitTsSheet(1, $period);
-if (($sheet['status'] ?? 'open') !== 'approved') {
-    $admin_code = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT code_id FROM mit_charge_codes WHERE code_name = 'Admin' AND code_kind = 'work' AND code_paid = 1"))[0] ?? 0);
+// An approved timesheet with an hour on a paid work code: the admin's (no California rules, so no signed statement) for the first half of
+// October, entered, submitted and approved through ITFlow's timesheet functions
+$period = timesheetPeriodFor('2026-10-01');
+if ((timesheetSheet(1, $period)['timesheet_status'] ?? 'open') !== 'approved') {
+    $admin_code = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT charge_code_id FROM charge_codes WHERE charge_code_name = 'Admin' AND charge_code_kind = 'work' AND charge_code_paid = 1"))[0] ?? 0);
     if ($admin_code) {
-        mitTsSaveCells($sheet, $period, ['2026-10-01' => [$admin_code => '1']], ['2026-10-01' => [$admin_code => 'Fixture']]);
-        [$ok, $said] = mitTsSubmit(mitTsSheet(1, $period), $period);
-        $ok && [$ok, $said] = mitTsDecide(mitTsSheet(1, $period), $period, 'approve');
+        timesheetSaveCells(timesheetSheetSaved(1, $period), $period, ['2026-10-01' => [$admin_code => '1']], ['2026-10-01' => [$admin_code => 'Fixture']]);
+        [$ok, $said] = timesheetSubmit(1, $period);
+        $ok && [$ok, $said] = timesheetDecide(1, $period, 'approve');
         echo $ok ? "Approved timesheet 2026-10-01 for the admin.\n" : "Approved timesheet not made: $said\n";
     }
 }

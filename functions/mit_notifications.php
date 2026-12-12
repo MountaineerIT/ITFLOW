@@ -7,8 +7,9 @@
  * Where they are set (26.12.7.1 - ITFlow removed Admin > Settings > Notifications; the user's choice, by topic): the booking defaults
  * and board notices on Settings > Tickets after "Emails about a ticket" (`mitNotificationSections('tickets')` - one line in
  * admin/settings_ticket.php, saved with `mitNotificationsSave($_POST)` in admin/post/settings_ticket.php), purchase order notices on
- * Billing > Purchase Orders (`mitNotificationSections('purchase_order')`, admin/settings_purchase_order.php / its post handler), and
- * timesheet notices on Admin > Timesheets' Settings tab (`mitNotificationSwitchesHtml('timesheets')`, saved by mit_ts_settings_save).
+ * Billing > Purchase Orders (`mitNotificationSections('purchase_order')`, admin/settings_purchase_order.php / its post handler).
+ * and timesheet notices on ITFlow's Admin > Settings > Timesheets (26.12.9.1 - `mitNotificationSections('timesheets')`, one line before its save bar;
+ * saved with `mitNotificationsSave($_POST)` into its settingsSave lines; checked in ITFlow's timesheetNotify - two lines).
  * Each form posts `mit_notify_present` = its group, so a save touches only that group's switches.
  */
 
@@ -19,8 +20,8 @@ function mitNotificationSwitches() {
         'board_email' => ['Service boards', 'Ticket landed on or was moved to a service board', 'The email to those members.', 'tech', 'tickets'],
         'po_app' => ['Notices', 'Purchase order waiting for approval', 'The bell notice to the approvers.', 'app', 'purchase_order'],
         'po_email' => ['Notices', 'Purchase order waiting for approval', 'The email to the approvers.', 'tech', 'purchase_order'],
-        'timesheet_app' => ['Notices', 'Timesheet notices (sent back, approved, changed by someone else, reminders)', 'The bell notice to the person. When reminders go out is set above.', 'app', 'timesheets'],
-        'timesheet_email' => ['Notices', 'Timesheet notices (sent back, approved, changed by someone else, reminders)', 'The email to the person.', 'tech', 'timesheets'],
+        'timesheet_app' => ['Notices', 'Timesheet notices (sent back, approved, waiting for approval, changed by someone else, reminders)', 'The bell notice to the person.', 'app', 'timesheets'],
+        'timesheet_email' => ['Notices', 'Timesheet notices (sent back, approved, waiting for approval, changed by someone else, reminders)', 'The email to the person (ITFlow emails sent-back and reminder notices).', 'tech', 'timesheets'],
     ];
 }
 
@@ -80,17 +81,6 @@ function mitNotificationSections($group) {
             $html .= mitNotificationFieldHtml($label, $columns);
         }
         $html .= '</div>' . settingsSectionEnd();
-    }
-    return $html;
-}
-
-/** A group's switches as plain fields, for a page of ours (Admin > Timesheets). HTML. */
-function mitNotificationSwitchesHtml($group) {
-    $html = '<input type="hidden" name="mit_notify_present" value="' . escapeHtml($group) . '">';
-    foreach (mitNotificationRows($group) as $labels) {
-        foreach ($labels as $label => $columns) {
-            $html .= mitNotificationFieldHtml($label, $columns);
-        }
     }
     return $html;
 }
@@ -268,7 +258,7 @@ function mitScheduleOtherContacts($ticket_id) {
     $ticket_id = intval($ticket_id);
     $out = [];
     $site = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT c.contact_email, c.contact_name FROM tickets t
-        JOIN locations l ON l.location_id = IF(t.ticket_location_id > 0, t.ticket_location_id, (SELECT contact_location_id FROM contacts WHERE contact_id = t.ticket_contact_id))
+        JOIN locations l ON l.location_id = IF(t.ticket_location_id > 0, t.ticket_location_id, " . contactOnlyLocationSql('t.ticket_contact_id') . ")
         JOIN contacts c ON c.contact_id = l.location_contact_id AND c.contact_archived_at IS NULL WHERE t.ticket_id = $ticket_id"));
     if ($site && filter_var($site['contact_email'], FILTER_VALIDATE_EMAIL)) {
         $out['site'] = [$site['contact_email'], $site['contact_name']];

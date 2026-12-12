@@ -14,7 +14,7 @@ const APP_VERSION = read('includes/app_version.php').match(/APP_VERSION["'],\s*[
 test('admin menus: our settings pages in Settings, our integrations as Integrations tabs', async ({ page }) => {
     const errors = watch(page);
     await visit(page, 'admin/settings_company.php', errors);
-    for (const file of ['mit_boards.php', 'mit_timesheets.php']) {
+    for (const file of ['mit_boards.php']) {
         await expect(page.locator(`.app-sidebar a[href="/admin/${file}"]`), `admin menu: ${file}`).toHaveCount(1);
     }
     await visit(page, 'admin/integrations.php', errors);
@@ -62,7 +62,7 @@ test('Admin > Roles: our modules say what each level allows', async ({ page }) =
     const modal = await openModal(page, 'modals/role/role_add.php', 'lg');
     // Since ITFlow 26.12.3 a module is one row, what each level allows in its data-role-allows (shown as the level is picked)
     const allows = (await modal.locator('[data-role-allows]').evaluateAll((els) => els.map((el) => el.getAttribute('data-role-allows')))).join(' ');
-    for (const text of ['Approve and cancel purchase orders', 'See everyone\'s and the payroll report', 'Book, move, assign and merge tickets']) {
+    for (const text of ['Approve and cancel purchase orders', 'Book, move, assign and merge tickets']) { // (Timesheets' texts are ITFlow's own since 26.12.9)
         expect(allows, `level text: ${text}`).toContain(text);
     }
 });
@@ -74,22 +74,13 @@ test('the calendar loads its script with a version in the address', async ({ pag
     expect(src, 'calendar.js?v=<file time>').toMatch(/calendar\.js\?v=\d+/);
 });
 
-test('our settings pages light their Settings entry, and Account has its Outlook calendar entry', async ({ page }) => {
+test('our settings pages light their Settings entry, and Account has ITFlow\'s Calendar entry (ours is gone)', async ({ page }) => {
     const errors = watch(page);
     await visit(page, 'admin/mit_boards.php', errors);
     await expect(page.locator('.app-sidebar a.nav-link.active[href="/admin/mit_boards.php"]'), 'Boards lit in the Settings entries').toHaveCount(1);
     await visit(page, 'agent/user/user_details.php', errors);
-    await expect(page.locator('a[href="/agent/user/mit_outlook.php"]'), 'Account > Outlook calendar').toHaveCount(1);
+    await expect(page.locator('a[href*="user_calendar.php"]').first(), 'Account > Calendar (ITFlow\'s Calendar Sync)').toBeAttached();
+    await expect(page.locator('a[href="/agent/user/mit_outlook.php"]'), 'no second Outlook entry of ours').toHaveCount(0);
 });
 
-// ITFlow calendar entries go to Outlook too (M072, mitOutlookEntries): the connected account's page counts them beside the bookings.
 // The sync itself is proved against the Microsoft stand-in by tests/scenarios/scenario-outlook-entries.php.
-test('Account > Outlook calendar counts calendar entries in Outlook', async ({ page }) => {
-    const errors = watch(page);
-    await visit(page, 'agent/user/mit_outlook.php', errors);
-    const count = page.locator('[data-mit-outlook-entries]');
-    test.skip(await page.getByText('Connected as').count() === 0, 'this login has no Outlook link on the test install');
-    await expect(count, 'the calendar entries count').toHaveCount(1);
-    await expect(count).toContainText(/calendar entr(y|ies)/);
-    await expect(page.locator('body')).toContainText('the entries on ITFlow\'s calendar assigned to you');
-});

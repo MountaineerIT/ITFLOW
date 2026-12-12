@@ -246,28 +246,30 @@ break stock ITFlow, and lists what stops working after a move.
   the top-bar timers, purchasing (to order, purchase orders, receiving), quote cost and pictures, offices, invoice bulk actions,
   labor costs and Client Profitability, API / service accounts, Cron Watch and the health address (`/health.php` - our
   `/mit_health.php` goes, so point the monitor at `/health.php`), development mode (`$config_dev_mode` - our M067 wrote it), restore
-  from Admin > Backup and recurring tickets / invoices made ahead. What goes is only our extras on them: service boards and our
+  from Admin > Backup and recurring tickets / invoices made ahead - and since 26.12.9 timesheets and payroll (with leave, California
+  rules, charge codes), percentage discounts, minimum commits, unlimited contract hours, the Dispatch Week magnifier and Calendar
+  Sync (each person's Outlook, Account > Calendar). What goes is only our extras on them: service boards and our
   Dispatch permission on Dispatch, the Schedule window's ticket details and per-recipient email ticks (ITFlow has one "email the
-  client" switch), Outlook busy times, the booking-email defaults per kind of visit, the Support-edit rule for helpers, our
+  client" switch), the booking-email defaults per kind of visit, the Support-edit rule for helpers, our
   procurement links (which ticket / project / invoice an item was ordered for, PO lines' projects, the ticket notes and stock
-  returns our receiving made - `mit_order_item_links`, `mit_po_item_projects`, `mit_po_receipt_extras`), timesheet locks on note
-  times, the service-ticket colour, Profitability opening on Invoiced and counting ticket parts' cost, and our quote add row.
-  An agent's time zone stays (ITFlow's own setting).
-- **Invites** – the Employment (pay type) picked for an agent invited but not yet joined is kept in `mit_invite_extras`; on stock
-  ITFlow the invite still works (with its office - ITFlow's) but the agent joins with no pay type set.
-- **Outlook busy times, the description's Read tick** – not in stock ITFlow; their data sits unused in `mit_outlook_busy` /
-  `mit_user_preferences`.
+  returns our receiving made - `mit_order_item_links`, `mit_po_item_projects`, `mit_po_receipt_extras`), the service-ticket colour,
+  Profitability opening on Invoiced and counting ticket parts' cost, and our quote add row. On timesheets: mileage and purchases paid
+  with payroll when a timesheet is approved (they wait in Trips > To pay back / Expenses > To reimburse instead), purchases added on a
+  ticket (`mit_reimbursements`, receipts in `uploads/mit_receipts`), and ticket time dated with the zone in force when it was worked
+  (stock dates it with each person's zone now; `mit_ts_zone_changes` unused). An agent's time zone stays (ITFlow's own setting).
+- **The description's Read tick** – not in stock ITFlow; it sits unused in `mit_user_preferences`.
+- **Recurring invoices kept as a draft** (26.12.10.1) – stock ITFlow 26.12.10 and later email every invoice a recurring invoice makes
+  while outgoing mail is set up. Ours keeps the ones set to "Kept as a draft to check" (`mit_recurring_invoice_drafts`) as drafts; after
+  a move they are emailed, so check that list first (and our QuickBooks hold - every invoice a draft while QuickBooks is connected - goes too).
 - **Microsoft 365 email** – ours signs in with a certificate and sends/receives through Microsoft
   Graph. On stock ITFlow add a client secret to the app in Entra, paste it under Settings > Mail >
   OAuth, and switch SMTP AUTH / IMAP back on for the mailbox.
 - **Sign in with Microsoft set up for you** (Admin > Identity Providers) – the app *Mountaineer IT ITFlow sign-in* signs in with
   the same certificate. On stock ITFlow add a client secret to that app in Entra and type it into the Microsoft 365 provider;
   until then agents with an administrator role sign in with their password (and passkeys still work).
-- **Outlook calendars** stop syncing; events ITFlow already put in people's Outlook stay until
-  deleted (they carry the *ITFlow* category).
-- **California time records** – start / meal / end times, meal answers, change history and signed attestations stay in
-  the `mit_ts_*` tables but are not shown; stock ITFlow has no California overtime or premiums. Export the payroll detail
-  report first, and keep the tables (California asks for at least 3 years of time records).
+- **Calendar Sync** (ITFlow's own, 26.12.9) – while it uses our calendar-only app it signs in with our certificate. On stock ITFlow
+  add a client secret to *Mountaineer IT ITFlow Outlook calendars* in Entra and type it in Admin > Integrations > Calendar Sync; each
+  person then reconnects once under Account > Calendar.
 - **NinjaOne** – the sync, the mapping page and the NinjaOne buttons go (the mapping and device links stay in the
   `mit_ninja_*` tables). The assets it made are ordinary ITFlow assets and stay, with the `[NinjaOne Sync]` lines in
   their notes - so the n8n workflow picks them up again if you go back to it.
@@ -287,7 +289,7 @@ break stock ITFlow, and lists what stops working after a move.
   `mit_usage_links` / `mit_settings` - delete those rows if you leave for good.
 - **Our API endpoints** – `api/v1/mit_boards/`, `mit_timesheets/`, `mit_payroll/`, `mit_charge_codes/`, `mit_leave/`, `mit_reimbursements/`
   and `mit_ticket_parts/` go (callers get a 404), and ITFlow's ticket / invoice / quote / recurring invoice / contract reads lose their
-  `mit_...` fields. Nothing is stored for them - switch off whatever calls them.
+  `mit_...` fields (the discount / unlimited ones are ITFlow's own columns there since 26.12.9). Nothing is stored for them - switch off whatever calls them.
 - **Modern look** – pages (and the sign-in screen) go back to ITFlow's own look, without the client count tiles and header contact line; the Look
   choice stays unused in `mit_user_preferences`.
 - **Version number** – the footer and Admin > Update show ITFlow's own release (26.10) again; `MIT_CHANGELOG.md` is ours.

@@ -4,13 +4,15 @@
  * credential_edit.php, which set $credential_form_mode ('add' | 'edit'),
  * $client_id (0 = pick the client here), $credential_id and the
  * $credential_* values (escaped; the username, password and 2FA seed already
- * decrypted for an edit, empty for a new one), $credential_tag_ids,
- * $credential_contact_id and $credential_asset_id, before including this.
+ * decrypted for an edit, empty for a new one; $credential_external_url the
+ * vault link when its password is kept elsewhere), $credential_tag_ids,
+ * $credential_contact_ids and $credential_asset_ids, before including this.
  * Posts what credentialFormSet() (functions/credential.php) reads.
  *
- * Tabs: Login (name, favorite, username, password with a generator and how
- * strong it is, the 2FA secret with the code it makes, where it opens),
- * Belongs to (the asset and contact it is for), Details (what it is, tags)
+ * Tabs: Login (name, favorite, username, where the password is kept - here,
+ * with a generator and how strong it is and the 2FA secret with the code it
+ * makes, or an external vault, with the link to it there - where it opens),
+ * Belongs to (the assets and contacts it is for), Details (what it is, tags)
  * and Notes.
  *
  * Should not be accessed directly.
@@ -20,15 +22,15 @@ isset($mysqli) || die("Direct file access is not allowed");
 
 $client_options = $contact_options = $asset_options = [];
 if ($client_id) {
-    $sql = mysqli_query($mysqli, "SELECT contact_id, contact_name, contact_title, contact_photo, contact_client_id, contact_archived_at FROM contacts
-        WHERE contact_client_id = $client_id AND (contact_archived_at IS NULL OR contact_id = " . intval($credential_contact_id) . ")
+    $sql = mysqli_query($mysqli, "SELECT contact_id, contact_name, contact_title, contact_photo, contact_client_id FROM contacts
+        WHERE contact_client_id = $client_id AND contact_archived_at IS NULL
         ORDER BY contact_name ASC");
     while ($row = mysqli_fetch_assoc($sql)) {
         $contact_options[] = $row;
     }
-    $sql = mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_type, asset_make, asset_model, asset_archived_at, location_name FROM assets
+    $sql = mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_type, asset_make, asset_model, location_name FROM assets
         LEFT JOIN locations ON location_id = asset_location_id
-        WHERE asset_client_id = $client_id AND (asset_archived_at IS NULL OR asset_id = " . intval($credential_asset_id) . ")
+        WHERE asset_client_id = $client_id AND asset_archived_at IS NULL
         ORDER BY asset_name ASC");
     while ($row = mysqli_fetch_assoc($sql)) {
         $asset_options[] = $row;
@@ -41,6 +43,12 @@ if ($client_id) {
 }
 
 $form_id = 'credentialForm' . ($credential_form_mode === 'edit' ? $credential_id : 'New');
+
+// Where the password is kept - here, or the client's own vault (credentialFormSet()); a choice once the database has the column
+$external_ready = credentialExternalReady();
+$external = $credential_external_url !== '';
+// Moving one that has a password here to a vault takes it, its 2FA secret and its earlier passwords out of ITFlow
+$external_loses = $credential_form_mode === 'edit' && !$external && ($credential_password !== '' || $credential_otp_secret !== '' || credentialPasswordHistory($credential_id));
 
 ?>
 
@@ -100,7 +108,30 @@ $form_id = 'credentialForm' . ($credential_form_mode === 'edit' ? $credential_id
                 <input type="text" class="form-control" name="username" placeholder="Username, email or ID" maxlength="350" value="<?= $credential_username ?>" autocomplete="off">
             </div>
         </div>
-        <div class="col-12">
+        <?php if ($external_ready) { ?>
+            <div class="col-12">
+                <label class="form-label">Password stored</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fas fa-fw fa-shield-alt"></i></span>
+                    <input type="radio" class="btn-check" name="storage" value="itflow" id="<?= $form_id ?>StorageHere" autocomplete="off" data-credential-storage<?= $external ? '' : ' checked' ?>>
+                    <label class="btn btn-outline-secondary flex-fill" for="<?= $form_id ?>StorageHere"><i class="fas fa-key me-2"></i>In ITFlow</label>
+                    <input type="radio" class="btn-check" name="storage" value="external" id="<?= $form_id ?>StorageExternal" autocomplete="off" data-credential-storage<?= $external ? ' checked' : '' ?>>
+                    <label class="btn btn-outline-secondary flex-fill" for="<?= $form_id ?>StorageExternal"><i class="fas fa-lock me-2"></i>External vault</label>
+                </div>
+            </div>
+            <div class="col-12" data-credential-external<?= $external ? '' : ' hidden' ?>>
+                <label class="form-label">Vault link <strong class="text-danger">*</strong></label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fas fa-fw fa-external-link-alt"></i></span>
+                    <input type="url" class="form-control" name="external_url" placeholder="https://vault.example.com/#/vault?itemId=..." maxlength="500" value="<?= $credential_external_url ?>"<?= $external ? ' required' : ' disabled' ?>>
+                </div>
+                <div class="form-text">The login in the client's own password manager - Bitwarden, 1Password, Keeper, Passbolt. ITFlow keeps no password or 2FA secret for it, and opens this link.</div>
+                <?php if ($external_loses) { ?>
+                    <div class="form-text text-warning-emphasis"><i class="fas fa-exclamation-triangle me-1"></i>Saving takes its password, 2FA secret and earlier passwords out of ITFlow.</div>
+                <?php } ?>
+            </div>
+        <?php } ?>
+        <div class="col-12" data-credential-here<?= $external ? ' hidden' : '' ?>>
             <label class="form-label">Password / key</label>
             <div class="input-group">
                 <span class="input-group-text"><i class="fas fa-fw fa-lock"></i></span>
@@ -119,7 +150,7 @@ $form_id = 'credentialForm' . ($credential_form_mode === 'edit' ? $credential_id
                 <span class="text-body-secondary text-nowrap" data-credential-strength-label></span>
             </div>
         </div>
-        <div class="col-12">
+        <div class="col-12" data-credential-here<?= $external ? ' hidden' : '' ?>>
             <label class="form-label">2FA secret</label>
             <div class="input-group">
                 <span class="input-group-text"><i class="fas fa-fw fa-clock"></i></span>
@@ -152,38 +183,38 @@ $form_id = 'credentialForm' . ($credential_form_mode === 'edit' ? $credential_id
     <?php if ($client_id) { ?>
         <div class="row g-3">
             <div class="col-12">
-                <label class="form-label">Asset</label>
+                <label class="form-label">Assets</label>
+                <input type="hidden" name="links_form" value="1">
                 <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-desktop"></i></span>
-                    <select class="form-select select2" name="asset">
-                        <option value="0">- No asset -</option>
+                    <select class="form-select select2" name="assets[]" data-placeholder="The devices it logs in to" multiple>
                         <?php foreach ($asset_options as $asset_option) {
                             $asset_option_id = intval($asset_option['asset_id']); ?>
-                            <option value="<?= $asset_option_id ?>" <?= intval($credential_asset_id) === $asset_option_id ? 'selected' : '' ?><?= selectOptionAsset($asset_option['asset_type'], implode(' · ', array_filter([trim($asset_option['asset_make'] . ' ' . $asset_option['asset_model']), $asset_option['location_name']]))) ?>><?= escapeHtml($asset_option['asset_name']) ?><?= $asset_option['asset_archived_at'] ? ' (archived)' : '' ?></option>
+                            <option value="<?= $asset_option_id ?>" <?= in_array($asset_option_id, $credential_asset_ids, true) ? 'selected' : '' ?><?= selectOptionAsset($asset_option['asset_type'], implode(' · ', array_filter([trim($asset_option['asset_make'] . ' ' . $asset_option['asset_model']), $asset_option['location_name']]))) ?>><?= escapeHtml($asset_option['asset_name']) ?></option>
                         <?php } ?>
                     </select>
                 </div>
+                <div class="form-text">A password several devices share - the switches, the access points - goes on all of them.</div>
             </div>
             <div class="col-12">
-                <label class="form-label">Contact</label>
+                <label class="form-label">Contacts</label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="fas fa-fw fa-user"></i></span>
-                    <select class="form-select select2" name="contact">
-                        <option value="0">- Nobody -</option>
+                    <select class="form-select select2" name="contacts[]" data-placeholder="Whose login it is" multiple>
                         <?php foreach ($contact_options as $contact_option) {
                             $contact_option_id = intval($contact_option['contact_id']); ?>
-                            <option value="<?= $contact_option_id ?>" <?= intval($credential_contact_id) === $contact_option_id ? 'selected' : '' ?><?= selectOptionContact($contact_option['contact_client_id'], $contact_option['contact_name'], $contact_option['contact_photo'], $contact_option['contact_title'], $contact_option_id) ?>><?= escapeHtml($contact_option['contact_name']) ?><?= $contact_option['contact_archived_at'] ? ' (archived)' : '' ?></option>
+                            <option value="<?= $contact_option_id ?>" <?= in_array($contact_option_id, $credential_contact_ids, true) ? 'selected' : '' ?><?= selectOptionContact($contact_option['contact_client_id'], $contact_option['contact_name'], $contact_option['contact_photo'], $contact_option['contact_title'], $contact_option_id) ?>><?= escapeHtml($contact_option['contact_name']) ?></option>
                         <?php } ?>
                     </select>
                 </div>
-                <div class="form-text">Whose login it is - it shows on their contact page.</div>
+                <div class="form-text">Whose login it is - a shared one can be several people's. It shows on their contact page.</div>
             </div>
             <div class="col-12">
                 <div class="form-text mt-0"><i class="fas fa-info-circle me-1"></i>Vendors and licenses link from the credential's quick look, or from the vendor or license itself.</div>
             </div>
         </div>
     <?php } else { ?>
-        <div class="itflow-asset-empty">Pick the client first - the asset and contact are theirs.</div>
+        <div class="itflow-asset-empty">Pick the client first - the assets and contacts are theirs.</div>
     <?php } ?>
 </div>
 
@@ -360,5 +391,25 @@ $form_id = 'credentialForm' . ($credential_form_mode === 'edit' ? $credential_id
         }
         otp.addEventListener('input', checkOtp);
         checkOtp();
+
+        // Where the password is kept: here, with the password and 2FA fields; or an external vault, with its link instead
+        var link = form.querySelector('[name="external_url"]');
+        function storage() {
+            var checked = form.querySelector('[data-credential-storage]:checked');
+            var external = !!checked && checked.value === 'external';
+            form.querySelectorAll('[data-credential-here]').forEach(function (block) {
+                block.hidden = external;
+                block.querySelectorAll('input, button').forEach(function (field) { field.disabled = external; });
+            });
+            form.querySelector('[data-credential-external]').hidden = !external;
+            link.disabled = !external;
+            link.required = external;
+        }
+        if (link) {
+            form.querySelectorAll('[data-credential-storage]').forEach(function (radio) {
+                radio.addEventListener('change', storage);
+            });
+            storage();
+        }
     });
 </script>

@@ -10,8 +10,8 @@
  *   api_key, recurring_invoice_id, client_id (its client)
  *   frequency    month, quarter or year
  *   next_date    Y-m-d - its next run. The day of the month it bills on moves with it
- *   scope, note, category_id (an income category), discount (an amount off each invoice)
- *   auto_send    1: each invoice it makes is emailed by itself; 0: left as a draft
+ *   scope, note, category_id (an income category), discount (an amount off each invoice) or
+ *   discount_percent (a percentage of the lines off each, 0 for none)
  */
 
 require_once '../validate_api_key.php';
@@ -68,14 +68,19 @@ if (!empty($recurring_invoice_id)) {
             if ($discount === null || $discount < 0) {
                 $error = 'discount is an amount off each invoice, 0 or more.';
             }
-            $set[] = "recurring_invoice_discount_amount = " . round(floatval($discount), 2);
+            $set[] = "recurring_invoice_discount_amount = " . round(floatval($discount), 2) . (billingRulesReady() ? ', recurring_invoice_discount_percent = NULL' : '');
         }
-        if (array_key_exists('auto_send', $_POST)) {
-            $set[] = "recurring_invoice_auto_send = " . (intval($_POST['auto_send']) ? 1 : 0);
+        // Or a percentage of the lines in its place (functions/billing_rules.php) - 0 for none
+        if (array_key_exists('discount_percent', $_POST) && billingRulesReady()) {
+            $percent = billingNumberInput(str_replace('%', '', is_scalar($_POST['discount_percent']) ? (string) $_POST['discount_percent'] : ''));
+            if ($percent === null || $percent < 0 || $percent > 100) {
+                $error = 'discount_percent is a percentage of the lines, over 0 and up to 100 - or 0 for none.';
+            }
+            $set[] = "recurring_invoice_discount_percent = " . ($percent > 0 ? sprintf('%.3f', $percent) : 'NULL') . ", recurring_invoice_discount_amount = 0";
         }
 
         if ($error === '' && !$set) {
-            $error = 'Send at least one of frequency, next_date, scope, note, category_id, discount or auto_send.';
+            $error = 'Send at least one of frequency, next_date, scope, note, category_id, discount or discount_percent.';
         }
         if ($error !== '') {
             http_response_code(400);

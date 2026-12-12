@@ -1,9 +1,10 @@
 <?php
+
 /*
- * Mountaineer IT - the timesheet job (functions/mit_timesheets.php, functions/mit_leave.php), hourly:
- * reminders on a pay period's last day and when the last one is late (each sent once; people can turn
- * them off in Account > Preferences), leave earned for ended periods when timesheets are not approved,
- * and the start of each leave year (carry-over limit, yearly grant).
+ * Mountaineer IT - timesheet pay-back cron job (mit_timesheets, hourly; functions/mit_reimbursements.php).
+ *
+ * Since 26.12.9 timesheets are ITFlow's (its Timesheets cron job sends the reminders, fills closure days and earns leave). What stays
+ * ours: without timesheet approval, a settled period's mileage and purchases are recorded and paid with payroll here (mitReimbRecordEnded).
  */
 
 // Set working directory to the directory this cron script lives at.
@@ -33,10 +34,15 @@ if (!mitDbReady()) {
     cronJobStop('Waiting for the Mountaineer IT database updates (after an install or a restore)');
 }
 
-if (!mitTsOn()) {
+if (!mitReimbReady() || !moduleOn('timesheets')) {
     cronJobStop();
 }
 
-foreach (array_merge(function_exists('mitTsHolidaySweep') ? mitTsHolidaySweep() : [], mitTsFillEndedClosures(), mitTsSendReminders(), mitLeaveAccrueEnded(), mitReimbRecordEnded(), mitLeaveReady() ? mitLeaveYearEnds() : []) as $mit_ts_line) {
-    echo "$mit_ts_line\n";
+$session_ip = 'cron';
+$session_user_agent = 'Mountaineer IT timesheet pay-back cron job';
+$session_user_id = 0;
+$session_name = 'Timesheets (cron)';
+
+foreach (mitReimbRecordEnded() as $line) {
+    echo $line . "\n";
 }
