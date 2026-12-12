@@ -4,6 +4,9 @@ Version = ITFlow's release + our iteration (26.10.1, 26.10.2 ...). It goes up wi
 again at .1 when an ITFlow release is merged. Newest first. Shown under Admin > Update. (ITFlow's own release notes are
 CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to develop since 15 October 2026.
 
+## 26.12.10.3 - 2026-12-12
+- NinjaOne moved into Admin > Integrations > RMM Providers: it has a row there beside ITFlow's own RMM providers (organizations mapped, assets, last sync, Open), and its page now sits under the RMM Providers tab instead of a tab of its own. Nothing about how it syncs changed.
+
 ## 26.12.10.2 - 2026-12-12
 - 3CX joins ITFlow's phone systems (Admin > Integrations > Phone Systems > New Phone System > 3CX). Download its CRM template from the Setup window and add it in 3CX (Integrations > CRM). Then:
   - 3CX's app and phones show who is calling - the contact and their client.

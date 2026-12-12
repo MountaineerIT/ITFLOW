@@ -73,12 +73,13 @@ test('Our notice switches: Settings > Tickets, Billing > Purchase Orders and Set
 test('Admin > Integrations: our integrations are tabs and overview cards', async ({ page }) => {
     const errors = watch(page);
     await visit(page, 'admin/integrations.php', errors);
-    for (const name of ['mit_ninjaone', 'mit_qbo', 'mit_usage_connectors', 'mit_customer_thermometer', 'mit_align']) {
+    for (const name of ['mit_qbo', 'mit_usage_connectors', 'mit_customer_thermometer', 'mit_align']) {
         await expect(page.locator(`[data-integration="${name}"]`), `${name} has a card`).toHaveCount(1);
     }
     await expect(page.locator('.app-sidebar a[href="/admin/mit_qbo.php"]'), 'no menu entries of our own any more').toHaveCount(0);
-    await visit(page, 'admin/mit_ninjaone.php', errors);
-    await expect(page.locator('a.nav-link.active[href="mit_ninjaone.php"]'), 'its tab lit on its page').toHaveCount(1);
+    await expect(page.locator('[data-integration="mit_ninjaone"]'), 'NinjaOne is under RMM Providers, not a card of its own (26.12.10.3)').toHaveCount(0);
+    await visit(page, 'admin/mit_qbo.php', errors);
+    await expect(page.locator('a.nav-link.active[href="mit_qbo.php"]'), 'its tab lit on its page').toHaveCount(1);
     await expect(page.locator('a.nav-link[href="integrations.php"]'), 'with the Overview tab beside it').toHaveCount(1);
     await expect(page.locator('.app-sidebar a.nav-link.active[href="/admin/integrations.php"]'), 'the menu\'s Integrations entry lit').toHaveCount(1);
     await expectClean(page, errors);

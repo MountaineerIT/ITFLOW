@@ -56,6 +56,7 @@ hook	admin/post/settings_ticket.php	mitQuickTicketBoardSave	2
 hook	admin/post/settings_ticket.php	mit_changed	4
 hook	admin/post/settings_timesheet.php	mitNotificationsSave	2
 hook	admin/post/settings_timesheet.php	mitReimbSettingsSave	2
+hook	admin/rmm_providers.php	mitNinjaRmmRow	2
 hook	admin/settings.php	mitSettingsSummaries	2
 hook	admin/settings_company.php	mitBrandLogoField	2
 hook	admin/settings_invoice.php	mit_usage_card	1
@@ -433,6 +434,7 @@ hook	functions/roles.php	mitRoleModuleInfo	2
 hook	functions/search.php	mitBoardVisibleSql	4
 hook	functions/settings.php	mitIntegrationCards	2
 hook	functions/settings.php	mitIntegrationPages	2
+hook	functions/settings.php	mitRmmAlsoPages	2
 hook	functions/settings.php	mitSettingsFields	2
 hook	functions/settings.php	mitSettingsPages	2
 hook	functions/settings.php	mit_settings_index	2

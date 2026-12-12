@@ -131,3 +131,18 @@ test('ninjaone: an asset linked to a device has its "Open in NinjaOne" button on
     await expect(page.locator(`.modal.show a[data-mit-ninja-asset="${row.asset_id}"]`).first(), 'in the asset window').toHaveCount(1);
     await expectClean(page, errors);
 });
+
+// NinjaOne sits under ITFlow's RMM Providers (26.12.10.3, the user's choice): no tab of its own in Admin > Integrations, a "Built in" row on the
+// RMM Providers page linking to its page, and its page lights the RMM Providers tab.
+test('NinjaOne is under RMM Providers - its row there, no tab of its own', async ({ page }) => {
+    const errors = watch(page);
+    await visit(page, 'admin/rmm_providers.php', errors);
+    const row = page.locator('[data-mit-ninja-rmm]');
+    await expect(row, 'NinjaOne\'s row on the RMM Providers page').toHaveCount(1);
+    await expect(row.locator('[data-mit-ninja-rmm-link]')).toHaveAttribute('href', 'mit_ninjaone.php');
+    await expect(page.locator('.nav-link[href="mit_ninjaone.php"]'), 'no NinjaOne tab').toHaveCount(0);
+    await row.locator('[data-mit-ninja-rmm-link]').click();
+    await expect(page).toHaveURL(/mit_ninjaone\.php/);
+    await expect(page.locator('.nav-link.active[href="rmm_providers.php"]'), 'the RMM Providers tab lit on NinjaOne\'s page').toHaveCount(1);
+    await expectClean(page, errors);
+});

@@ -456,7 +456,7 @@ function adminNavGroups() {
             ['file' => 'ai_providers.php', 'icon' => 'fa-robot', 'label' => 'AI Providers', 'also' => ['ai_models.php', 'ai_usage.php']],
             ['file' => 'text_messaging.php', 'icon' => 'fa-sms', 'label' => 'Text Messaging', 'also' => ['text_messages.php'],
                 'count' => smsProvider() ? smsFailedRecently() : 0, 'title' => 'Texts that failed to send in the last week', 'tone' => 'text-bg-danger'],
-            ['file' => 'rmm_providers.php', 'icon' => 'fa-laptop-medical', 'label' => 'RMM Providers', 'also' => $rmm_clients === 'rmm' ? ['rmm_clients.php'] : []],
+            ['file' => 'rmm_providers.php', 'icon' => 'fa-laptop-medical', 'label' => 'RMM Providers', 'also' => array_merge($rmm_clients === 'rmm' ? ['rmm_clients.php'] : [], function_exists('mitRmmAlsoPages') ? mitRmmAlsoPages() : [])], // Mountaineer IT - NinjaOne's page under it
             $itdoc ? ['file' => 'network_platforms.php', 'icon' => 'fa-network-wired', 'label' => 'Network Platforms', 'also' => $rmm_clients === 'network' ? ['rmm_clients.php'] : []] : null,
             ['file' => 'phone_systems.php', 'icon' => 'fa-phone-volume', 'label' => 'Phone Systems', 'also' => ['phone_domains.php']],
             $itdoc ? ['file' => 'settings_warranty.php', 'icon' => 'fa-shield-alt', 'label' => 'Warranty Lookup'] : null,
@@ -571,7 +571,7 @@ function integrationsOverview() {
         }
         $cards[] = $page + ['about' => $about[$file], 'state' => $st, 'now' => $now];
     }
-    if (function_exists('mitIntegrationCards')) { $cards = array_merge($cards, mitIntegrationCards()); } // Mountaineer IT: our integrations
+    if (function_exists('mitIntegrationCards')) { $cards = mitIntegrationCards($cards); } // Mountaineer IT: our integrations (and NinjaOne on the RMM card)
     return $cards;
 }
 

@@ -810,6 +810,12 @@ model: see DEPLOYMENT.md.
   looked for, and up to 3 same-named assets with their serial / NinjaOne ID) plus `per_org` (org + client labels, shown as "By
   organization"). "Preview" button (`mit_ninja_preview` -> `mitNinjaSync('manual', true)`, run kept as trigger_kind 'preview', which
   `mitUsageNinjaFreshSync` skips). Devices are de-duplicated by id.
+  Under ITFlow's RMM Providers (Dec 12, 26.12.10.3 - the user's choice: shown there, not rebuilt as an ITFlow provider kind): no Integrations tab of its
+  own (left out of `mitIntegrationPages`); `mitRmmAlsoPages()` lights the RMM Providers tab on `admin/mit_ninjaone.php` (one guarded `array_merge` in
+  adminNavGroups' rmm_providers 'also', functions/settings.php); `mitNinjaRmmRow()` - one line above the table of ITFlow's `admin/rmm_providers.php`
+  (rmm family only) - a "Built in" row `[data-mit-ninja-rmm]` (none / on / off): organizations mapped, assets, last sync, Open / Set up; the Integrations
+  overview's RMM Providers card names NinjaOne when it is set up (`mitIntegrationCards($cards)` - ITFlow's line now passes its cards in). Smoke: last
+  test of 22, 88.
 - QuickBooks Online (Oct 2026, first release - steps 1-3 of the billing plan; later: usage billing on agreement lines with an
   inbound API, monthly snapshot and review, then source connectors NinjaOne / Bitwarden / Ingram Micro / Parallels / M365):
   Audit fixes (26.10.101): payments refused for any live batch entry (`mitQboTakesPayments`; hooks also in `cron/nightly_tasks.php` autopay +
