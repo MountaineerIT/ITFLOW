@@ -4,15 +4,24 @@
 // A phone system and a client of its own, removed at the end.
 
 const { test, expect } = require('@playwright/test');
-const { smokeName, watch, visit, openModal, fillForm, submit, expectClean } = require('./helpers');
+const { smokeName, watch, visit, openModal, fillForm, submit, flash, expectClean } = require('./helpers');
 const db = require('./db');
 
 test.describe.configure({ mode: 'serial' });
 
-const made = { systemId: 0, clientId: 0, name: smokeName('Office 3CX') };
+const made = { systemId: 0, clientId: 0, name: smokeName('Office 3CX'), adminId: 0, lineBefore: null };
+const MOCK = 'http://127.0.0.1/3cx-mock/index.php';
+const { execSync } = require('child_process');
+const root = process.env.ITFLOW_ROOT || '/var/www/itflow';
+const mock = (path) => JSON.parse(execSync(`curl -s --noproxy '*' '${MOCK}${path}'`).toString() || '{}');
 
 test.afterAll(() => {
+    if (made.adminId) {
+        db.run(`UPDATE user_settings SET user_config_phone_line = ${made.lineBefore === null ? 'NULL' : db.q(made.lineBefore)} WHERE user_id = ${made.adminId}`);
+    }
+    try { mock('/_reset'); } catch (e) { /* stand-in not there */ }
     if (made.systemId) {
+        db.run(`DELETE FROM phone_events WHERE phone_event_system_id = ${made.systemId}`);
         db.run(`DELETE FROM phone_domains WHERE phone_domain_system_id = ${made.systemId}`);
         db.run(`DELETE FROM phone_systems WHERE phone_system_id = ${made.systemId}`);
         db.run(`DELETE FROM mit_settings WHERE setting_name LIKE 'phone3cx\\_${made.systemId}\\_%'`);
@@ -52,7 +61,7 @@ test('a 3CX system is added, set up with its own template and its switches saved
     // Edit: a switch per feature
     await visit(page, 'admin/phone_systems.php', errors);
     const edit = await openModal(page, `modals/phone/phone_system_edit.php?id=${made.systemId}`);
-    await expect(edit.locator('[data-mit-phone-3cx-switch]'), 'five switches').toHaveCount(5);
+    await expect(edit.locator('[data-mit-phone-3cx-switch]'), 'six switches').toHaveCount(6);
     await expect(edit.locator('[data-mit-phone-3cx-switch=calls]')).toBeChecked();
     await edit.locator('label[for=mit3cx_phones]').click();
     await edit.locator('label[for=mit3cx_names]').click();
@@ -78,5 +87,52 @@ test('the page the 3CX app opens names the caller, with New Ticket', async ({ pa
     await expect(page.locator('[data-mit-pop-new-ticket]'), 'New Ticket').toBeVisible();
     await visit(page, 'agent/mit_phone_3cx_pop.php?number=13045550000', errors);
     await expect(page.locator('[data-mit-pop-unknown]'), 'an unknown number says so').toBeVisible();
+    await expectClean(page, errors);
+});
+
+test('Pop while ringing: the API key is saved and tested, and a ringing call pops up on an agent page', async ({ page }) => {
+    const errors = watch(page);
+    test.skip(!made.systemId, 'no 3CX system from the first test');
+    let ok = false;
+    try { ok = mock('/_reset').ok === true; } catch (e) { ok = false; }
+    test.skip(!ok, 'the 3CX stand-in is not installed (php tests/mocks/install.php)');
+    db.run(`UPDATE phone_systems SET phone_system_web_url = ${db.q(MOCK)} WHERE phone_system_id = ${made.systemId}`);
+
+    // The API key in the Edit window
+    await visit(page, 'admin/phone_systems.php', errors);
+    const edit = await openModal(page, `modals/phone/phone_system_edit.php?id=${made.systemId}`);
+    await expect(edit.locator('[data-mit-phone-3cx-switch=live_pop]'), 'Pop while ringing on').toBeChecked();
+    await fillForm(edit, { mit_3cx_api_client: 'cc-client', mit_3cx_api_secret: 'cc-secret' });
+    await submit(edit, 'save_phone_system');
+    const stored = db.value(`SELECT setting_value FROM mit_settings WHERE setting_name = 'phone3cx_${made.systemId}_api_secret'`) || '';
+    expect(stored, 'the key kept encrypted').toMatch(/^v[12]:/);
+    expect(stored, 'never as typed').not.toContain('cc-secret');
+
+    // Test it from the Setup window
+    await visit(page, `admin/phone_domains.php?phone_system_id=${made.systemId}`, errors);
+    await page.locator('[data-phone-setup]').first().click();
+    const setup = page.locator('.modal.show [data-mit-phone-3cx-setup]');
+    await expect(setup.locator('[data-mit-phone-3cx-live]'), 'not read yet').toHaveAttribute('data-mit-phone-3cx-live', 'waiting');
+    await Promise.all([page.waitForNavigation(), setup.locator('[data-mit-phone-3cx-test]').click()]);
+    expect(await flash(page), 'the test names the watched extensions').toContain('watching 2 extensions: 101, 102');
+
+    // A call rings on the signed-in agent's extension - the watcher reads it - ITFlow's pop-up shows it
+    made.adminId = Number(db.value("SELECT user_id FROM users WHERE user_email = 'admin@mountaineerit.test'"));
+    made.lineBefore = db.value(`SELECT user_config_phone_line FROM user_settings WHERE user_id = ${made.adminId}`);
+    db.run(`UPDATE user_settings SET user_config_phone_line = '101@127.0.0.1' WHERE user_id = ${made.adminId}`);
+    const digits = '304557' + String(1000 + Math.floor(Math.random() * 8999));
+    if (!made.clientId) {
+        const clientName = smokeName('3CX live caller');
+        db.run(`INSERT INTO clients SET client_name = ${db.q(clientName)}, client_currency_code = 'USD'`);
+        made.clientId = Number(db.value(`SELECT client_id FROM clients WHERE client_name = ${db.q(clientName)} ORDER BY client_id DESC LIMIT 1`));
+    }
+    db.run(`INSERT INTO contacts SET contact_name = 'Lively Ringer', contact_phone = '${digits}', contact_phone_country_code = '1', contact_client_id = ${made.clientId}`);
+    mock(`/_call?dn=101&callid=501&status=Ringing&number=%2B1${digits}`);
+    execSync('php scripts/mit_3cx_watch_worker.php 1', { cwd: root, env: { ...process.env, TZ: 'America/Los_Angeles' } });
+    await visit(page, 'agent/dashboard.php', errors);
+    const popUp = page.locator('[data-phone-pop]');
+    await expect(popUp, 'the call pops up while it rings').toHaveCount(1, { timeout: 15000 });
+    await expect(popUp, 'with the caller').toContainText('Lively Ringer');
+    mock('/_hangup?dn=101&callid=501');
     await expectClean(page, errors);
 });

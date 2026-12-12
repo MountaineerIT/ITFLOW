@@ -22,12 +22,19 @@
  */
 
 const MIT_PHONE_3CX_KIND = 'mit3cx';
+/** How long one background watcher runs (scripts/mit_3cx_watch_worker.php) - the cron job starts the next */
+const MIT_PHONE_3CX_WATCH_SECONDS = 285;
+/** How often the watcher asks 3CX what is ringing */
+const MIT_PHONE_3CX_POLL_SECONDS = 2;
+/** Live watching counts as working while it read 3CX this recently - the after-the-call pop then stands down */
+const MIT_PHONE_3CX_LIVE_FRESH_SECONDS = 120;
 
 /** The features of a 3CX system that can be turned off - [key => [label, help, on by default]] */
 const MIT_PHONE_3CX_FEATURES = [
     'calls' => ['Call records', 'Each call is kept when it ends - on the Calls page and the contact, with Add to Ticket and the missed calls count.', true],
     'names' => ['Caller names', '3CX shows the contact and their client - "Jane Doe - Acme" - on its app and phones as a call comes in.', true],
     'app_pop' => ['Pop in the 3CX app', 'The 3CX app can open ITFlow as a call comes in - who it is, their open tickets and New Ticket.', true],
+    'live_pop' => ['Pop while ringing', 'With 3CX\'s Call Control API (Enterprise): ITFlow watches the extensions every 2 seconds and pops a call up for its agent as it rings, with the talk time while it lasts. Needs the API key below.', true],
     'itflow_pop' => ['Pop in ITFlow after the call', 'The agent who took the call gets ITFlow\'s own pop-up when it ends, with Add to Ticket.', true],
     'phones' => ['Desk phones', 'Yealink / Polycom phones that report to ITFlow become Phone assets and pop calls up for their agent. 3CX rewrites phone settings, so it needs 3CX\'s phone template changed.', false],
 ];
@@ -385,10 +392,318 @@ function mitPhone3cxCall(array $system, array $in): array
     } else {
         mysqli_query($GLOBALS['mysqli'], "UPDATE phone_systems SET phone_system_heard_at = NOW() WHERE phone_system_id = " . intval($system['phone_system_id']));
     }
-    if (mitPhone3cxOn($system, 'itflow_pop')) {
+    if (mitPhone3cxOn($system, 'itflow_pop') && !mitPhone3cxLiveFresh($system)) {
         $result['popped'] = mitPhone3cxPop($system, $cdr);
     }
     return $result;
+}
+
+/* ------------------------------------------------------------------ Live: 3CX's Call Control API */
+
+/** A setting of one 3CX system - mit_settings phone3cx_<id>_<name> */
+function mitPhone3cxSetting(array $system, string $name, $default = '')
+{
+    return function_exists('mitSetting') ? mitSetting('phone3cx_' . intval($system['phone_system_id']) . "_$name", $default) : $default;
+}
+
+function mitPhone3cxSetSetting(array $system, string $name, $value): void
+{
+    mitSetSetting('phone3cx_' . intval($system['phone_system_id']) . "_$name", (string) $value);
+}
+
+/** The API key made in 3CX (Integrations > API, Call Control Access) - ['client' => id, 'secret' => secret] or null */
+function mitPhone3cxApiKey(array $system): ?array
+{
+    $client = trim((string) mitPhone3cxSetting($system, 'api_client'));
+    $stored = (string) mitPhone3cxSetting($system, 'api_secret');
+    $secret = $stored !== '' && function_exists('mitDecryptSecret') ? (string) mitDecryptSecret($stored) : '';
+    return $client !== '' && $secret !== '' ? ['client' => $client, 'secret' => $secret] : null;
+}
+
+/** Whether ITFlow watches this system's calls live - on, Pop while ringing on, an API key and an address */
+function mitPhone3cxLiveOn(array $system): bool
+{
+    return mitPhone3cxIs($system) && intval($system['phone_system_active'] ?? 0) === 1 && mitPhone3cxOn($system, 'live_pop')
+        && phoneWebUrl($system) !== '' && mitPhone3cxApiKey($system) !== null;
+}
+
+/** Whether live watching read 3CX in the last MIT_PHONE_3CX_LIVE_FRESH_SECONDS - then it pops calls, not the call journal */
+function mitPhone3cxLiveFresh(array $system): bool
+{
+    $at = intval(mitPhone3cxSetting($system, 'live_at', 0));
+    return mitPhone3cxLiveOn($system) && $at > 0 && time() - $at <= MIT_PHONE_3CX_LIVE_FRESH_SECONDS;
+}
+
+/** A sign-in token for the API - kept (encrypted) until a minute before it runs out. Throws with why when 3CX says no */
+function mitPhone3cxToken(array $system, bool $fresh = false): string
+{
+    $key = mitPhone3cxApiKey($system);
+    if (!$key) {
+        throw new Exception('No API key - add the one made in 3CX (Integrations > API) in this system\'s Edit window.');
+    }
+    if (!$fresh) {
+        $kept = json_decode((string) mitDecryptSecret((string) mitPhone3cxSetting($system, 'token')), true);
+        if (is_array($kept) && ($kept['token'] ?? '') !== '' && intval($kept['until'] ?? 0) > time() + 60 && ($kept['client'] ?? '') === $key['client']) {
+            return (string) $kept['token'];
+        }
+    }
+    $answer = mitHttp('POST', phoneWebUrl($system, '/connect/token'), ['Accept: application/json'],
+        ['client_id' => $key['client'], 'client_secret' => $key['secret'], 'grant_type' => 'client_credentials'], 15);
+    $token = (string) ($answer['json']['access_token'] ?? '');
+    if ($answer['status'] !== 200 || $token === '') {
+        throw new Exception($answer['status'] === 0
+            ? '3CX could not be reached' . ($answer['error'] !== '' ? ' (' . $answer['error'] . ')' : '') . ' - can this server get to its address?'
+            : "3CX turned the API key down (HTTP {$answer['status']}) - check the client ID and key, and that Call Control Access is ticked.");
+    }
+    mitPhone3cxSetSetting($system, 'token', mitEncryptSecret(json_encode(['token' => $token, 'client' => $key['client'],
+        'until' => time() + max(120, intval($answer['json']['expires_in'] ?? 3600))])));
+    return $token;
+}
+
+/** GET from the API - signed in again once when the token is turned down. The answer's JSON. Throws with why */
+function mitPhone3cxApiGet(array $system, string $path): array
+{
+    foreach ([false, true] as $fresh) {
+        $answer = mitHttp('GET', phoneWebUrl($system, $path), ['Authorization: Bearer ' . mitPhone3cxToken($system, $fresh), 'Accept: application/json'], null, 10);
+        if ($answer['status'] === 401 && !$fresh) {
+            continue;
+        }
+        if ($answer['status'] !== 200) {
+            throw new Exception($answer['status'] === 0 ? '3CX could not be reached' . ($answer['error'] !== '' ? ' (' . $answer['error'] . ')' : '')
+                : "3CX answered HTTP {$answer['status']} for $path" . ($answer['status'] === 403 ? ' - is Call Control Access ticked for the API key?' : ''));
+        }
+        if (!array_is_list($answer['json'])) {
+            throw new Exception("3CX's answer for $path wasn't a list of extensions.");
+        }
+        return $answer['json'];
+    }
+    return [];
+}
+
+/**
+ * The calls on the watched extensions now - [key "dn|callid" => [dn, callid, status ringing | dialing | connected, number, name]]. GET /callcontrol
+ * lists each extension (dn) the API key watches with its participants: the other party (party_caller_id / _name) and how far the call is (status).
+ */
+function mitPhone3cxLiveCalls(array $system): array
+{
+    $calls = [];
+    foreach (mitPhone3cxApiGet($system, '/callcontrol') as $dn_row) {
+        $dn = phoneHookLine((string) ($dn_row['dn'] ?? ''));
+        if ($dn === '' || !is_array($dn_row['participants'] ?? null)) {
+            continue;
+        }
+        foreach ($dn_row['participants'] as $p) {
+            $status = strtolower(trim((string) ($p['status'] ?? '')));
+            $status = $status === 'connected' ? 'connected' : ($status === 'dialing' ? 'dialing' : ($status === 'ringing' ? 'ringing' : ''));
+            $callid = (string) intval($p['callid'] ?? 0);
+            if ($status === '' || $callid === '0') {
+                continue;
+            }
+            $calls["$dn|$callid"] = ['dn' => $dn, 'callid' => $callid, 'status' => $status, 'number' => phoneNumber($p['party_caller_id'] ?? ''),
+                'name' => mb_substr(trim(preg_replace('/[\x00-\x1F\x7F]+/', ' ', (string) ($p['party_caller_name'] ?? ''))), 0, 100)];
+        }
+    }
+    return $calls;
+}
+
+/** One pop-up event for the agents whose desk line an extension is, now - as a desk phone would have sent it. How many agents */
+function mitPhone3cxLiveEvent(array $system, array $call, string $kind): int
+{
+    global $mysqli;
+    $number = $call['number'];
+    if ($number === '' || phoneIsExtension($number)) {
+        return 0;
+    }
+    $domain_name = mitPhone3cxDomain($system);
+    $users = phoneUsersForLine($call['dn'], $domain_name);
+    if (!$users) {
+        return 0;
+    }
+    $domain = phoneDomain($system, $domain_name);
+    $domain_client_id = intval($domain['phone_domain_client_id'] ?? 0);
+    $who = phoneWho($number, $domain_client_id);
+    $client_id = $domain_client_id && $domain_client_id !== intval($GLOBALS['config_internal_client_id'] ?? 0) ? $domain_client_id : ($who['client_id'] ?: $domain_client_id);
+    $name = $call['name'] !== '' && phoneNumber($call['name']) !== $number ? $call['name'] : '';
+    $set = "phone_event_system_id = " . intval($system['phone_system_id']) . ", phone_event_domain_id = " . intval($domain['phone_domain_id'] ?? 0) . ",
+        phone_event_line = '" . escapeSql($call['dn']) . "', phone_event_kind = '" . escapeSql($kind) . "', phone_event_call = '" . escapeSql('3cxcc-' . $call['callid']) . "',
+        phone_event_number = '" . escapeSql($number) . "', phone_event_name = '" . escapeSql($name) . "',
+        phone_event_contact_id = " . intval($who['contact_id']) . ", phone_event_client_id = $client_id";
+    foreach ($users as $user_id) {
+        mysqli_query($mysqli, "INSERT INTO phone_events SET phone_event_user_id = $user_id, $set");
+    }
+    return count($users);
+}
+
+/**
+ * One look at 3CX: what changed since the last look becomes pop-up events - a new call ringing (or dialled out), answered, ended (missed when it
+ * only rang). The calls seen are kept in mit_settings (a watcher stops every few minutes; the next one carries on). How many events.
+ */
+function mitPhone3cxWatchOnce(array $system): int
+{
+    $now = mitPhone3cxLiveCalls($system);
+    $before = json_decode((string) mitPhone3cxSetting($system, 'live', '[]'), true);
+    $before = is_array($before) ? $before : [];
+    $events = 0;
+    foreach ($now as $key => $call) {
+        $was = $before[$key] ?? null;
+        if (!$was) {
+            $events += mitPhone3cxLiveEvent($system, $call, $call['status'] === 'dialing' ? 'outgoing' : 'ringing');
+            if ($call['status'] === 'connected') {
+                $events += mitPhone3cxLiveEvent($system, $call, 'answered');
+            }
+            $now[$key]['answered'] = $call['status'] === 'connected';
+            continue;
+        }
+        $now[$key]['answered'] = !empty($was['answered']) || $call['status'] === 'connected';
+        if ($call['status'] === 'connected' && empty($was['answered'])) {
+            $events += mitPhone3cxLiveEvent($system, $call, 'answered');
+        }
+        if ($now[$key]['number'] === '' && ($was['number'] ?? '') !== '') {
+            $now[$key]['number'] = $was['number'];
+        }
+    }
+    foreach (array_diff_key($before, $now) as $call) {
+        $events += mitPhone3cxLiveEvent($system, $call, empty($call['answered']) && ($call['status'] ?? '') === 'ringing' ? 'missed' : 'ended');
+    }
+    if ($now !== $before) {
+        mitPhone3cxSetSetting($system, 'live', json_encode($now));
+    }
+    mitPhone3cxSetSetting($system, 'live_at', time());
+    if ((string) mitPhone3cxSetting($system, 'live_error') !== '') {
+        mitPhone3cxSetSetting($system, 'live_error', '');
+    }
+    return $events;
+}
+
+/** The 3CX systems to watch now */
+function mitPhone3cxLiveSystems(): array
+{
+    global $mysqli;
+    if (!phoneTablesReady()) {
+        return [];
+    }
+    $systems = [];
+    $sql = mysqli_query($mysqli, "SELECT * FROM phone_systems WHERE phone_system_kind = '" . MIT_PHONE_3CX_KIND . "' AND phone_system_active = 1");
+    while ($row = mysqli_fetch_assoc($sql)) {
+        if (mitPhone3cxLiveOn($row)) {
+            $systems[] = $row;
+        }
+    }
+    return $systems;
+}
+
+/**
+ * Watch for $seconds: every MIT_PHONE_3CX_POLL_SECONDS each live system is read (mitPhone3cxWatchOnce); a system that fails says why in
+ * phone3cx_<id>_live_error and is tried again after 30 s. One watcher at a time (the 'phone3cx_watch' lock). A line saying what it did.
+ */
+function mitPhone3cxWatchRun(int $seconds): string
+{
+    if (!mitLock('phone3cx_watch', 0)) {
+        return 'Another watcher is running';
+    }
+    $end = time() + max(1, $seconds);
+    $events = 0;
+    $reads = 0;
+    $resting = [];
+    $systems = [];
+    $listed = 0;
+    try {
+        while (true) {
+            if (time() - $listed >= 30) {
+                mitSettingsCacheRef(true); // switches / keys changed in Admin since
+                $systems = mitPhone3cxLiveSystems();
+                $listed = time();
+            }
+            if (!$systems) {
+                break;
+            }
+            foreach ($systems as $system) {
+                $id = intval($system['phone_system_id']);
+                if (($resting[$id] ?? 0) > time()) {
+                    continue;
+                }
+                try {
+                    $events += mitPhone3cxWatchOnce($system);
+                    $reads++;
+                } catch (Throwable $e) {
+                    mitPhone3cxSetSetting($system, 'live_error', mb_substr($e->getMessage(), 0, 300));
+                    $resting[$id] = time() + 30;
+                }
+            }
+            if (time() + MIT_PHONE_3CX_POLL_SECONDS > $end) {
+                break;
+            }
+            sleep(MIT_PHONE_3CX_POLL_SECONDS);
+        }
+    } finally {
+        mitUnlock('phone3cx_watch');
+    }
+    return $systems || $reads ? "3CX: $reads look(s), $events pop-up event(s)" : '3CX: nothing to watch';
+}
+
+/**
+ * From the 3CX Live Calls cron job (every minute): start a background watcher (scripts/mit_3cx_watch_worker.php, MIT_PHONE_3CX_WATCH_SECONDS)
+ * unless one is running - ITFlow's cron runs its jobs one after another, so the watching can't happen in the job. Without exec it watches for
+ * 50 s in the job. A line saying what happened.
+ */
+function mitPhone3cxWatchInBackground(): string
+{
+    if (!mitPhone3cxLiveSystems()) {
+        return '3CX: nothing to watch';
+    }
+    if (!mitLock('phone3cx_watch', 0)) {
+        return '3CX: watching (still running)';
+    }
+    mitUnlock('phone3cx_watch');
+    $disabled = array_map('trim', explode(',', (string) ini_get('disable_functions')));
+    $script = realpath(__DIR__ . '/../scripts/mit_3cx_watch_worker.php');
+    if (!function_exists('exec') || in_array('exec', $disabled, true) || php_sapi_name() !== 'cli' || $script === false) {
+        return mitPhone3cxWatchRun(50);
+    }
+    exec('nohup ' . escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($script) . ' > /dev/null 2>&1 &');
+    return '3CX: watching started';
+}
+
+/** Test the API key from the Setup window - a sentence saying what 3CX answered. [ok, text] */
+function mitPhone3cxApiTest(array $system): array
+{
+    try {
+        mitPhone3cxToken($system, true);
+        $dns = [];
+        foreach (mitPhone3cxApiGet($system, '/callcontrol') as $row) {
+            if (($row['dn'] ?? '') !== '') {
+                $dns[] = (string) $row['dn'];
+            }
+        }
+    } catch (Throwable $e) {
+        return [false, $e->getMessage()];
+    }
+    if (!$dns) {
+        return [true, 'Signed in, but the API key watches no extensions - add your agents\' extensions to it in 3CX (Integrations > API).'];
+    }
+    return [true, 'Signed in - watching ' . count($dns) . ' extension' . (count($dns) === 1 ? '' : 's') . ': ' . implode(', ', array_slice($dns, 0, 20)) . (count($dns) > 20 ? ' ...' : '') . '.'];
+}
+
+/** The live watching's state for the Setup window - [state on | off | no_key | working | waiting | failing, text] */
+function mitPhone3cxLiveState(array $system): array
+{
+    if (!mitPhone3cxOn($system, 'live_pop')) {
+        return ['off', 'Pop while ringing is off.'];
+    }
+    if (!mitPhone3cxApiKey($system)) {
+        return ['no_key', 'Add the API key made in 3CX to this system (Edit) to pop calls up while they ring.'];
+    }
+    if (phoneWebUrl($system) === '') {
+        return ['no_key', 'Give this system its address (Edit) - ITFlow reads the calls from there.'];
+    }
+    $error = (string) mitPhone3cxSetting($system, 'live_error');
+    if ($error !== '') {
+        return ['failing', $error];
+    }
+    if (mitPhone3cxLiveFresh($system)) {
+        return ['working', 'Watching - last read ' . timeAgo(date('Y-m-d H:i:s', intval(mitPhone3cxSetting($system, 'live_at', 0)))) . '.'];
+    }
+    return ['waiting', 'Not read yet - the 3CX Live Calls cron job starts watching within a minute.'];
 }
 
 /* ------------------------------------------------------------------ Admin */
@@ -407,7 +722,19 @@ function mitPhone3cxEditFields(?array $system): string
             . '<label class="form-check-label" for="' . $id . '">' . escapeHtml($label) . '</label>'
             . '<div class="form-text mt-0">' . escapeHtml($help) . '</div></div>';
     }
-    return $html . '<div class="form-text">Turning one off here is enough - the template in 3CX stays as it is.</div></div>';
+    $html .= '<div class="form-text">Turning one off here is enough - the template in 3CX stays as it is.</div></div>';
+    // The Call Control API key for Pop while ringing (3CX Enterprise)
+    $client = (string) mitPhone3cxSetting($system, 'api_client');
+    $has_secret = (string) mitPhone3cxSetting($system, 'api_secret') !== '';
+    $html .= '<div class="mb-3" data-mit-phone-3cx-api><div class="form-label fw-semibold">API key (for Pop while ringing)</div>'
+        . '<div class="form-text mt-0 mb-2">In 3CX\'s admin console: Integrations &gt; API &gt; Add, tick Call Control Access and add your agents\' extensions. 3CX shows the key once.</div>'
+        . '<div class="input-group mb-2"><span class="input-group-text"><i class="fas fa-fw fa-id-badge"></i></span>'
+        . '<input type="text" class="form-control" name="mit_3cx_api_client" maxlength="100" spellcheck="false" autocomplete="off" placeholder="Client ID" value="' . escapeHtml($client) . '"></div>'
+        . '<div class="input-group"><span class="input-group-text"><i class="fas fa-fw fa-key"></i></span>'
+        . '<input type="password" class="form-control" name="mit_3cx_api_secret" maxlength="500" autocomplete="new-password" placeholder="' . ($has_secret ? 'Kept - type a new one to change it' : 'API key') . '"></div>'
+        . ($has_secret ? '<div class="form-check mt-2"><input type="checkbox" class="form-check-input" name="mit_3cx_api_forget" value="1" id="mit3cxApiForget"><label class="form-check-label" for="mit3cxApiForget">Forget the API key</label></div>' : '')
+        . '</div>';
+    return $html;
 }
 
 /** Save those switches - one line in admin/post/phone.php save_phone_system. The lines that changed, for the audit log */
@@ -424,6 +751,25 @@ function mitPhone3cxEditSave(?array $system, array $post): array
             mitSetSetting('phone3cx_' . intval($system['phone_system_id']) . "_$key", $on ? '1' : '0');
             $lines[] = strtolower($label) . ($on ? ' on' : ' off');
         }
+    }
+    // The API key - the secret encrypted, never written to the audit log
+    $client = mb_substr(trim((string) ($post['mit_3cx_api_client'] ?? '')), 0, 100);
+    $secret = trim((string) ($post['mit_3cx_api_secret'] ?? ''));
+    $forget = !empty($post['mit_3cx_api_forget']);
+    if ($client !== (string) mitPhone3cxSetting($system, 'api_client')) {
+        mitPhone3cxSetSetting($system, 'api_client', $client);
+        $lines[] = 'API client ID ' . ($client === '' ? 'removed' : 'set to ' . $client);
+    }
+    if ($forget || ($client === '' && (string) mitPhone3cxSetting($system, 'api_secret') !== '')) {
+        mitPhone3cxSetSetting($system, 'api_secret', '');
+        mitPhone3cxSetSetting($system, 'token', '');
+        mitPhone3cxSetSetting($system, 'live', '');
+        $lines[] = 'API key forgotten';
+    } elseif ($secret !== '') {
+        mitPhone3cxSetSetting($system, 'api_secret', mitEncryptSecret(mb_substr($secret, 0, 500)));
+        mitPhone3cxSetSetting($system, 'token', '');
+        mitPhone3cxSetSetting($system, 'live_error', '');
+        $lines[] = 'API key changed';
     }
     return $lines;
 }

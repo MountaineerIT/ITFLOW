@@ -414,6 +414,19 @@ function cronJobRegistry(): array
             'interval_minutes' => 1,
         ],
         [
+            // Mountaineer IT (functions/mit_phone_3cx.php)
+            'name' => 'mit_3cx_watch',
+            'label' => '3CX Live Calls',
+            'script' => 'mit_3cx_watch.php',
+            'description' => 'Starts watching each 3CX phone system\'s calls through its Call Control API, so a call pops up for its agent as it rings. Only reads from 3CX. Does nothing until a 3CX system has an API key and Pop while ringing on (Admin > Integrations > Phone Systems).',
+            'schedule' => 'Interval',
+            'interval_minutes' => 1,
+            'not_in_use' => function () {
+                return function_exists('mitPhone3cxLiveSystems') && function_exists('mitDbReady') && mitDbReady() && !mitPhone3cxLiveSystems()
+                    ? 'No 3CX phone system with an API key and Pop while ringing on' : '';
+            },
+        ],
+        [
             // Mountaineer IT (functions/mit_consistency.php)
             'name' => 'mit_consistency',
             'label' => 'Consistency Check',

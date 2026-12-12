@@ -40,7 +40,7 @@ $utc = function ($seconds_ago) {
 
 try {
     scenarioCheck('the domain is the address\'s host', mitPhone3cxDomain($system), 'zz-office.3cx.us');
-    scenarioCheck('defaults: everything on but desk phones', array_map(function ($f) use ($system) { return mitPhone3cxOn($system, $f); }, array_keys(MIT_PHONE_3CX_FEATURES)), [true, true, true, true, false]);
+    scenarioCheck('defaults: everything on but desk phones', array_map(function ($f) use ($system) { return mitPhone3cxOn($system, $f); }, array_keys(MIT_PHONE_3CX_FEATURES)), [true, true, true, true, true, false]);
 
     // ----- Lookup
     $hit = mitPhone3cxLookup($system, ['number' => "+1$digits", 'direction' => 'Inbound']);
@@ -107,9 +107,9 @@ try {
 
     // ----- Desk phones and the Edit window
     scenarioCheck('desk phones off: ITFlow\'s hook address turns this system\'s phones away', [mitPhone3cxRefusesHook($system), mitPhone3cxRefusesHook(phoneSystemRow($fusion_id))], [true, false]);
-    $lines = mitPhone3cxEditSave($system, ['mit_3cx_present' => '1', 'mit_3cx' => ['calls' => '1', 'names' => '1', 'app_pop' => '1', 'itflow_pop' => '1', 'phones' => '1']]);
+    $lines = mitPhone3cxEditSave($system, ['mit_3cx_present' => '1', 'mit_3cx' => ['calls' => '1', 'names' => '1', 'app_pop' => '1', 'live_pop' => '1', 'itflow_pop' => '1', 'phones' => '1']]);
     scenarioCheck('Edit: turning desk phones on is saved and said', [$lines, mitPhone3cxRefusesHook($system)], [['desk phones on'], false]);
-    scenarioCheck('Edit: nothing ticked turns everything off', count(mitPhone3cxEditSave($system, ['mit_3cx_present' => '1'])), 5);
+    scenarioCheck('Edit: nothing ticked turns everything off', count(mitPhone3cxEditSave($system, ['mit_3cx_present' => '1'])), 6);
     scenarioCheck('Edit: a FusionPBX system has no switches', [mitPhone3cxEditFields(phoneSystemRow($fusion_id)), mitPhone3cxEditSave(phoneSystemRow($fusion_id), ['mit_3cx_present' => '1'])], ['', []]);
     foreach (array_keys(MIT_PHONE_3CX_FEATURES) as $f) {
         mitDeleteSetting("phone3cx_{$system_id}_$f");

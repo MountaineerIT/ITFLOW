@@ -11,6 +11,7 @@ CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to
   - The 3CX app can open ITFlow as a call comes in: who it is, their open tickets and New Ticket.
   - The agent who took a call gets ITFlow's pop-up when it ends, with Add to Ticket (each agent picks their extension under Preferences > My desk phone).
   - Yealink desk phones can report to ITFlow too (starts off - 3CX's phone template has to be changed).
+  - With 3CX Enterprise, a call can pop up in ITFlow while it is still ringing: add the API key made in 3CX (Integrations > API, Call Control Access, your agents' extensions) to the system's Edit window - ITFlow watches the extensions every 2 seconds. Test it from the Setup window.
   - Each of these has its own switch in the system's Edit window.
 - ITFlow 26.12.10 merged (database 4.6.7 -> 4.7.2). ITFlow's own changes include:
   - Finance > Income is now Finance > Payments (a client's Income tab is Payments too).

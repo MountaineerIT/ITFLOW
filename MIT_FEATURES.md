@@ -8,7 +8,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 | Feature | Our files | Tests | ITFlow functions | Tables | Columns | ITFlow files hooked |
 |---|---|---|---|---|---|---|
 | [Shared base (helpers, database updates, version, menus, module switches)](#platform) | 82 | 15 | 12 | 47 | 226 | 50 |
-| [Our checks (hooks, consistency, portability, AI wall, verify, feature map)](#checks) | 197 | 2 | 3 | 17 | 49 | 7 |
+| [Our checks (hooks, consistency, portability, AI wall, verify, feature map)](#checks) | 199 | 2 | 3 | 17 | 49 | 7 |
 | [Development mode (a production copy on a test server)](#dev_mode) | 1 | 2 | 2 | 0 | 0 | 6 |
 | [Restore from Admin > Backup](#backup_restore) | 1 | 1 | 2 | 0 | 0 | 4 |
 | [Cron health (warning, emails, /mit_health.php)](#cron_health) | 3 | 2 | 2 | 0 | 0 | 8 |
@@ -29,7 +29,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 | [More bulk actions on the invoices list (mark sent / paid, send by email, cancel, delete)](#invoice_bulk) | 0 | 1 | 0 | 0 | 0 | 0 |
 | [On ITFlow's timesheets: mileage and purchases paid with payroll, purchases on tickets, time zone history](#timesheets) | 12 | 11 | 69 | 15 | 82 | 17 |
 | [QuickBooks Online (approvals, batches, locks, payments back)](#qbo) | 16 | 17 | 17 | 16 | 77 | 45 |
-| [3CX phone system (CRM template: caller names, call records, pop-ups, switches)](#phone_3cx) | 5 | 2 | 22 | 8 | 23 | 8 |
+| [3CX phone system (CRM template: caller names, call records, pop-ups; Call Control API: pop while ringing; switches)](#phone_3cx) | 8 | 3 | 25 | 8 | 26 | 9 |
 | [Usage billing (counts on recurring lines, connectors, API)](#usage) | 13 | 4 | 19 | 15 | 53 | 9 |
 | [NinjaOne RMM sync and live status](#ninjaone) | 10 | 1 | 12 | 8 | 26 | 5 |
 | [Customer Thermometer surveys](#customer_thermometer) | 7 | 2 | 17 | 7 | 25 | 5 |
@@ -87,7 +87,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `functions/settings.php`: mitIntegrationCards, mitIntegrationPages, mitSettingsFields, mitSettingsPages, mit_settings_index
 - `functions/timesheets.php`: mit_item
 - `functions/user.php`: mitSessionRestamp
-- `includes/cron_jobs.php`: mit_ai_helper, mit_align, mit_boards, mit_customer_thermometer, mit_ninjaone, mit_qbo_billing, mit_usage
+- `includes/cron_jobs.php`: mitDbReady, mit_ai_helper, mit_align, mit_boards, mit_customer_thermometer, mit_ninjaone, mit_qbo_billing, mit_usage
 - `includes/footer.php`: mitVersion
 - `includes/load_user_session.php`: mitSessionCheck
 - `js/unbilled_time.js`: mit_to_bill, MountaineerIT
@@ -158,7 +158,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 
 **ITFlow columns** account_id, added_at, asset_id, client_id, company_id, config_enable_cron, contact_id, document_archived_at, document_client_id, document_id, expense_amount, expense_reimbursement_id, invoice_id, invoice_number, invoice_prefix, invoice_status, item_id, item_invoice_id, item_name, item_quantity, kb_article_archived_at, kb_article_id, kb_article_published_at, payment_amount, payment_created_at, payment_date, payment_id, payment_invoice_id, payment_method, product_id, reimbursement_amount, reimbursement_id, reimbursement_reference, reimbursement_user_id, ticket_archived_at, ticket_client_id, ticket_closed_at, ticket_id, ticket_number, ticket_prefix, ticket_resolved_at, timesheet_id, timesheet_period_end, timesheet_period_start, timesheet_status, timesheet_user_id, trip_id, user_id, user_name
 
-**Our files** `scripts/mit_ai_embed_worker.php`, `scripts/mit_ai_wall_check.php`, `scripts/mit_consistency_check.php`, `scripts/mit_feature_lib.php`, `scripts/mit_feature_map.php`, `scripts/mit_features.php`, `scripts/mit_hook_check.php`, `scripts/mit_hook_proof.php`, `scripts/mit_portability_check.php`, `scripts/mit_test_fixture.php`, `scripts/mit_upstream_impact.php`, `scripts/mit_drawio_update.sh`, `scripts/mit_test_copy.sh`, `scripts/mit_verify.sh`, `scripts/mit_hooks.txt`, `scripts/mit_hook_proof_accepted.txt`, `scripts/mit_hook_proof_switch.txt`, `functions/mit_consistency.php`, `cron/mit_consistency.php`, `MIT_FEATURES.md`, `MIT_API.md`
+**Our files** `scripts/mit_3cx_watch_worker.php`, `scripts/mit_ai_embed_worker.php`, `scripts/mit_ai_wall_check.php`, `scripts/mit_consistency_check.php`, `scripts/mit_feature_lib.php`, `scripts/mit_feature_map.php`, `scripts/mit_features.php`, `scripts/mit_hook_check.php`, `scripts/mit_hook_proof.php`, `scripts/mit_portability_check.php`, `scripts/mit_test_fixture.php`, `scripts/mit_upstream_impact.php`, `scripts/mit_drawio_update.sh`, `scripts/mit_test_copy.sh`, `scripts/mit_verify.sh`, `scripts/mit_hooks.txt`, `scripts/mit_hook_proof_accepted.txt`, `scripts/mit_hook_proof_switch.txt`, `functions/mit_consistency.php`, `cron/mit_consistency.php`, `MIT_FEATURES.md`, `MIT_API.md`
 
 <a id="dev_mode"></a>
 ## Development mode (a production copy on a test server) (`dev_mode`)
@@ -1022,7 +1022,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 **Our files** `functions/mit_qbo.php`, `functions/mit_qbo_accounts.php`, `functions/mit_qbo_billing.php`, `functions/mit_qbo_terms.php`, `functions/mit_discount_account.php`, `functions/mit_recurring_drafts.php`, `admin/mit_qbo.php`, `admin/mit_qbo_callback.php`, `admin/post/mit_qbo.php`, `agent/mit_invoice_approvals.php`, `agent/mit_qbo_batch.php`, `agent/mit_qbo_batches.php`, `agent/post/mit_qbo.php`, `cron/mit_qbo_sync.php`
 
 <a id="phone_3cx"></a>
-## 3CX phone system (CRM template: caller names, call records, pop-ups, switches) (`phone_3cx`)
+## 3CX phone system (CRM template: caller names, call records, pop-ups; Call Control API: pop while ringing; switches) (`phone_3cx`)
 
 **Takes for granted**
 
@@ -1030,7 +1030,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - phoneWho / phoneCallerName name a number; phoneUsersForLine finds agents by user_config_phone_line (extension@domain); phonePopCalls / phonePopCall draw pop-ups from phone_events (ringing / outgoing / answered / ended / missed).
 - The Setup window (admin/modals/phone/phone_system_setup.php) sets $row, $phone_system_id, $name, $heard before its FusionPBX steps; the Edit window and save_phone_system (admin/post/phone.php) use phoneSystemChangeLines for the audit log.
 
-**Tests** `tests/scenarios/scenario-phone-3cx.php`, `tests/smoke/38-phone-3cx.spec.js`
+**Tests** `tests/scenarios/scenario-phone-3cx.php`, `tests/scenarios/scenario-phone-3cx-live.php`, `tests/smoke/38-phone-3cx.spec.js`
 
 **Hooks in ITFlow's files**
 
@@ -1042,26 +1042,28 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `functions.php`: mit_phone_3cx
 - `functions/phone.php`: mitPhoneSystemKinds
 - `functions/timesheets.php`: mit_label, mit_on
+- `includes/cron_jobs.php`: mitPhone3cxLiveSystems, mit_3cx_watch, mit_phone_3cx
 
 **ITFlow functions it calls**
 
+- `cron/includes/cron_lock.php`: cronJobStop
 - `functions/auth.php`: enforceUserPermission
 - `functions/format.php`: formatDateTime, timeAgo
 - `functions/logging.php`: logAudit
-- `functions/phone.php`: phoneCallSave, phoneDomain, phoneDomainName, phoneIsExtension, phoneNumber, phoneNumberText, phonePopCall, phoneSystemName, phoneSystemRow, phoneTablesReady, phoneUrl, phoneUsersForLine, phoneWho
+- `functions/phone.php`: phoneCallSave, phoneDomain, phoneDomainName, phoneHookLine, phoneIsExtension, phoneNumber, phoneNumberText, phonePopCall, phoneSystemName, phoneSystemRow, phoneTablesReady, phoneUrl, phoneUsersForLine, phoneWebUrl, phoneWho
 - `functions/request.php`: flashAlert, redirect
 - `functions/sanitize.php`: escapeHtml, escapeSql
 - `functions/security.php`: validateCSRFToken
 
 **ITFlow tables** assets, contacts, phone_domains, phone_events, phone_systems, records, settings, tickets
 
-**ITFlow columns** client_id, client_name, config_internal_client_id, contact_email, contact_id, contact_name, phone_domain_client_id, phone_domain_id, phone_event_at, phone_event_call, phone_event_client_id, phone_event_contact_id, phone_event_domain_id, phone_event_kind, phone_event_line, phone_event_name, phone_event_number, phone_event_system_id, phone_event_user_id, phone_system_heard_at, phone_system_id, phone_system_kind, phone_system_web_url
+**ITFlow columns** client_id, client_name, company_id, config_enable_cron, config_internal_client_id, contact_email, contact_id, contact_name, phone_domain_client_id, phone_domain_id, phone_event_at, phone_event_call, phone_event_client_id, phone_event_contact_id, phone_event_domain_id, phone_event_kind, phone_event_line, phone_event_name, phone_event_number, phone_event_system_id, phone_event_user_id, phone_system_active, phone_system_heard_at, phone_system_id, phone_system_kind, phone_system_web_url
 
 **Watched in ITFlow's code** `function phoneSystemKinds(` `function phoneCallSave(` `function phoneWho(` `function phoneUsersForLine(` `function phonePopCall(` `function phoneDomain(` `phone_event_at` `save_phone_system` `phoneSystemChangeLines`
 
 **"ITFlow does this too" words** 3cx, crm_template, call_journal
 
-**Our files** `functions/mit_phone_3cx.php`, `api/phone/mit_3cx.php`, `agent/mit_phone_3cx_pop.php`, `admin/modals/mit_phone_3cx/setup.php`, `admin/post/mit_phone_3cx.php`
+**Our files** `functions/mit_phone_3cx.php`, `api/phone/mit_3cx.php`, `agent/mit_phone_3cx_pop.php`, `admin/modals/mit_phone_3cx/setup.php`, `admin/post/mit_phone_3cx.php`, `scripts/mit_3cx_watch_worker.php`, `cron/mit_3cx_watch.php`
 
 <a id="usage"></a>
 ## Usage billing (counts on recurring lines, connectors, API) (`usage`)

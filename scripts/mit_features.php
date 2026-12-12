@@ -294,9 +294,10 @@ return [
         'overlap' => ['quickbooks', 'qbo', 'xero', 'accounting_sync', 'intuit'],
     ],
     'phone_3cx' => [
-        'name' => '3CX phone system (CRM template: caller names, call records, pop-ups, switches)',
-        'files' => ['functions/mit_phone_3cx.php', 'api/phone/mit_3cx.php', 'agent/mit_phone_3cx_pop.php', 'admin/modals/mit_phone_3cx/*.php', 'admin/post/mit_phone_3cx.php'],
-        'tests' => ['tests/scenarios/scenario-phone-3cx.php', 'tests/smoke/38-phone-3cx.spec.js'],
+        'name' => '3CX phone system (CRM template: caller names, call records, pop-ups; Call Control API: pop while ringing; switches)',
+        'files' => ['functions/mit_phone_3cx.php', 'api/phone/mit_3cx.php', 'agent/mit_phone_3cx_pop.php', 'admin/modals/mit_phone_3cx/*.php', 'admin/post/mit_phone_3cx.php',
+            'scripts/mit_3cx_watch_worker.php', 'cron/mit_3cx_watch.php', 'tests/mocks/3cx/*'],
+        'tests' => ['tests/scenarios/scenario-phone-3cx.php', 'tests/scenarios/scenario-phone-3cx-live.php', 'tests/smoke/38-phone-3cx.spec.js'],
         'assumes' => [
             'ITFlow\'s phone systems (functions/phone.php, database 4.1.4): phoneSystemKinds() lists the kinds; api/phone/phone_system.php checks the key and sets $phone_system / $phone_reply; phoneCallSave() takes a call record shaped like phoneCdrParse()\'s.',
             'phoneWho / phoneCallerName name a number; phoneUsersForLine finds agents by user_config_phone_line (extension@domain); phonePopCalls / phonePopCall draw pop-ups from phone_events (ringing / outgoing / answered / ended / missed).',

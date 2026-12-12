@@ -483,6 +483,9 @@ hook	includes/billing_paper.php	mitPaperAddRow	2
 hook	includes/billing_paper.php	mitPaperLineExtras	2
 hook	includes/billing_paper.php	mit_add_row	2
 hook	includes/billing_paper.php	mit_quotes	1
+hook	includes/cron_jobs.php	mitDbReady	2
+hook	includes/cron_jobs.php	mitPhone3cxLiveSystems	2
+hook	includes/cron_jobs.php	mit_3cx_watch	2
 hook	includes/cron_jobs.php	mit_ai_helper	1
 hook	includes/cron_jobs.php	mit_ai_index	2
 hook	includes/cron_jobs.php	mit_align	1
@@ -493,6 +496,7 @@ hook	includes/cron_jobs.php	mit_ct	1
 hook	includes/cron_jobs.php	mit_customer_thermometer	2
 hook	includes/cron_jobs.php	mit_ninjaone	1
 hook	includes/cron_jobs.php	mit_ninjaone_sync	2
+hook	includes/cron_jobs.php	mit_phone_3cx	1
 hook	includes/cron_jobs.php	mit_procurement_parts	1
 hook	includes/cron_jobs.php	mit_procurement_tidy	2
 hook	includes/cron_jobs.php	mit_qbo_billing	1
@@ -689,6 +693,7 @@ ours	api/v1/mit_ticket_parts/update.php
 ours	api/v1/mit_timesheets/read.php
 ours	api/v1/mit_usage/create.php
 ours	api/v1/mit_usage/read.php
+ours	cron/mit_3cx_watch.php
 ours	cron/mit_ai_index.php
 ours	cron/mit_align_sync.php
 ours	cron/mit_boards.php
@@ -783,6 +788,7 @@ ours	mit_drawio/mxgraph/css/common.css
 ours	mit_drawio/styles/grapheditor.css
 ours	mit_drawio/styles/high-contrast.css
 ours	mit_health.php
+ours	scripts/mit_3cx_watch_worker.php
 ours	scripts/mit_ai_embed_worker.php
 ours	scripts/mit_ai_wall_check.php
 ours	scripts/mit_consistency_check.php

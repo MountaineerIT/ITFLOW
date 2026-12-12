@@ -2057,9 +2057,22 @@ model: see DEPLOYMENT.md.
   phonePopCall's card on a page), itflow_pop, phones (default off; one guarded line at the top of ITFlow's api/phone/hook.php turns the system's desk
   phones away). Hooks, one line each: phone_system_setup.php (`mitPhone3cxSetupFile` -> our `admin/modals/mit_phone_3cx/setup.php`, then exit),
   phone_system_edit.php (`mitPhone3cxEditFields` - `[data-mit-phone-3cx-switch]`), admin/post/phone.php save_phone_system (`mitPhone3cxEditSave` lines
-  into the audit log). Not built: a ringing pop inside ITFlow (3CX doesn't say which extension rings at lookup; its Call Control API needs 8SC+
-  Enterprise and a held websocket), recordings (not in the journal). 3cx.com was not reachable when built - the template follows published V20
+  into the audit log). Not built: recordings (not in the journal). 3cx.com was not reachable when built - the template follows published V20
   templates; the first real call confirms it. Scenario `scenario-phone-3cx.php`, smoke `38-phone-3cx.spec.js`.
+  Pop while ringing (Dec 12, same version - the user has 3CX Enterprise; polling chosen over the websocket, which would need a library in libs/):
+  3CX's Call Control API (from github.com/3cx/call-control-examples - Integrations > API in 3CX, Call Control Access, the agents' extensions added).
+  Switch `live_pop`; the key in the Edit window (`mit_3cx_api_client`, `mit_3cx_api_secret` - mitEncryptSecret, blank keeps it, `mit_3cx_api_forget`).
+  `mitPhone3cxToken` (POST <address>/connect/token client_credentials, kept encrypted until a minute before expiry; signed in again on a 401),
+  `mitPhone3cxLiveCalls` (GET /callcontrol: per dn its participants - party_caller_id, status Ringing / Dialing / Connected, callid),
+  `mitPhone3cxWatchOnce` (the change since the last look -> phone_events ringing / outgoing / answered / ended / missed, call "3cxcc-<callid>", for
+  agents whose desk line is the dn@domain - `mitPhone3cxLiveEvent`; calls seen kept in mit_settings phone3cx_<id>_live, live_at, live_error).
+  `mitPhone3cxWatchRun($seconds)` polls every MIT_PHONE_3CX_POLL_SECONDS (2) under the 'phone3cx_watch' lock (re-reads settings every 30 s, a failing
+  system rests 30 s); started in the background by cron job `mit_3cx_watch` (every minute, `cron/mit_3cx_watch.php` -> `mitPhone3cxWatchInBackground`
+  -> `scripts/mit_3cx_watch_worker.php`, MIT_PHONE_3CX_WATCH_SECONDS 285; not_in_use without a live system). While live reading is fresh
+  (`mitPhone3cxLiveFresh`, 120 s) the call journal's after-the-call pop stands down. Setup window: state `[data-mit-phone-3cx-live]`
+  (off / no_key / waiting / working / failing), Test (`mit_3cx_test` -> `mitPhone3cxApiTest`). Development mode lets it read (GET + the token POST).
+  Stand-in `tests/mocks/3cx` (no constant - the system's address is http://127.0.0.1/3cx-mock/index.php; /_call, /_hangup, /_expire, /_dns).
+  Scenario `scenario-phone-3cx-live.php`, smoke: last test of 38 (a ringing call pops up on the dashboard).
 - AI helper and ITFlow's Knowledge Base (Nov 22, 26.12.1 - the user's request: Ask Bob reads the new Knowledge Base; Write up can save to it,
   published or draft). Library: M070 `mit_ai_sources.kb_article_id` (UNIQUE, FK kb_articles CASCADE); `mitAiKbColumn` / `mitAiKbReady` (kbOn() + the
   column), `mitAiKbSource` - published (`kb_article_published_at` set), unarchived articles only (the user's choice), client 0 (any agent with Support view

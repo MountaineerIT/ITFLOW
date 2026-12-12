@@ -70,6 +70,18 @@ ob_start();
     </ul>
     <p class="small text-body-secondary mb-3">Turned on and off in this system's Edit window. For the 3CX app to open ITFlow as a call comes in, turn on opening the contact in the 3CX app's CRM settings.</p>
 
+    <?php [$mit_live_state, $mit_live_text] = mitPhone3cxLiveState($row); ?>
+    <h6 class="fw-semibold"><i class="fas fa-fw fa-bell text-secondary me-1"></i>Pop while ringing (3CX Enterprise)</h6>
+    <p class="small mb-2">With 3CX's Call Control API, ITFlow watches your agents' extensions every 2 seconds and pops a call up for its agent as it rings. In 3CX's admin console go to <strong>Integrations &gt; API</strong>, add one with <strong>Call Control Access</strong> ticked and your agents' extensions added, then put its client ID and key in this system's Edit window. This server must be able to reach <?= phoneWebUrl($row) !== '' ? '<code>' . escapeHtml(phoneWebUrl($row)) . '</code>' : 'its address' ?>.</p>
+    <div class="small mb-2" data-mit-phone-3cx-live="<?= $mit_live_state ?>">
+        <i class="fas fa-fw <?= $mit_live_state === 'working' ? 'fa-check-circle text-success' : ($mit_live_state === 'failing' ? 'fa-exclamation-triangle text-danger' : 'fa-info-circle text-secondary') ?> me-1"></i><?= escapeHtml($mit_live_text) ?>
+    </div>
+    <?php if (mitPhone3cxApiKey($row)) { ?>
+        <a class="btn btn-sm btn-outline-secondary mb-3" data-mit-phone-3cx-test href="post.php?mit_3cx_test=<?= $phone_system_id ?>&csrf_token=<?= escapeHtml($_SESSION['csrf_token']) ?>"><i class="fas fa-plug me-2"></i>Test the API key</a>
+    <?php } else { ?>
+        <div class="mb-3"></div>
+    <?php } ?>
+
     <h6 class="fw-semibold"><i class="fas fa-fw fa-phone text-secondary me-1"></i>Desk phones <?= $mit_on['phones'] ? '' : '<span class="badge text-bg-secondary ms-1">Off</span>' ?></h6>
     <p class="small mb-2">Yealink phones can tell ITFlow about themselves and their calls - each becomes a Phone asset, and a call on an agent's phone pops up for them as it rings. 3CX writes the phones' settings, so add these lines to a copy of 3CX's Yealink phone template (or to one phone's <strong>Features &gt; Action URL</strong>):</p>
     <?= $mit_copy('mit3cxYealink', implode("\n", $mit_yealink)) ?>
