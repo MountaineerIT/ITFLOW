@@ -1,6 +1,6 @@
 <?php
 /*
- * 3CX "Pop while ringing" (26.12.10.1 - functions/mit_phone_3cx.php, the user's office has 3CX Enterprise): ITFlow signs in to 3CX's Call Control API
+ * 3CX "Pop while ringing" (26.12.10.2 - functions/mit_phone_3cx.php, the user's office has 3CX Enterprise): ITFlow signs in to 3CX's Call Control API
  * (client credentials), reads the watched extensions' calls (GET /callcontrol) and turns each change into ITFlow's own pop-up events - ringing,
  * answered, ended / missed, dialled out - for the agent whose desk line the extension is, so js/phone_pop.js shows the call while it rings. Against the
  * 3CX stand-in (tests/mocks/3cx): the API key is kept encrypted, a turned-down key and an unreachable 3CX say why, an expired token signs in again,

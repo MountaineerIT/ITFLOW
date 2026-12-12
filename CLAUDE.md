@@ -2038,10 +2038,11 @@ model: see DEPLOYMENT.md.
   `$mit_hold` (now also the email condition: `!$mit_hold && config_smtp_provider`), `mitRecurringDraftWhy` (agent/recurring_invoice.php: `$send_to`
   emptied, Sending line `[data-mit-recurring-draft-why]`). QuickBooks: `autopayPastDue` returns nothing while `mitQboAutopayBlocked` and skips invoices
   `mitQboTakesPayments` (two lines in functions/billing_pay.php). Scenarios `scenario-recurring-drafts.php`, `scenario-qbo-past-due.php`, smoke 48.
+  Promoted to production Dec 12 (PR MountaineerIT/ITFLOW#57, practice update skipped - the user's choice); numbering goes on at 26.12.10.2.
   Side menu (Dec 11, the user's choice): ITFlow's Timesheets entry moved out of TOOLS under a TIME heading of our own (`[data-mit-nav-time]`) just
   before it - in agent/includes/side_nav.php the Timesheets block now comes before the TOOLS heading, whose condition no longer counts Timesheets. Smoke:
   last test of 87.
-- 3CX phone system (Dec 12, 26.12.10.1 - the user's office 3CX, latest version; the user chose: work as ITFlow's phone systems do, each feature
+- 3CX phone system (Dec 12, 26.12.10.2 - the user's office 3CX, latest version; the user chose: work as ITFlow's phone systems do, each feature
   switchable): `functions/mit_phone_3cx.php` (ours, required from functions.php), no tables. A kind `mit3cx` added to ITFlow's phoneSystemKinds()
   (one `+ mitPhoneSystemKinds()` line in functions/phone.php). 3CX can't send FreeSWITCH call records, so it uses its server-side CRM template:
   `mitPhone3cxTemplate($system)` (downloaded from the Setup window - GET `mit_3cx_template` in `admin/post/mit_phone_3cx.php`, audit-logged; uploaded
