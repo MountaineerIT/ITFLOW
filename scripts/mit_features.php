@@ -266,7 +266,7 @@ return [
     'timesheets' => [
         'name' => 'On ITFlow\'s timesheets: mileage and purchases paid with payroll, purchases on tickets, time zone history',
         'files' => ['functions/mit_ts_zones.php', 'functions/mit_reimbursements.php', 'agent/modals/mit_reimburse/*.php', 'agent/post/mit_reimbursements.php', 'agent/mit_receipt.php', 'cron/mit_timesheets.php',
-            'functions/mit_ts_entries.php', 'agent/mit_ts_entries_ajax.php', 'agent/js/mit_ts_entries.js', 'functions/mit_holidays.php', 'admin/post/mit_holidays.php', 'admin/modals/mit_holidays/*.php', 'functions/mit_ts_employment.php'],
+            'functions/mit_ts_entries.php', 'agent/mit_ts_entries_ajax.php', 'agent/js/mit_ts_entries.js', 'functions/mit_holidays.php', 'admin/post/mit_holidays.php', 'admin/modals/mit_holidays/*.php', 'functions/mit_ts_employment.php', 'agent/mit_ts_zone_ajax.php', 'agent/js/mit_ts_zone.js'],
         'tests' => ['tests/smoke/29-payroll-payback.spec.js', 'tests/smoke/76-trip-locks.spec.js', 'tests/smoke/09-note-times.spec.js', 'tests/smoke/39-holiday-edit.spec.js', 'tests/smoke/05-ts-employment.spec.js', 'tests/scenarios/scenario-ts-*.php', 'tests/scenarios/scenario-holiday-edit.php'],
         'assumes' => [
             'ITFlow\'s timesheets (functions/timesheets.php, 26.12.9): timesheetDecide approves / sends back, timesheetReopen reopens (our pay-back lines in both); timesheetLocalDate and timesheetReplyRows date ticket time (our zone lines); timesheetPayBackBox / timesheetPayBackState show what they paid for themselves.',

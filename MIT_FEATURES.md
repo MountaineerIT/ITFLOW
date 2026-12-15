@@ -27,7 +27,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 | [Procurement (to order, POs, receiving, ticket parts, parts on To Bill, vendor bills)](#procurement) | 12 | 12 | 38 | 22 | 131 | 24 |
 | [Quick ticket (top-bar window: client, contact, issue; the contact's open tickets; timer started)](#quick_ticket) | 0 | 1 | 0 | 0 | 0 | 0 |
 | [More bulk actions on the invoices list (mark sent / paid, send by email, cancel, delete)](#invoice_bulk) | 0 | 1 | 0 | 0 | 0 | 0 |
-| [On ITFlow's timesheets: mileage and purchases paid with payroll, purchases on tickets, time zone history](#timesheets) | 13 | 13 | 71 | 16 | 86 | 22 |
+| [On ITFlow's timesheets: mileage and purchases paid with payroll, purchases on tickets, time zone history](#timesheets) | 15 | 13 | 76 | 17 | 86 | 22 |
 | [QuickBooks Online (approvals, batches, locks, payments back)](#qbo) | 16 | 17 | 17 | 16 | 77 | 45 |
 | [3CX phone system (CRM template: caller names, call records, pop-ups; Call Control API: pop while ringing; switches)](#phone_3cx) | 8 | 3 | 25 | 8 | 26 | 9 |
 | [Usage billing (counts on recurring lines, connectors, API)](#usage) | 13 | 4 | 19 | 15 | 53 | 9 |
@@ -885,9 +885,9 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 **Hooks in ITFlow's files**
 
 - `admin/database_updates/4.5.9.php`: mit_settings, mit_timesheets
-- `admin/modals/user/user_form.php`: mitTsEmploymentField
+- `admin/modals/user/user_form.php`: mitTsEmploymentField, mitTsZoneUserField
 - `admin/post/settings_timesheet.php`: mitReimbSettingsSave
-- `admin/post/users.php`: mitTsEmploymentInviteSave, mitTsEmploymentSave, mit_employment
+- `admin/post/users.php`: mitTsEmploymentInviteSave, mitTsEmploymentSave, mitTsZoneUserSave, mit_employment, mit_zone
 - `admin/settings_timesheet.php`: mitReimbSettingsSection
 - `admin/sla.php`: mitHolidayEditButton, mit_holidays
 - `agent/ajax.php`: mit_ticket_layout
@@ -895,7 +895,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `agent/modals/trip/trip_form.php`: mitReimbTripRateNote
 - `agent/post/trip.php`: mitReimbTripLocked, mitReimbTripWhyLocked, mit_held, mit_value, mit_why
 - `agent/ticket.php`: mitReimbMenuItem, mitReimbTicketCard, mit_ticket_layout
-- `agent/timesheet.php`: mitTsEntrySet, mit_ts_entries
+- `agent/timesheet.php`: mitTsEntrySet, mitTsZoneNotice, mit_ts_entries
 - `agent/user/post/profile.php`: mitTsEmploymentSave, mit_ts_employment, mit_employment
 - `agent/user/user_preferences.php`: mitTsEmploymentField
 - `api/v1/enforce_api_rbac.php`: mit_reimbursements, mit_ticket_parts, mit_timesheets
@@ -910,7 +910,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 **ITFlow functions it calls**
 
 - `cron/includes/cron_lock.php`: cronJobStop
-- `functions/app.php`: getFieldById
+- `functions/app.php`: getFieldById, staticFileUrl
 - `functions/auth.php`: hasClientAccess, lookupUserPermission
 - `functions/billing.php`: billingMoney, paymentAccounts
 - `functions/calendar.php`: calendarIsDate
@@ -928,9 +928,9 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `functions/timesheet_leave.php`: leaveTimesheetBox
 - `functions/timesheets.php`: timesheetClosuresChanged, timesheetCodes, timesheetDates, timesheetDayLock, timesheetForget, timesheetLocalDate, timesheetLock, timesheetLockedDates, timesheetMayCorrect, timesheetMaySee, timesheetNotifyChanged, timesheetPeople, timesheetPeriodFor, timesheetPeriodFromRequest, timesheetPeriodShift, timesheetPerson, timesheetReplyTimeLock, timesheetSettings, timesheetSheet, timesheetToday, timesheetUnlock, timesheetUsers, timesheetUsersWithActivity, timesheetViewDays, timesheetViewSummary, timesheetWho, timesheetWhyLocked
 - `functions/trips.php`: tripClaim, tripRules
-- `functions/user_timezone.php`: timezoneCompany, timezoneConvert, timezoneOwn
+- `functions/user_timezone.php`: timezoneCompany, timezoneConvert, timezoneField, timezoneName, timezoneOf, timezoneOwn, timezoneSave
 
-**ITFlow tables** accounts, business_holidays, categories, clients, companies, expenses, reimbursements, settings, ticket_replies, tickets, timesheet_entries, timesheet_people, timesheets, trips, users, vendors
+**ITFlow tables** accounts, business_holidays, categories, clients, companies, credentials, expenses, reimbursements, settings, ticket_replies, tickets, timesheet_entries, timesheet_people, timesheets, trips, users, vendors
 
 **ITFlow columns** account_archived_at, account_id, account_name, category_archived_at, category_id, category_name, category_type, charge_code_closure_fill, client_id, client_name, company_currency, company_id, config_enable_cron, config_mileage_rate, expense_account_id, expense_amount, expense_archived_at, expense_category_id, expense_client_id, expense_currency_code, expense_date, expense_description, expense_id, expense_paid_by, expense_receipt, expense_reference, expense_reimbursement_id, expense_vendor_id, holiday_date, holiday_id, holiday_name, invoice_id, reimbursement_date, reimbursement_expense_id, reimbursement_id, reimbursement_reference, reimbursement_user_id, round_trip, ticket_client_id, ticket_closed_at, ticket_id, ticket_number, ticket_prefix, ticket_reply_archived_at, ticket_reply_by, ticket_reply_created_at, ticket_reply_id, ticket_reply_ticket_id, ticket_reply_time_worked, ticket_reply_type, ticket_reply_work_end, ticket_reply_work_start, ticket_subject, timesheet_entry_charge_code_id, timesheet_entry_date, timesheet_entry_id, timesheet_entry_note, timesheet_entry_source, timesheet_entry_user_id, timesheet_id, timesheet_period_end, timesheet_person_california_from, timesheet_person_keeps, timesheet_person_pay_type, timesheet_person_user_id, timesheet_status, timesheet_user_id, trip_archived_at, trip_client_id, trip_date, trip_destination, trip_expense_id, trip_id, trip_miles, trip_own_vehicle, trip_purpose, trip_source, trip_ticket_id, trip_user_id, user_id, user_name, vendor_archived_at, vendor_client_id, vendor_description, vendor_id, vendor_name
 
@@ -940,7 +940,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 
 **"ITFlow does this too" words** payroll, reimburse, mileage, zone_change, paid_back
 
-**Our files** `functions/mit_ts_zones.php`, `functions/mit_reimbursements.php`, `agent/modals/mit_reimburse/reimburse.php`, `agent/post/mit_reimbursements.php`, `agent/mit_receipt.php`, `cron/mit_timesheets.php`, `functions/mit_ts_entries.php`, `agent/mit_ts_entries_ajax.php`, `agent/js/mit_ts_entries.js`, `functions/mit_holidays.php`, `admin/post/mit_holidays.php`, `admin/modals/mit_holidays/holiday_edit.php`, `functions/mit_ts_employment.php`
+**Our files** `functions/mit_ts_zones.php`, `functions/mit_reimbursements.php`, `agent/modals/mit_reimburse/reimburse.php`, `agent/post/mit_reimbursements.php`, `agent/mit_receipt.php`, `cron/mit_timesheets.php`, `functions/mit_ts_entries.php`, `agent/mit_ts_entries_ajax.php`, `agent/js/mit_ts_entries.js`, `functions/mit_holidays.php`, `admin/post/mit_holidays.php`, `admin/modals/mit_holidays/holiday_edit.php`, `functions/mit_ts_employment.php`, `agent/mit_ts_zone_ajax.php`, `agent/js/mit_ts_zone.js`
 
 <a id="qbo"></a>
 ## QuickBooks Online (approvals, batches, locks, payments back) (`qbo`)

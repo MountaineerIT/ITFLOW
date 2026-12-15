@@ -114,6 +114,7 @@ $value = function ($key) use ($form) {
         </div>
         <?= officeUserField($form_user_id ? officeIdForUser($form_user_id) : 0) ?>
         <?= function_exists('mitTsEmploymentField') ? mitTsEmploymentField($form_user_id) : '' // Mountaineer IT: employment (timesheets) ?>
+        <?= function_exists('mitTsZoneUserField') ? mitTsZoneUserField($form_user_id) : '' // Mountaineer IT: their time zone ?>
         <?php if (!$is_new) { ?>
             <?= calendarAgentColorField($form_user_id, 'col-12') ?>
         <?php } ?>

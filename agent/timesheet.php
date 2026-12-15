@@ -113,6 +113,7 @@ $data = [
     <?php if ($status === 'returned') { ?>
         <div class="alert alert-danger py-2"><i class="fas fa-fw fa-undo me-2"></i>Sent back by <?= escapeHtml($sheet['decided_by_name'] ?: 'someone') ?>: <?= escapeHtml($sheet['timesheet_decision_note']) ?></div>
     <?php } ?>
+    <?= function_exists('mitTsZoneNotice') ? mitTsZoneNotice($user_id) : '' // Mountaineer IT: this computer's clock on another zone than the account's ?>
     <?php if ($locked !== '') { ?>
         <div class="alert alert-light border py-2 small"><i class="fas fa-fw fa-lock me-2"></i><?= escapeHtml($locked) ?></div>
     <?php } ?>

@@ -333,6 +333,7 @@ if (isset($_POST['edit_user'])) {
         $changes[] = $office_change;
     }
     if (function_exists('mitTsEmploymentSave') && ($mit_employment = mitTsEmploymentSave($user_id, $_POST)) !== '') { $changes[] = $mit_employment; } // Mountaineer IT: employment (timesheets)
+    if (function_exists('mitTsZoneUserSave') && ($mit_zone = mitTsZoneUserSave($user_id, $_POST)) !== '') { $changes[] = $mit_zone; } // Mountaineer IT: their time zone
 
     logAudit("User", "Edit", "$session_name edited user " . escapeSql($name) . ($changes ? ' - ' . escapeSql(implode(', ', $changes)) : ''), 0, $user_id);
 

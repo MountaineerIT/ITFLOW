@@ -119,3 +119,51 @@ function mitTsEmploymentInviteApply($invite_id, $user_id) {
         mitDeleteSetting($key);
     }
 }
+
+/*
+ * Time zone on the user's account and a check on the timesheet (Dec 15, 26.12.10.4 - the user's report: a tech could not put in Monday's time on
+ * Monday, but could on Tuesday). A person's "today" on their timesheet is on their own time zone (ITFlow's user_settings.user_config_timezone,
+ * timezoneOf); with none set it is the company's, so for someone working ahead of it (Japan) their day is still to come there for most of it and
+ * the work-time boxes of a day still to come are shut. Admins set anyone's zone in Admin > Users > Edit (ITFlow's own field and timezoneSave, which
+ * keeps our zone history - mit_ts_zones.php); the person's own timesheet says when their computer's clock is on another zone, with a button to use it.
+ */
+
+/** Admin > Users > Edit: ITFlow's time zone field for that person (not for a new user - they set their own). */
+function mitTsZoneUserField($user_id, $col = 'col-12') {
+    if (!intval($user_id) || !function_exists('timezoneField')) {
+        return '';
+    }
+    $html = timezoneField($user_id, $col);
+    if ($html === '') {
+        return '';
+    }
+    return str_replace(['<label class="form-label">My time zone</label>', 'When you work away from the company. The calendar, bookings and your booking emails are on your clock.'],
+        ['<input type="hidden" name="mit_ts_zone_present" value="1"><label class="form-label">Time zone</label>',
+            'Where they work, when it isn\'t the company\'s - their timesheet\'s days, the calendar and their booking emails go by it.'], $html);
+}
+
+/** Save it (only when the form had it). Returns words for the audit line. */
+function mitTsZoneUserSave($user_id, array $post) {
+    if (empty($post['mit_ts_zone_present']) || !isset($post['timezone']) || !intval($user_id) || !function_exists('timezoneSave')) {
+        return '';
+    }
+    $before = timezoneOwn($user_id);
+    timezoneSave($user_id, ['timezone' => (string) $post['timezone']]);
+    $zone = (string) $post['timezone'];
+    $after = in_array($zone, timezone_identifiers_list(), true) && $zone !== timezoneCompany() ? $zone : '';
+    return $before === $after ? '' : 'time zone ' . ($after === '' ? 'the company\'s' : $after);
+}
+
+/** The person's own timesheet: a notice (shown by agent/js/mit_ts_zone.js) when their computer's clock is on another zone. */
+function mitTsZoneNotice($user_id) {
+    if (intval($user_id) !== intval($GLOBALS['session_user_id'] ?? 0) || !function_exists('timezoneOf')) {
+        return '';
+    }
+    $zone = timezoneOf($user_id);
+    return '<div class="alert alert-warning py-2 small" data-mit-ts-zone-check data-zone="' . escapeHtml($zone) . '" data-zone-name="' . escapeHtml(timezoneName($zone)) . '"'
+        . ' data-today="' . escapeHtml(timesheetToday($user_id)) . '" data-csrf="' . escapeHtml($_SESSION['csrf_token'] ?? '') . '" hidden>'
+        . '<i class="fas fa-fw fa-globe me-2"></i><span data-mit-ts-zone-text></span> '
+        . '<button type="button" class="btn btn-sm btn-warning ms-2" data-mit-ts-zone-use></button> '
+        . '<a href="/agent/user/user_preferences.php" class="alert-link ms-2">Preferences</a></div>'
+        . '<script src="' . staticFileUrl('/agent/js/mit_ts_zone.js') . '"></script>';
+}
