@@ -49,7 +49,9 @@ function mitTsEmploymentField($user_id, $col = 'col-12') {
         . '<div class="form-check form-switch mt-2"><input type="hidden" name="mit_ts_keeps" value="0">'
         . '<input class="form-check-input" type="checkbox" role="switch" name="mit_ts_keeps" value="1" id="' . $id . '" data-mit-ts-keeps' . ($person['keeps'] ? ' checked' : '') . '>'
         . '<label class="form-check-label" for="' . $id . '">Keeps a timesheet</label></div>'
-        . '<div class="form-text">Timesheets: salaried and contractors get no overtime; contractors are never under the California rules. '
+        . ($user_id ? '<div class="form-text" data-mit-ts-ca="' . ($person['california_from'] !== '' ? 'on' : 'off') . '">California rules: '
+            . ($person['california_from'] !== '' ? 'on from ' . escapeHtml(date('M j, Y', strtotime($person['california_from']))) : 'off') . '</div>' : '')
+        . '<div class="form-text">Timesheets: hourly people are on the California rules, salaried and contractors get no overtime; contractors are never under the California rules. '
         . 'Normal week, approver, hire date and California rules: <a href="/admin/timesheet_people.php" target="_blank" rel="noopener">Timesheets &gt; People</a>.</div>';
     if (!mitTsModuleOn()) {
         $html .= '<div class="form-text text-danger" data-mit-ts-module-off><i class="fas fa-fw fa-exclamation-triangle me-1"></i>Timesheets are switched off, so nobody sees them - '
@@ -77,10 +79,19 @@ function mitTsEmploymentSet($user_id, array $choice) {
     if (!$user_id || !mitTsEmploymentReady()) {
         return '';
     }
+    $had_row = isset(timesheetPeople()[$user_id]);
     $before = timesheetPerson($user_id);
     $pay_type = isset(TIMESHEET_PAY_TYPES[$choice['pay_type'] ?? '']) ? $choice['pay_type'] : 'hourly';
     $keeps = intval($choice['keeps'] ?? 1) ? 1 : 0;
-    $set = "timesheet_person_pay_type = '$pay_type', timesheet_person_keeps = $keeps" . ($pay_type === 'contractor' ? ', timesheet_person_california_from = NULL' : '');
+    $set = "timesheet_person_pay_type = '$pay_type', timesheet_person_keeps = $keeps";
+    $ca_from = '';
+    if ($pay_type === 'contractor') {
+        $set .= ', timesheet_person_california_from = NULL';
+    } elseif ($pay_type === 'hourly' && $before['california_from'] === '' && (!$had_row || $before['pay_type'] !== 'hourly')) {
+        // Hourly people are on the California rules, as in our build - from the start of the pay period they are in now
+        $ca_from = mitTsCaDefaultFrom();
+        $set .= ", timesheet_person_california_from = '$ca_from'";
+    }
     mysqli_query($mysqli, "INSERT INTO timesheet_people SET timesheet_person_user_id = $user_id, $set ON DUPLICATE KEY UPDATE $set");
     timesheetPeople(true);
     $said = [];
@@ -90,7 +101,18 @@ function mitTsEmploymentSet($user_id, array $choice) {
     if ($before['keeps'] !== (bool) $keeps) {
         $said[] = $keeps ? 'keeps a timesheet' : 'keeps no timesheet';
     }
+    if ($ca_from !== '') {
+        $said[] = "California rules from $ca_from";
+    } elseif ($pay_type === 'contractor' && $before['california_from'] !== '') {
+        $said[] = 'California rules off';
+    }
     return implode(', ', $said);
+}
+
+/** The day California rules start for someone put on them now: the first day of the pay period they are in (ITFlow's window used today). */
+function mitTsCaDefaultFrom($user_id = 0) {
+    $start = function_exists('timesheetPeriodFor') ? (string) (timesheetPeriodFor($user_id ? timesheetToday($user_id) : null)['start'] ?? '') : '';
+    return preg_match('/^\d{4}-\d{2}-\d{2}$/', $start) ? $start : date('Y-m-d');
 }
 
 /** Admin > Users > New / Edit and Account > Preferences: save what the form posted. */

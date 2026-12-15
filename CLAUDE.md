@@ -2040,7 +2040,14 @@ model: see DEPLOYMENT.md.
     mit_settings invite_employment_<id> (`mitTsEmploymentInviteSave` after userInviteSave, `mitTsEmploymentInviteApply` - one line in ITFlow's userInviteAccept).
     Writes ITFlow's timesheet_people (contractor clears california_from). M075 switches config_module_enable_timesheets on once where it is off but
     timesheets / timesheet_entries / our old mit_timesheets / mit_time_entries have rows; `mitConsistencySettings` warns when it is off with timesheets kept in
-    60 days. Scenario `scenario-ts-employment.php`, smoke `05-ts-employment.spec.js`.
+    60 days. California rules (the user's report - a tech's Monday had no Work times, Tuesday did: their "from" date was the day it was switched on in
+    ITFlow's People window, which fills in today): M076 gives everyone on the rules under our build (mit_timesheet_people ca_rules 1, or NULL / no row and
+    hourly), not a contractor now, california_from = mit_settings ts_ca_start (else 2000-01-01) where missing or later - 4.5.9 copied only people with a row.
+    `mitTsCaDefaultFrom` (the person's pay period's first day) prefills ITFlow's `admin/modals/timesheet/timesheet_person_edit.php` date (one line) and is the
+    date `mitTsEmploymentSet` gives a new hourly person / one changed to hourly with no rules (as our build's "on for hourly"). Time zone: `mitTsZoneUserField`
+    / `mitTsZoneUserSave` (ITFlow's timezoneField / timezoneSave on Admin > Users > Edit - one line each), `mitTsZoneNotice` (one line in `agent/timesheet.php`:
+    `[data-mit-ts-zone-check]`, `agent/js/mit_ts_zone.js` shows it when the browser's clock differs, "Use <zone>" posts `agent/mit_ts_zone_ajax.php`).
+    Scenario `scenario-ts-employment.php`, smoke `05-ts-employment.spec.js`.
 - ITFlow 26.12.10 (Dec 11, 26.12.10.1 - master, 27 commits; database 4.6.7 -> 4.7.2; merged with 26.12.9.1's unpushed work as one update - the
   user's choice): Finance > Income renamed Payments (agent/payments.php; handlers still agent/post/income.php - our QuickBooks lines there unchanged),
   client local time, credentials in an external vault (4.7.2), autopay pays what is past due (`autopayPastDue` / `autopayPayPastDue`), Managed

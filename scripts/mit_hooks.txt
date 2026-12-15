@@ -36,6 +36,7 @@ hook	admin/modals/phone/phone_system_setup.php	mitPhone3cxSetupFile	2
 hook	admin/modals/phone/phone_system_setup.php	mit_setup	2
 hook	admin/modals/role/role_add.php	mitBoardRoleField	2
 hook	admin/modals/role/role_edit.php	mitBoardRoleField	2
+hook	admin/modals/timesheet/timesheet_person_edit.php	mitTsCaDefaultFrom	2
 hook	admin/modals/user/user_form.php	mitTsEmploymentField	2
 hook	admin/modals/user/user_form.php	mitTsZoneUserField	2
 hook	admin/oauth_microsoft_mail_callback.php	mitMicrosoftTokenFields	2
@@ -625,6 +626,7 @@ ours	admin/database_updates/mountaineerit/M072.php
 ours	admin/database_updates/mountaineerit/M073.php
 ours	admin/database_updates/mountaineerit/M074.php
 ours	admin/database_updates/mountaineerit/M075.php
+ours	admin/database_updates/mountaineerit/M076.php
 ours	admin/database_updates_mountaineerit.php
 ours	admin/includes/mit_calendar_card.php
 ours	admin/includes/mit_changelog_card.php

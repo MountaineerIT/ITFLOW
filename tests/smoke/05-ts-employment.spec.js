@@ -45,3 +45,45 @@ test('Admin > Users sets a tech\'s employment, and the tech keeps their timeshee
         }
     }
 });
+
+test('California rules: the People window starts at the pay period, and earlier days have Work times', async ({ page, browser }, testInfo) => {
+    const errors = watch(page);
+    test.skip(!db.val("SHOW TABLES LIKE 'timesheet_people'"), 'ITFlow\'s timesheets not here');
+    const user = Number(db.val("SELECT user_id FROM users WHERE user_email = 'tech@test.test'"));
+    const before = db.one(`SELECT timesheet_person_pay_type AS pay, timesheet_person_california_from AS ca FROM timesheet_people WHERE timesheet_person_user_id = ${user}`);
+    const periodStart = db.php(`echo timesheetPeriodFor(timesheetToday(${user}))['start'];`).trim();
+    try {
+        db.exec(`UPDATE timesheet_people SET timesheet_person_pay_type = 'hourly', timesheet_person_california_from = NULL WHERE timesheet_person_user_id = ${user}`);
+        await visit(page, 'admin/timesheet_people.php', errors);
+        const modal = await openModal(page, `modals/timesheet/timesheet_person_edit.php?id=${user}`);
+        await expect(modal.locator('input[name="timesheet_person_california_from"]'), 'switching the rules on starts them at the pay period, not today').toHaveValue(periodStart);
+
+        // On the rules from the period's start: a day before today has Work times, as today does
+        db.exec(`UPDATE timesheet_people SET timesheet_person_california_from = ${db.q(periodStart)} WHERE timesheet_person_user_id = ${user}`);
+        const use = testInfo.project.use;
+        const tech = await browser.newContext({ storageState: path.join(__dirname, '.auth', 'tech.json'), baseURL: use.baseURL, ignoreHTTPSErrors: use.ignoreHTTPSErrors });
+        const tpage = await tech.newPage();
+        const terrors = watch(tpage);
+        await visit(tpage, 'agent/timesheet.php', terrors);
+        const days = tpage.locator('.itflow-timesheet-day');
+        await expect(days.first()).toBeVisible();
+        const dates = await days.evaluateAll((els) => els.map((el) => el.dataset.date));
+        const today = db.php(`echo timesheetToday(${user});`).trim();
+        const earlier = dates.filter((d) => d < today && d >= periodStart).pop();
+        for (const d of [today, earlier].filter(Boolean)) {
+            await tpage.locator(`.itflow-timesheet-day[data-date="${d}"]`).click();
+            const panel = tpage.locator('#timesheetDay');
+            await expect(panel.locator('#timesheetDayTitle')).toContainText(new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' }));
+            await expect(panel, `${d} has Work times`).toContainText(/Work times/i);
+            await panel.locator('.btn-close').click();
+            await expect(panel).toBeHidden();
+        }
+        await expectClean(tpage, terrors);
+        await tech.close();
+        await expectClean(page, errors);
+    } finally {
+        if (before) {
+            db.exec(`UPDATE timesheet_people SET timesheet_person_pay_type = ${db.q(before.pay)}, timesheet_person_california_from = ${before.ca ? db.q(before.ca) : 'NULL'} WHERE timesheet_person_user_id = ${user}`);
+        }
+    }
+});

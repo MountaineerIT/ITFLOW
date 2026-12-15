@@ -94,7 +94,7 @@ if (!$person) { ?>
                 </div>
                 <div class="input-group" style="max-width: 16rem">
                     <span class="input-group-text"><i class="fas fa-fw fa-calendar-check"></i></span>
-                    <input type="date" class="form-control" name="timesheet_person_california_from" value="<?= escapeHtml($details['california_from'] ?: date('Y-m-d')) ?>" aria-label="California rules from">
+                    <input type="date" class="form-control" name="timesheet_person_california_from" value="<?= escapeHtml($details['california_from'] ?: (function_exists('mitTsCaDefaultFrom') ? mitTsCaDefaultFrom($user_id) : date('Y-m-d'))) ?>" aria-label="California rules from"><?php // Mountaineer IT: from the start of their pay period, not today ?>
                 </div>
                 <div class="form-text">They type start, meal and end times each day, say why a meal period was missed, late or short, sign their timesheet, and get California overtime, double time and premium pay. Days before the date keep their hours as they were. Never for contractors.</div>
             </div>

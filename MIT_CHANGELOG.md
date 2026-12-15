@@ -6,6 +6,8 @@ CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to
 
 ## 26.12.10.4 - 2026-12-15
 - Employment is back on the user's account: Admin > Users > New / Edit has Hourly / Salaried / Contractor and "Keeps a timesheet" again (since 26.12.9 they were only in Admin > Timesheets > People). An admin sets their own in Account > Preferences. Both edit the same details as Timesheets > People.
+- California rules put back as before 26.12.9: hourly techs had come over with them off (or, switched on again in Timesheets > People, from that day only - so earlier days had no Work times). They start again from the day they first went in; people set off, salaried people not set on and contractors are left alone. Timesheets > People now starts the "from" date at the pay period's first day instead of today, and a new hourly user (or one changed to Hourly) goes on the rules as before.
+- Admin > Users > Edit also has the person's time zone, and a person's own timesheet says when their computer's clock is on another time zone, with a button to use it.
 - Timesheets switched back on where the update left them off while people were keeping timesheets (Admin > Settings > Modules) - techs had lost My Timesheet from their menu. The user window warns when Timesheets are off, and the daily consistency check reports it.
 
 ## 26.12.10.3 - 2026-12-12
