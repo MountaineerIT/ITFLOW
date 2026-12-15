@@ -182,6 +182,11 @@ if (isset($_POST['edit_your_user_preferences'])) {
             ON DUPLICATE KEY UPDATE user_config_timesheet_reminders = $timesheet_reminders");
     }
 
+    // Mountaineer IT: an admin's own employment (functions/mit_ts_employment.php)
+    if (!empty($session_is_admin) && function_exists('mitTsEmploymentSave') && ($mit_employment = mitTsEmploymentSave($session_user_id, $_POST)) !== '') {
+        logAudit('User', 'Edit', "$session_name changed their own timesheet details - " . escapeSql($mit_employment), 0, $session_user_id);
+    }
+
     // Your desk phone - its calls pop up (functions/phone.php)
     if (phoneTablesReady() && array_key_exists('phone_line', $_POST)) {
         $phone_line = phoneLineValue($_POST['phone_line']);

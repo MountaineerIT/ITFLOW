@@ -143,6 +143,8 @@ if (!isset($start_pages[$my_moved['start_page']])) {
                     </div>
                 <?php } ?>
 
+                <?= !empty($session_is_admin) && function_exists('mitTsEmploymentField') ? mitTsEmploymentField($session_user_id) : '' // Mountaineer IT: an admin's own employment (Admin > Users won't edit yourself) ?>
+
                 <?= timezoneField($session_user_id, 'col-12') ?>
 
                 <?= calendarAgentColorField($session_user_id, 'col-12', true) ?>

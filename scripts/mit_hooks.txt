@@ -36,6 +36,7 @@ hook	admin/modals/phone/phone_system_setup.php	mitPhone3cxSetupFile	2
 hook	admin/modals/phone/phone_system_setup.php	mit_setup	2
 hook	admin/modals/role/role_add.php	mitBoardRoleField	2
 hook	admin/modals/role/role_edit.php	mitBoardRoleField	2
+hook	admin/modals/user/user_form.php	mitTsEmploymentField	2
 hook	admin/oauth_microsoft_mail_callback.php	mitMicrosoftTokenFields	2
 hook	admin/oauth_microsoft_mail_callback.php	mit_m365	1
 hook	admin/oauth_microsoft_mail_callback.php	mit_token_fields	4
@@ -56,6 +57,9 @@ hook	admin/post/settings_ticket.php	mitQuickTicketBoardSave	2
 hook	admin/post/settings_ticket.php	mit_changed	4
 hook	admin/post/settings_timesheet.php	mitNotificationsSave	2
 hook	admin/post/settings_timesheet.php	mitReimbSettingsSave	2
+hook	admin/post/users.php	mitTsEmploymentInviteSave	2
+hook	admin/post/users.php	mitTsEmploymentSave	4
+hook	admin/post/users.php	mit_employment	2
 hook	admin/rmm_providers.php	mitNinjaRmmRow	2
 hook	admin/settings.php	mitSettingsSummaries	2
 hook	admin/settings_company.php	mitBrandLogoField	2
@@ -264,7 +268,11 @@ hook	agent/unbilled_time.php	mit_part_value	1
 hook	agent/unbilled_time.php	mit_to_bill	9
 hook	agent/user/post/profile.php	mitSessionRestamp	1
 hook	agent/user/post/profile.php	mitThemeSavePreference	1
+hook	agent/user/post/profile.php	mitTsEmploymentSave	2
+hook	agent/user/post/profile.php	mit_employment	2
+hook	agent/user/post/profile.php	mit_ts_employment	1
 hook	agent/user/user_preferences.php	mitThemePreferenceField	1
+hook	agent/user/user_preferences.php	mitTsEmploymentField	2
 hook	api/phone/hook.php	mitPhone3cxRefusesHook	2
 hook	api/v1/billing_lines.php	mitQboApiCheck	2
 hook	api/v1/clients/delete.php	mitQboClientLock	2
@@ -343,6 +351,7 @@ hook	functions.php	mit_reimbursements	1
 hook	functions.php	mit_reply_times	1
 hook	functions.php	mit_theme	1
 hook	functions.php	mit_ticket_layout	1
+hook	functions.php	mit_ts_employment	1
 hook	functions.php	mit_ts_entries	1
 hook	functions.php	mit_ts_zones	1
 hook	functions.php	mit_usage	1
@@ -477,6 +486,7 @@ hook	functions/timesheets.php	mit_user	2
 hook	functions/timesheets.php	mit_warn	5
 hook	functions/timesheets.php	mit_why	4
 hook	functions/user.php	mitSessionRestamp	1
+hook	functions/user_invite.php	mitTsEmploymentInviteApply	2
 hook	functions/user_timezone.php	mitTsSaveZone	2
 hook	functions/user_timezone.php	mit_ts_zones	1
 hook	guest/guest_ajax.php	mitQboTakesPayments	2
@@ -610,6 +620,7 @@ ours	admin/database_updates/mountaineerit/M071.php
 ours	admin/database_updates/mountaineerit/M072.php
 ours	admin/database_updates/mountaineerit/M073.php
 ours	admin/database_updates/mountaineerit/M074.php
+ours	admin/database_updates/mountaineerit/M075.php
 ours	admin/database_updates_mountaineerit.php
 ours	admin/includes/mit_calendar_card.php
 ours	admin/includes/mit_changelog_card.php
@@ -759,6 +770,7 @@ ours	functions/mit_ticket_layout.php
 ours	functions/mit_ticket_picks.php
 ours	functions/mit_ticket_techs.php
 ours	functions/mit_to_bill.php
+ours	functions/mit_ts_employment.php
 ours	functions/mit_ts_entries.php
 ours	functions/mit_ts_zones.php
 ours	functions/mit_usage.php

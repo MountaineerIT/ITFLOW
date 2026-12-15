@@ -266,18 +266,19 @@ return [
     'timesheets' => [
         'name' => 'On ITFlow\'s timesheets: mileage and purchases paid with payroll, purchases on tickets, time zone history',
         'files' => ['functions/mit_ts_zones.php', 'functions/mit_reimbursements.php', 'agent/modals/mit_reimburse/*.php', 'agent/post/mit_reimbursements.php', 'agent/mit_receipt.php', 'cron/mit_timesheets.php',
-            'functions/mit_ts_entries.php', 'agent/mit_ts_entries_ajax.php', 'agent/js/mit_ts_entries.js', 'functions/mit_holidays.php', 'admin/post/mit_holidays.php', 'admin/modals/mit_holidays/*.php'],
-        'tests' => ['tests/smoke/29-payroll-payback.spec.js', 'tests/smoke/76-trip-locks.spec.js', 'tests/smoke/09-note-times.spec.js', 'tests/smoke/39-holiday-edit.spec.js', 'tests/scenarios/scenario-ts-*.php', 'tests/scenarios/scenario-holiday-edit.php'],
+            'functions/mit_ts_entries.php', 'agent/mit_ts_entries_ajax.php', 'agent/js/mit_ts_entries.js', 'functions/mit_holidays.php', 'admin/post/mit_holidays.php', 'admin/modals/mit_holidays/*.php', 'functions/mit_ts_employment.php'],
+        'tests' => ['tests/smoke/29-payroll-payback.spec.js', 'tests/smoke/76-trip-locks.spec.js', 'tests/smoke/09-note-times.spec.js', 'tests/smoke/39-holiday-edit.spec.js', 'tests/smoke/05-ts-employment.spec.js', 'tests/scenarios/scenario-ts-*.php', 'tests/scenarios/scenario-holiday-edit.php'],
         'assumes' => [
             'ITFlow\'s timesheets (functions/timesheets.php, 26.12.9): timesheetDecide approves / sends back, timesheetReopen reopens (our pay-back lines in both); timesheetLocalDate and timesheetReplyRows date ticket time (our zone lines); timesheetPayBackBox / timesheetPayBackState show what they paid for themselves.',
             'Mileage is ITFlow trips (trip_own_vehicle, tripClaim, config_mileage_rate); purchases are ITFlow expenses (expense_paid_by, expenseReimburse, reimbursementDelete).',
             'Admin > Settings > Timesheets is a settings form (settingsSave with lines from ours); timesheetNotify sends every timesheet notice (our bell / email switches).',
             'The day panel (agent/js/timesheet.js entriesHtml / openDay / refresh / draw) lists ticket entries from timesheetViewDays; timesheetDayLock / timesheetReplyTimeLock / timesheetWhyLocked say what is locked.',
             'Closure days are business_holidays (Admin > SLAs, admin/post/sla.php add_holiday / delete_holiday); timesheetClosuresChanged puts open timesheets right.',
+            'A person\'s pay type / keeps a timesheet are timesheet_people (timesheetPerson / timesheetPeople, TIMESHEET_PAY_TYPES); the module switch is config_module_enable_timesheets (moduleOn); invites are accepted by userInviteAccept.',
         ],
         'watch' => ['trip_own_vehicle', 'tripClaim', 'expenseReimburse', 'reimbursementDelete', 'expense_paid_by', 'config_mileage_rate',
             'function timesheetDecide(', 'function timesheetReopen(', 'function timesheetLocalDate(', 'function timesheetPayBackBox(', 'function timesheetPayBackState(', 'edit_timesheet_settings',
-            'function timesheetNotify(', 'function entriesHtml(', 'function timesheetDayLock(', 'function timesheetReplyTimeLock(', 'function timesheetClosuresChanged(', 'delete_holiday'],
+            'function timesheetNotify(', 'function entriesHtml(', 'function timesheetDayLock(', 'function timesheetReplyTimeLock(', 'function timesheetClosuresChanged(', 'delete_holiday', 'timesheet_person_pay_type', 'config_module_enable_timesheets', 'function userInviteAccept('],
         'overlap' => ['payroll', 'reimburse', 'mileage', 'zone_change', 'paid_back'],
     ],
     'qbo' => [

@@ -492,6 +492,7 @@ function userInviteAccept(array $invite, $token, array $in, &$error = '') {
     if (intval($invite['invite_office_id'] ?? 0)) {
         officeSetUser($user_id, $invite['invite_office_id']); // the main office when theirs was removed since
     }
+    if (function_exists('mitTsEmploymentInviteApply')) { mitTsEmploymentInviteApply($invite_id, $user_id); } // Mountaineer IT: employment chosen with the invite
     if (!intval($invite['role_is_admin'])) {
         $access = userInviteClientAccess($invite);
         userSetClientAccess($user_id, array_fill_keys(array_keys($access['allow']), 'allow') + array_fill_keys(array_keys($access['deny']), 'deny'));

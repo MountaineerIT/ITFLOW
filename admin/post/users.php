@@ -66,6 +66,7 @@ if (isset($_POST['add_user'])) {
         $saved = userInviteSave(['name' => $name, 'email' => $email, 'role_id' => $role_id, 'force_mfa' => $force_mfa,
             'access' => intval($role['role_is_admin']) ? [] : ($_POST['client_permission'] ?? []), 'office_id' => $_POST['office_id'] ?? 0], $_FILES['avatar'] ?? null);
         $invite_id = $saved['invite_id'];
+        if (function_exists('mitTsEmploymentInviteSave')) { mitTsEmploymentInviteSave($invite_id, $_POST); } // Mountaineer IT: employment, set when they accept
         $mail = userInviteMailReady();
         $send_error = '';
         $sent = userInviteSend($invite_id, $mail, $send_error);
@@ -129,6 +130,7 @@ if (isset($_POST['add_user'])) {
 
     $service_change = serviceAccountSave($user_id, $_POST);
     officeUserSave($user_id, $_POST);
+    if (function_exists('mitTsEmploymentSave')) { mitTsEmploymentSave($user_id, $_POST); } // Mountaineer IT: employment (timesheets)
 
     logAudit("User", "Create", "$session_name created user " . escapeSql($name) . ($service_change !== '' ? ' as an API / service account' : ''), 0, $user_id);
 
@@ -330,6 +332,7 @@ if (isset($_POST['edit_user'])) {
     if ($office_change !== '') {
         $changes[] = $office_change;
     }
+    if (function_exists('mitTsEmploymentSave') && ($mit_employment = mitTsEmploymentSave($user_id, $_POST)) !== '') { $changes[] = $mit_employment; } // Mountaineer IT: employment (timesheets)
 
     logAudit("User", "Edit", "$session_name edited user " . escapeSql($name) . ($changes ? ' - ' . escapeSql(implode(', ', $changes)) : ''), 0, $user_id);
 

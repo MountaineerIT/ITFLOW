@@ -241,6 +241,11 @@ function mitConsistencyAiHelper(callable $add) {
 
 /** Settings our features need from ITFlow's. */
 function mitConsistencySettings(callable $add) {
+    // Timesheets switched off while people keep them (26.12.10.4 - after 26.12.9 the techs lost theirs from the menu)
+    if (mitConsistencyTable('timesheets') && intval(mitConsistencyRows("SELECT config_module_enable_timesheets AS on_now FROM settings WHERE company_id = 1")[0]['on_now'] ?? 1) === 0
+        && mitConsistencyRows("SELECT 1 FROM timesheets WHERE timesheet_period_end >= CURDATE() - INTERVAL 60 DAY LIMIT 1")) {
+        $add('Settings', 'warn', 'Timesheets are switched off (Admin > Settings > Modules) but people kept them in the last 60 days - nobody can see or fill in theirs.');
+    }
     if (function_exists('mitReimbViaPayroll') && mitReimbReady() && moduleOn('timesheets') && mitReimbItflowPaysBack()) {
         if (mitReimbItflowRate() <= 0) {
             $add('Settings', 'warn', 'ITFlow\'s mileage rate (Paid back a mile) is not set - Log a trip has no "In their own vehicle" switch, so no trip is paid back. Set it in Admin > Settings > Billing.');

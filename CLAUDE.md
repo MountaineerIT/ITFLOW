@@ -2032,6 +2032,15 @@ model: see DEPLOYMENT.md.
     mit_billing_discounts - percent 0; an invoice falls back to its recurring invoice's, then the quote's) - picker `mitDiscountAccountField` under the
     Discount box in billing_form.php while QuickBooks is connected, saved / copied by one line each in agent/post/invoice.php, quote.php,
     recurring_invoice.php; `mitQboDiscountLine` posts to its category's account, else "Discounts go to". Scenario `scenario-qbo-discount-account.php`, smoke 91.
+  - Employment on the user's account (Dec 15, 26.12.10.4 - the user's report: after the update no pay type in user accounts and techs couldn't find their
+    timesheet): `functions/mit_ts_employment.php` - `mitTsEmploymentField` (Employment select `mit_pay_type` + "Keeps a timesheet" `mit_ts_keeps`,
+    `[data-mit-ts-employment]`, a red note `[data-mit-ts-module-off]` while ITFlow's Timesheets module is off) - one line after officeUserField in
+    `admin/modals/user/user_form.php`, and for an admin's own account in `agent/user/user_preferences.php` (saved in `agent/user/post/profile.php`, audit line);
+    `mitTsEmploymentSave` - one line each in `admin/post/users.php` add_user / edit_user (edit adds its words to `$changes`); an invite keeps the choice in
+    mit_settings invite_employment_<id> (`mitTsEmploymentInviteSave` after userInviteSave, `mitTsEmploymentInviteApply` - one line in ITFlow's userInviteAccept).
+    Writes ITFlow's timesheet_people (contractor clears california_from). M075 switches config_module_enable_timesheets on once where it is off but
+    timesheets / timesheet_entries / our old mit_timesheets / mit_time_entries have rows; `mitConsistencySettings` warns when it is off with timesheets kept in
+    60 days. Scenario `scenario-ts-employment.php`, smoke `05-ts-employment.spec.js`.
 - ITFlow 26.12.10 (Dec 11, 26.12.10.1 - master, 27 commits; database 4.6.7 -> 4.7.2; merged with 26.12.9.1's unpushed work as one update - the
   user's choice): Finance > Income renamed Payments (agent/payments.php; handlers still agent/post/income.php - our QuickBooks lines there unchanged),
   client local time, credentials in an external vault (4.7.2), autopay pays what is past due (`autopayPastDue` / `autopayPayPastDue`), Managed

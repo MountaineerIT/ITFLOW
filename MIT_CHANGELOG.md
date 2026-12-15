@@ -4,6 +4,10 @@ Version = ITFlow's release + our iteration (26.10.1, 26.10.2 ...). It goes up wi
 again at .1 when an ITFlow release is merged. Newest first. Shown under Admin > Update. (ITFlow's own release notes are
 CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to develop since 15 October 2026.
 
+## 26.12.10.4 - 2026-12-15
+- Employment is back on the user's account: Admin > Users > New / Edit has Hourly / Salaried / Contractor and "Keeps a timesheet" again (since 26.12.9 they were only in Admin > Timesheets > People). An admin sets their own in Account > Preferences. Both edit the same details as Timesheets > People.
+- Timesheets switched back on where the update left them off while people were keeping timesheets (Admin > Settings > Modules) - techs had lost My Timesheet from their menu. The user window warns when Timesheets are off, and the daily consistency check reports it.
+
 ## 26.12.10.3 - 2026-12-12
 - NinjaOne moved into Admin > Integrations > RMM Providers: it has a row there beside ITFlow's own RMM providers (organizations mapped, assets, last sync, Open), and its page now sits under the RMM Providers tab instead of a tab of its own. Nothing about how it syncs changed.
 
