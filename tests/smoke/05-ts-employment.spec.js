@@ -87,3 +87,39 @@ test('California rules: the People window starts at the pay period, and earlier 
         }
     }
 });
+
+test('a timesheet says when this computer is on another time zone, and Admin > Users sets a person\'s zone', async ({ page, browser }, testInfo) => {
+    const errors = watch(page);
+    test.skip(!db.val("SHOW COLUMNS FROM user_settings LIKE 'user_config_timezone'"), 'ITFlow\'s own time zones not here');
+    const user = Number(db.val("SELECT user_id FROM users WHERE user_email = 'tech@test.test'"));
+    const zoneBefore = db.val(`SELECT user_config_timezone FROM user_settings WHERE user_id = ${user}`);
+    const use = testInfo.project.use;
+    try {
+        db.exec(`UPDATE user_settings SET user_config_timezone = NULL WHERE user_id = ${user}`);
+        // A computer in Tokyo, the account on the company's zone: the notice
+        for (const [zone, shown] of [['Asia/Tokyo', true], ['America/Los_Angeles', false]]) {
+            const ctx = await browser.newContext({ storageState: path.join(__dirname, '.auth', 'tech.json'), baseURL: use.baseURL, ignoreHTTPSErrors: use.ignoreHTTPSErrors, timezoneId: zone });
+            const tpage = await ctx.newPage();
+            await visit(tpage, 'agent/timesheet.php', watch(tpage));
+            const notice = tpage.locator('[data-mit-ts-zone-check]');
+            if (shown) {
+                await expect(notice, 'a computer on Tokyo time is told').toBeVisible();
+                await expect(notice).toContainText('Asia/Tokyo'.replace('_', ' '));
+            } else {
+                await expect(notice, 'a computer on the company\'s time is not').toBeHidden();
+            }
+            await ctx.close();
+        }
+        // Admin > Users > Edit has the zone; saving it sets theirs
+        await visit(page, 'admin/users.php', errors);
+        const modal = await openModal(page, `modals/user/user_edit.php?id=${user}`, 'lg');
+        await expect(modal.locator('select[name="timezone"]'), 'the user\'s time zone is on Admin > Users > Edit').toHaveCount(1);
+        await fillForm(modal, { timezone: 'Asia/Tokyo' });
+        await submit(modal, 'edit_user');
+        expect(db.val(`SELECT user_config_timezone FROM user_settings WHERE user_id = ${user}`)).toBe('Asia/Tokyo');
+        expect(db.val(`SELECT log_description FROM logs WHERE log_type = 'User' AND log_action = 'Edit' AND log_entity_id = ${user} ORDER BY log_id DESC LIMIT 1`)).toContain('time zone Asia/Tokyo');
+        await expectClean(page, errors);
+    } finally {
+        db.exec(`UPDATE user_settings SET user_config_timezone = ${zoneBefore ? db.q(zoneBefore) : 'NULL'} WHERE user_id = ${user}`);
+    }
+});
