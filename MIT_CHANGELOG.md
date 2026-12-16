@@ -4,6 +4,26 @@ Version = ITFlow's release + our iteration (26.10.1, 26.10.2 ...). It goes up wi
 again at .1 when an ITFlow release is merged. Newest first. Shown under Admin > Update. (ITFlow's own release notes are
 CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to develop since 15 October 2026.
 
+## 26.12.10.4 - 2026-12-15
+- Employment is back on the user's account: Admin > Users > New / Edit has Hourly / Salaried / Contractor and "Keeps a timesheet" again (since 26.12.9 they were only in Admin > Timesheets > People). An admin sets their own in Account > Preferences. Both edit the same details as Timesheets > People.
+- California rules put back as before 26.12.9: hourly techs had come over with them off (or, switched on again in Timesheets > People, from that day only - so earlier days had no Work times). They start again from the day they first went in; people set off, salaried people not set on and contractors are left alone. Timesheets > People now starts the "from" date at the pay period's first day instead of today, and a new hourly user (or one changed to Hourly) goes on the rules as before.
+- Admin > Users > Edit also has the person's time zone, and a person's own timesheet says when their computer's clock is on another time zone, with a button to use it.
+- Diagrams reopen for editing: clicking a diagram file's name opens it in the editor (it opened the file's Details window, which had no way to edit it), the Details window has an Edit diagram button, and a diagram renamed without ".drawio" in its name still opens as one.
+- Timesheets switched back on where the update left them off while people were keeping timesheets (Admin > Settings > Modules) - techs had lost My Timesheet from their menu. The user window warns when Timesheets are off, and the daily consistency check reports it.
+
+## 26.12.10.3 - 2026-12-12
+- NinjaOne moved into Admin > Integrations > RMM Providers: it has a row there beside ITFlow's own RMM providers (organizations mapped, assets, last sync, Open), and its page now sits under the RMM Providers tab instead of a tab of its own. Nothing about how it syncs changed.
+
+## 26.12.10.2 - 2026-12-12
+- 3CX joins ITFlow's phone systems (Admin > Integrations > Phone Systems > New Phone System > 3CX). Download its CRM template from the Setup window and add it in 3CX (Integrations > CRM). Then:
+  - 3CX's app and phones show who is calling - the contact and their client.
+  - Every call is kept in ITFlow when it ends - on the Calls page and the contact, with Add to Ticket and the missed calls count.
+  - The 3CX app can open ITFlow as a call comes in: who it is, their open tickets and New Ticket.
+  - The agent who took a call gets ITFlow's pop-up when it ends, with Add to Ticket (each agent picks their extension under Preferences > My desk phone).
+  - Yealink desk phones can report to ITFlow too (starts off - 3CX's phone template has to be changed).
+  - With 3CX Enterprise, a call can pop up in ITFlow while it is still ringing: add the API key made in 3CX (Integrations > API, Call Control Access, your agents' extensions) to the system's Edit window - ITFlow watches the extensions every 2 seconds. Test it from the Setup window.
+  - Each of these has its own switch in the system's Edit window.
+
 ## 26.12.10.1 - 2026-12-11
 - ITFlow 26.12.10 merged (database 4.6.7 -> 4.7.2). ITFlow's own changes include:
   - Finance > Income is now Finance > Payments (a client's Income tab is Payments too).

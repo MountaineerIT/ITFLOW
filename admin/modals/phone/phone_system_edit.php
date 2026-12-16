@@ -78,6 +78,8 @@ ob_start();
             <div class="form-text">Where you sign in to it, for links to it and to each call's page there with its recording. ITFlow never connects to it.</div>
         </div>
 
+        <?= function_exists('mitPhone3cxEditFields') ? mitPhone3cxEditFields($row) : '' ?><?php // Mountaineer IT - 3CX's switches ?>
+
     </div>
     <div class="modal-footer">
         <button type="submit" name="save_phone_system" class="btn btn-primary fw-bold"><i class="fas fa-check me-2"></i><?= $row ? 'Save' : 'Create' ?></button>

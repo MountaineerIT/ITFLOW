@@ -111,6 +111,7 @@ $csrf = $_SESSION['csrf_token'];
             </div>
         </form>
     </div>
+    <?= $rmm_family === 'rmm' && function_exists('mitNinjaRmmRow') ? mitNinjaRmmRow() : '' ?><?php // Mountaineer IT - NinjaOne, built in ?>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead class="table-light text-nowrap <?php if ($num_rows[0] == 0) { echo "d-none"; } ?>">

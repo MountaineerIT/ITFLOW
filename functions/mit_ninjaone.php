@@ -1094,3 +1094,63 @@ function mitNinjaAssetButton($asset_id, $small = false) {
     return '<a href="' . escapeHtml($device['url']) . '" target="_blank" rel="noopener" class="btn ' . ($small ? 'btn-sm ' : '') . 'btn-outline-primary text-nowrap" data-mit-ninja-asset="' . intval($asset_id) . '" title="Open in NinjaOne">'
         . '<i class="fas fa-fw fa-external-link-alt me-1"></i>NinjaOne</a>' . mitNinjaPageScript();
 }
+
+/* ------------------------------------------------------------------ Under ITFlow's RMM Providers (26.12.10.3) */
+
+/** Our pages that light ITFlow's RMM Providers tab in Admin > Integrations - one line in adminNavGroups (functions/settings.php) */
+function mitRmmAlsoPages() {
+    return ['mit_ninjaone.php'];
+}
+
+/**
+ * NinjaOne's row on ITFlow's RMM Providers page (admin/rmm_providers.php, one line above its table) - built in, not one of ITFlow's provider
+ * kinds: organizations mapped, devices brought in as assets, the last sync, and a link to its own page. HTML.
+ */
+function mitNinjaRmmRow() {
+    global $mysqli;
+    if (!mitNinjaReady()) {
+        return '';
+    }
+    $configured = mitNinjaConfigured();
+    $s = mitNinjaSettings();
+    $count = function ($sql) use ($mysqli) {
+        $row = mysqli_fetch_row(mysqli_query($mysqli, $sql));
+        return intval($row[0] ?? 0);
+    };
+    $orgs = $count("SELECT COUNT(*) FROM mit_ninja_orgs");
+    $mapped = $count("SELECT COUNT(*) FROM mit_ninja_orgs WHERE client_id > 0");
+    $devices = $count("SELECT COUNT(*) FROM mit_ninja_devices WHERE asset_id IS NOT NULL AND asset_id > 0");
+    $run = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT started_at, finished_at, outcome FROM mit_ninja_runs WHERE trigger_kind <> 'preview' ORDER BY run_id DESC LIMIT 1"));
+    $state = !$configured ? 'none' : ($s['sync_on'] ? 'on' : 'off');
+
+    if (!$run) {
+        $last = '<span class="text-body-secondary">Not yet</span>';
+    } elseif (in_array((string) $run['outcome'], ['ok', 'warnings'], true)) {
+        $when = (string) ($run['finished_at'] ?: $run['started_at']);
+        $last = '<span class="text-nowrap" title="' . escapeHtml($when) . '"><i class="fas fa-fw fa-check-circle text-success me-1"></i>' . escapeHtml(timeAgo($when)) . '</span>';
+    } elseif ((string) $run['outcome'] === '' && !$run['finished_at']) {
+        $last = '<span class="text-body-secondary">Running now</span>';
+    } else {
+        $last = '<span class="text-danger-emphasis text-nowrap"><i class="fas fa-fw fa-exclamation-circle me-1"></i>' . ((string) $run['outcome'] === 'problems' ? 'Had problems, ' : 'Didn\'t work, ')
+            . escapeHtml(timeAgo((string) ($run['finished_at'] ?: $run['started_at']))) . '</span>';
+    }
+
+    $html = '<div class="card-header py-2" data-mit-ninja-rmm="' . $state . '"><div class="d-flex flex-wrap align-items-center gap-3">'
+        . '<span class="d-none d-sm-inline-flex itflow-asset-icon itflow-asset-tone-other" aria-hidden="true"><i class="fas fa-satellite-dish"></i></span>'
+        . '<div class="min-w-0 me-auto"><a class="fw-semibold text-body" href="mit_ninjaone.php" data-mit-ninja-rmm-link>NinjaOne</a>'
+        . ' <span class="badge rounded-pill text-bg-light border ms-1" title="Part of this build - its own sync, not one of ITFlow\'s provider kinds">Built in</span>';
+    if ($state === 'off') {
+        $html .= ' <span class="badge rounded-pill text-bg-secondary ms-1" title="Its hourly sync is off - assets keep what it last said">Off</span>';
+    }
+    $html .= '<div class="small text-body-secondary">';
+    $html .= $configured
+        ? $mapped . ' of ' . $orgs . ' organization' . ($orgs === 1 ? '' : 's') . ' mapped &middot; ' . number_format($devices) . ' asset' . ($devices === 1 ? '' : 's') . ' &middot; synced hourly'
+        : 'Not set up - add its API keys to bring its devices in as assets';
+    $html .= '</div></div>';
+    if ($configured) {
+        $html .= '<div class="small d-none d-sm-block" data-mit-ninja-rmm-last>' . $last . '</div>';
+    }
+    $html .= '<a class="btn btn-sm btn-outline-secondary" href="mit_ninjaone.php' . ($configured ? '' : '?tab=settings') . '">'
+        . '<i class="fas fa-' . ($configured ? 'cog' : 'plus') . ' me-1"></i>' . ($configured ? 'Open' : 'Set up') . '</a>';
+    return $html . '</div></div>';
+}

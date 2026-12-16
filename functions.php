@@ -198,6 +198,7 @@ require_once __DIR__ . '/functions/mit_profit.php';
 require_once __DIR__ . '/functions/mit_reimbursements.php'; // mileage and purchases on tickets, paid back with payroll (on ITFlow's timesheets)
 require_once __DIR__ . '/functions/mit_reply_times.php'; // a note's work times on the agent's own clock
 require_once __DIR__ . '/functions/mit_ts_zones.php'; // timesheet time zone history
+require_once __DIR__ . '/functions/mit_ts_employment.php'; // Employment (pay type, keeps a timesheet) on the user's account
 require_once __DIR__ . '/functions/mit_dispatch.php';
 require_once __DIR__ . '/functions/mit_list_views.php';
 require_once __DIR__ . '/functions/mit_cron_health.php';
@@ -210,6 +211,7 @@ require_once __DIR__ . '/functions/mit_notifications.php';
 require_once __DIR__ . '/functions/mit_align.php';
 require_once __DIR__ . '/functions/mit_ai_helper.php';
 require_once __DIR__ . '/functions/mit_diagrams.php';
+require_once __DIR__ . '/functions/mit_phone_3cx.php';
 
 // The connection config.php opened takes the collation the tables have, so that a string the
 // server makes (CAST(x AS CHAR), say) matches them - functions/database_collation.php

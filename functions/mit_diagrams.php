@@ -75,6 +75,10 @@ function mitDiagramFileKind(array $file) {
     if ($ext === 'png' && substr($name, -strlen(MIT_DIAGRAM_SUFFIX)) === MIT_DIAGRAM_SUFFIX) {
         return 'png';
     }
+    // Renamed since without ".drawio" in its name (26.12.10.4): still the description we gave it
+    if ($ext === 'png' && trim((string) ($file['file_description'] ?? '')) === 'draw.io diagram') {
+        return 'png';
+    }
     return '';
 }
 
@@ -434,6 +438,19 @@ function mitDiagramFileMenu(array $item) {
     return '<div class="dropdown-divider"></div>'
         . '<a class="dropdown-item" href="#" data-mit-diagram-edit data-file-id="' . $id . '" data-kind="' . $kind . '"><i class="fas fa-fw fa-project-diagram me-2"></i>Edit diagram</a>'
         . ($count ? '<a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/mit_diagram/versions.php?id=' . $id . '"><i class="fas fa-fw fa-history me-2"></i>Earlier versions <span class="badge text-bg-secondary ms-1">' . $count . '</span></a>' : '');
+}
+
+/** The file's Details window (agent/modals/file/file.php): "Edit diagram" first in its footer, for a diagram file (26.12.10.4 - clicking a file's name opens this window, which had no way to edit it). */
+function mitDiagramDetailsButton(array $file, $archived) {
+    if ($archived || !mitDiagramsCan()) {
+        return '';
+    }
+    $kind = mitDiagramFileKind($file);
+    if ($kind === '') {
+        return '';
+    }
+    return '<button type="button" class="btn btn-success fw-bold" data-mit-diagram-edit data-file-id="' . intval($file['file_id']) . '" data-kind="' . $kind . '">'
+        . '<i class="fas fa-project-diagram me-2"></i>Edit diagram</button>';
 }
 
 require_once __DIR__ . '/mit_diagram_assets.php'; // a network map from the client's assets (26.11.8.11)

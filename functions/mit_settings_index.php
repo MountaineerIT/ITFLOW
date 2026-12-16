@@ -77,7 +77,7 @@ function mitIntegrationPages() {
     if (function_exists('mitAiHelperReady')) {
         $pages[] = ['file' => 'mit_ai_helper.php', 'icon' => 'fa-brain', 'label' => 'AI Helper'];
     }
-    $pages[] = ['file' => 'mit_ninjaone.php', 'icon' => 'fa-satellite-dish', 'label' => 'NinjaOne'];
+    // NinjaOne sits under RMM Providers (mitRmmAlsoPages, mitNinjaRmmRow) - the user's choice, 26.12.10.3
     $pages[] = ['file' => 'mit_qbo.php', 'icon' => 'fa-file-invoice-dollar', 'label' => 'QuickBooks Online'];
     $pages[] = ['file' => 'mit_usage_connectors.php', 'icon' => 'fa-tachometer-alt', 'label' => 'Usage Connectors'];
     $pages[] = ['file' => 'mit_customer_thermometer.php', 'icon' => 'fa-thermometer-half', 'label' => 'Customer Thermometer'];
@@ -86,7 +86,7 @@ function mitIntegrationPages() {
 }
 
 /** Our pages as integrationsOverview() cards - the page plus about, state (on | off | none) and now (what is set up). */
-function mitIntegrationCards() {
+function mitIntegrationCards(array $itflow = []) {
     $about = [
         'mit_ai_helper.php' => 'Ask AI about past tickets, documents and the Knowledge Base, and write them up - behind a password wall.',
         'mit_ninjaone.php' => 'Devices come in as assets, matched to clients by organization, with live status on each asset.',
@@ -132,5 +132,13 @@ function mitIntegrationCards() {
         }
         $cards[] = $page + ['about' => $about[$file] ?? '', 'state' => $state, 'now' => $now];
     }
-    return $cards;
+    // NinjaOne sits under ITFlow's RMM Providers now: its card says so when NinjaOne is set up
+    foreach ($itflow as $i => $card) {
+        if (($card['file'] ?? '') === 'rmm_providers.php' && function_exists('mitNinjaConfigured') && mitNinjaConfigured()) {
+            $itflow[$i]['about'] = rtrim((string) $card['about'], '.') . ', NinjaOne.';
+            $itflow[$i]['state'] = mitNinjaSettings()['sync_on'] ? 'on' : (($card['state'] ?? '') === 'on' ? 'on' : 'off');
+            $itflow[$i]['now'] = trim((string) ($card['now'] ?? '') . ((string) ($card['now'] ?? '') !== '' ? ', ' : '') . 'NinjaOne');
+        }
+    }
+    return array_merge($itflow, $cards);
 }

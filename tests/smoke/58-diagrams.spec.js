@@ -221,3 +221,55 @@ test('diagrams: a map from the client\'s assets, and Draw with AI with a floor p
     made.fileIds.push(aiId);
     await expectClean(page, errors);
 });
+
+// Reopening a saved diagram the ways a person does (26.12.10.4 - the user couldn't): clicking its name opens the editor (it opened ITFlow's Details
+// window, which had no way to edit), the Details window has Edit diagram, and a diagram renamed without ".drawio" is still one.
+test('diagrams: a saved diagram reopens from its name, its Details window, and after a rename', async ({ page }) => {
+    test.skip(!CLIENT, 'no client here');
+    test.skip(!db.val("SHOW TABLES LIKE 'mit_diagram_versions'"), 'M066 not run');
+    test.setTimeout(240000);
+    const errors = watch(page);
+    const name = smokeName('reopen map');
+    await visit(page, `agent/files.php?client_id=${CLIENT}`, errors);
+    await page.locator('button[aria-label="More ways to add"]').click();
+    await page.locator('[data-mit-diagram-new]').click();
+    const start = page.locator('[data-mit-diagram-start-form]');
+    await start.locator('[name=name]').fill(name);
+    await start.locator('[data-mit-ds-go]').click();
+    let { shade, frame } = await editor(page);
+    await addShape(frame, 0);
+    await Promise.all([page.waitForEvent('load'), shade.locator('[data-mit-drawio-save-close]').click()]);
+    const fileId = Number(db.val(`SELECT file_id FROM files WHERE file_name = ${db.q(name + '.drawio.png')} AND file_client_id = ${CLIENT}`) || 0);
+    expect(fileId).toBeGreaterThan(0);
+    made.fileIds.push(fileId);
+
+    // Its name opens the editor, with its shape
+    await page.locator(`a.ajax-modal[data-modal-url="modals/file/file.php?id=${fileId}"]`).first().click();
+    ({ shade, frame } = await editor(page));
+    expect(await shapes(frame), 'clicking the name reopens the diagram').toBe(1);
+    await expect(page.locator('.modal.show'), 'not the Details window').toHaveCount(0);
+    await shade.locator('[data-mit-drawio-close]').click();
+    await expect(shade).toHaveCount(0);
+
+    // The Details window (⋮ > Details) has Edit diagram
+    const row = page.locator('tr').filter({ has: page.locator(`[data-mit-diagram-edit][data-file-id="${fileId}"]`) });
+    await row.locator('[data-bs-toggle="dropdown"]').click();
+    await row.locator(`.dropdown-item[data-modal-url="modals/file/file.php?id=${fileId}"]`).click();
+    const details = page.locator('.modal.show');
+    await details.locator('[data-mit-diagram-edit]').click();
+    ({ shade, frame } = await editor(page));
+    expect(await shapes(frame), 'Edit diagram in the Details window reopens it').toBe(1);
+    await expect(page.locator('.modal.show'), 'the Details window closed for the editor').toHaveCount(0);
+    await shade.locator('[data-mit-drawio-close]').click();
+    await expect(shade).toHaveCount(0);
+
+    // Renamed without ".drawio": still a diagram
+    db.exec(`UPDATE files SET file_name = ${db.q(name + ' renamed.png')} WHERE file_id = ${fileId}`);
+    await visit(page, `agent/files.php?client_id=${CLIENT}`, errors);
+    await expect(page.locator(`[data-mit-diagram-edit][data-file-id="${fileId}"]`), 'a renamed diagram keeps Edit diagram').toHaveCount(1);
+    await page.locator(`a.ajax-modal[data-modal-url="modals/file/file.php?id=${fileId}"]`).first().click();
+    ({ shade, frame } = await editor(page));
+    expect(await shapes(frame)).toBe(1);
+    await shade.locator('[data-mit-drawio-close]').click();
+    await expectClean(page, errors);
+});

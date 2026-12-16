@@ -18,9 +18,10 @@ test('admin menus: our settings pages in Settings, our integrations as Integrati
         await expect(page.locator(`.app-sidebar a[href="/admin/${file}"]`), `admin menu: ${file}`).toHaveCount(1);
     }
     await visit(page, 'admin/integrations.php', errors);
-    for (const file of ['mit_ninjaone.php', 'mit_qbo.php', 'mit_align.php', 'mit_ai_helper.php']) {
+    for (const file of ['mit_qbo.php', 'mit_align.php', 'mit_ai_helper.php']) {
         await expect(page.locator(`a.nav-link[href="${file}"]`), `Integrations tab: ${file}`).toHaveCount(1);
     }
+    await expect(page.locator('a.nav-link[href="mit_ninjaone.php"]'), 'NinjaOne is under RMM Providers, no tab of its own (26.12.10.3)').toHaveCount(0);
     await expectClean(page, errors);
 });
 

@@ -266,18 +266,19 @@ return [
     'timesheets' => [
         'name' => 'On ITFlow\'s timesheets: mileage and purchases paid with payroll, purchases on tickets, time zone history',
         'files' => ['functions/mit_ts_zones.php', 'functions/mit_reimbursements.php', 'agent/modals/mit_reimburse/*.php', 'agent/post/mit_reimbursements.php', 'agent/mit_receipt.php', 'cron/mit_timesheets.php',
-            'functions/mit_ts_entries.php', 'agent/mit_ts_entries_ajax.php', 'agent/js/mit_ts_entries.js', 'functions/mit_holidays.php', 'admin/post/mit_holidays.php', 'admin/modals/mit_holidays/*.php'],
-        'tests' => ['tests/smoke/29-payroll-payback.spec.js', 'tests/smoke/76-trip-locks.spec.js', 'tests/smoke/09-note-times.spec.js', 'tests/smoke/39-holiday-edit.spec.js', 'tests/scenarios/scenario-ts-*.php', 'tests/scenarios/scenario-holiday-edit.php'],
+            'functions/mit_ts_entries.php', 'agent/mit_ts_entries_ajax.php', 'agent/js/mit_ts_entries.js', 'functions/mit_holidays.php', 'admin/post/mit_holidays.php', 'admin/modals/mit_holidays/*.php', 'functions/mit_ts_employment.php', 'agent/mit_ts_zone_ajax.php', 'agent/js/mit_ts_zone.js'],
+        'tests' => ['tests/smoke/29-payroll-payback.spec.js', 'tests/smoke/76-trip-locks.spec.js', 'tests/smoke/09-note-times.spec.js', 'tests/smoke/39-holiday-edit.spec.js', 'tests/smoke/05-ts-employment.spec.js', 'tests/scenarios/scenario-ts-*.php', 'tests/scenarios/scenario-holiday-edit.php'],
         'assumes' => [
             'ITFlow\'s timesheets (functions/timesheets.php, 26.12.9): timesheetDecide approves / sends back, timesheetReopen reopens (our pay-back lines in both); timesheetLocalDate and timesheetReplyRows date ticket time (our zone lines); timesheetPayBackBox / timesheetPayBackState show what they paid for themselves.',
             'Mileage is ITFlow trips (trip_own_vehicle, tripClaim, config_mileage_rate); purchases are ITFlow expenses (expense_paid_by, expenseReimburse, reimbursementDelete).',
             'Admin > Settings > Timesheets is a settings form (settingsSave with lines from ours); timesheetNotify sends every timesheet notice (our bell / email switches).',
             'The day panel (agent/js/timesheet.js entriesHtml / openDay / refresh / draw) lists ticket entries from timesheetViewDays; timesheetDayLock / timesheetReplyTimeLock / timesheetWhyLocked say what is locked.',
             'Closure days are business_holidays (Admin > SLAs, admin/post/sla.php add_holiday / delete_holiday); timesheetClosuresChanged puts open timesheets right.',
+            'A person\'s pay type / keeps a timesheet are timesheet_people (timesheetPerson / timesheetPeople, TIMESHEET_PAY_TYPES); the module switch is config_module_enable_timesheets (moduleOn); invites are accepted by userInviteAccept.',
         ],
         'watch' => ['trip_own_vehicle', 'tripClaim', 'expenseReimburse', 'reimbursementDelete', 'expense_paid_by', 'config_mileage_rate',
             'function timesheetDecide(', 'function timesheetReopen(', 'function timesheetLocalDate(', 'function timesheetPayBackBox(', 'function timesheetPayBackState(', 'edit_timesheet_settings',
-            'function timesheetNotify(', 'function entriesHtml(', 'function timesheetDayLock(', 'function timesheetReplyTimeLock(', 'function timesheetClosuresChanged(', 'delete_holiday'],
+            'function timesheetNotify(', 'function entriesHtml(', 'function timesheetDayLock(', 'function timesheetReplyTimeLock(', 'function timesheetClosuresChanged(', 'delete_holiday', 'timesheet_person_pay_type', 'config_module_enable_timesheets', 'function userInviteAccept('],
         'overlap' => ['payroll', 'reimburse', 'mileage', 'zone_change', 'paid_back'],
     ],
     'qbo' => [
@@ -292,6 +293,19 @@ return [
         ],
         'watch' => ['updateInvoiceStatusFromPayments', 'billingStripeBook', 'recurringInvoiceGenerate', 'productRepriceApply', 'income_import', 'billingTimeInvoice', 'product_category_id', 'invoice_category_id'],
         'overlap' => ['quickbooks', 'qbo', 'xero', 'accounting_sync', 'intuit'],
+    ],
+    'phone_3cx' => [
+        'name' => '3CX phone system (CRM template: caller names, call records, pop-ups; Call Control API: pop while ringing; switches)',
+        'files' => ['functions/mit_phone_3cx.php', 'api/phone/mit_3cx.php', 'agent/mit_phone_3cx_pop.php', 'admin/modals/mit_phone_3cx/*.php', 'admin/post/mit_phone_3cx.php',
+            'scripts/mit_3cx_watch_worker.php', 'cron/mit_3cx_watch.php', 'tests/mocks/3cx/*'],
+        'tests' => ['tests/scenarios/scenario-phone-3cx.php', 'tests/scenarios/scenario-phone-3cx-live.php', 'tests/smoke/38-phone-3cx.spec.js'],
+        'assumes' => [
+            'ITFlow\'s phone systems (functions/phone.php, database 4.1.4): phoneSystemKinds() lists the kinds; api/phone/phone_system.php checks the key and sets $phone_system / $phone_reply; phoneCallSave() takes a call record shaped like phoneCdrParse()\'s.',
+            'phoneWho / phoneCallerName name a number; phoneUsersForLine finds agents by user_config_phone_line (extension@domain); phonePopCalls / phonePopCall draw pop-ups from phone_events (ringing / outgoing / answered / ended / missed).',
+            'The Setup window (admin/modals/phone/phone_system_setup.php) sets $row, $phone_system_id, $name, $heard before its FusionPBX steps; the Edit window and save_phone_system (admin/post/phone.php) use phoneSystemChangeLines for the audit log.',
+        ],
+        'watch' => ['function phoneSystemKinds(', 'function phoneCallSave(', 'function phoneWho(', 'function phoneUsersForLine(', 'function phonePopCall(', 'function phoneDomain(', 'phone_event_at', 'save_phone_system', 'phoneSystemChangeLines'],
+        'overlap' => ['3cx', 'crm_template', 'call_journal'],
     ],
     'usage' => [
         'name' => 'Usage billing (counts on recurring lines, connectors, API)',
