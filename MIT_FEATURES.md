@@ -37,7 +37,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 | [AI helper (library, Ask panel, write-up, local embeddings) - behind the password wall](#ai_helper) | 16 | 14 | 27 | 14 | 53 | 4 |
 | [Bugs & ideas (bug reports and feature requests in the top bar)](#feedback) | 5 | 1 | 5 | 4 | 12 | 7 |
 | [API / service accounts (logins API keys act as - out of every agent list, no browser sign-in)](#service_users) | 1 | 2 | 2 | 1 | 2 | 0 |
-| [Diagrams with draw.io: network and site maps edited inside ITFlow - in Files (editable PNGs, earlier versions kept) and in documents; new ones from the client's assets or drawn by AI](#diagrams) | 61 | 3 | 20 | 14 | 84 | 7 |
+| [Diagrams with draw.io: network and site maps edited inside ITFlow - in Files (editable PNGs, earlier versions kept) and in documents; new ones from the client's assets or drawn by AI](#diagrams) | 61 | 3 | 20 | 14 | 84 | 8 |
 | [Our features through the REST API: service boards, timesheets / payroll, ticket parts, and our fields on ITFlow's ticket / invoice / quote / recurring / contract reads](#api) | 13 | 1 | 21 | 10 | 50 | 12 |
 | [Client profitability: labor cost per agent (with history), parts cost, profit and margin, invoiced / paid basis in ITFlow's report](#client_profit) | 1 | 2 | 2 | 3 | 11 | 4 |
 
@@ -1370,6 +1370,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 
 - `.htaccess`: mit_drawio
 - `agent/files.php`: mitDiagramFileMenu, mitDiagramNewMenuItem
+- `agent/modals/file/file.php`: mitDiagramDetailsButton
 - `functions.php`: mit_ai_helper, mit_diagrams
 - `functions/backup.php`: mit_diagrams
 - `includes/cron_jobs.php`: mit_ai_helper

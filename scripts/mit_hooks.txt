@@ -171,6 +171,7 @@ hook	agent/modals/billing/billing_item.php	mitQboLineCategoryField	2
 hook	agent/modals/billing/billing_item.php	mitSeatNotTagOptions	4
 hook	agent/modals/billing/billing_item.php	mitUsageSeatField	2
 hook	agent/modals/billing/billing_item.php	mitUsageSeatOption	2
+hook	agent/modals/file/file.php	mitDiagramDetailsButton	2
 hook	agent/modals/purchasing/po_decide.php	mitPoSeenTotalField	2
 hook	agent/modals/quote/quote_to_invoice.php	mitProcQuoteConvertFields	1
 hook	agent/modals/ticket/ticket_add.php	mitBoardNewTicketField	2

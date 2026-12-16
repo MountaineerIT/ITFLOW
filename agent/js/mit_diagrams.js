@@ -333,6 +333,23 @@
         });
     }
 
+    // A diagram file's name opens it in the editor (26.12.10.4 - it opened ITFlow's Details window, which had no way to edit). Caught before
+    // ITFlow's ajax-modal handler; only for files whose row carries our Edit diagram item, so other files open their Details as before.
+    document.addEventListener('click', function (event) {
+        var link = event.target.closest('a.ajax-modal[data-modal-url^="modals/file/file.php?id="]');
+        if (!link || link.closest('.dropdown-menu') || event.ctrlKey || event.metaKey || event.shiftKey) {
+            return; // the name only - ⋮ > Details still opens the Details window
+        }
+        var id = (/[?&]id=(\d+)/.exec(link.getAttribute('data-modal-url')) || [])[1];
+        var item = id ? document.querySelector('.dropdown-menu [data-mit-diagram-edit][data-file-id="' + id + '"]') : null;
+        if (!item) {
+            return;
+        }
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        item.click();
+    }, true);
+
     document.addEventListener('click', function (event) {
         var make = event.target.closest('[data-mit-diagram-new]');
         if (make) {
@@ -370,6 +387,14 @@
         if (edit) {
             event.preventDefault();
             var fileId = edit.dataset.fileId;
+            // From the file's Details window: shut it first, so its focus trap doesn't hold the keyboard away from the editor
+            var holder = edit.closest('.modal');
+            if (holder && window.bootstrap && window.bootstrap.Modal) {
+                var shown = window.bootstrap.Modal.getInstance(holder);
+                if (shown) {
+                    shown.hide();
+                }
+            }
             fetch(cfg.endpoint + '?file=' + encodeURIComponent(fileId), { credentials: 'same-origin' }).then(function (r) {
                 return r.json().then(function (j) {
                     if (!r.ok || j.error) {

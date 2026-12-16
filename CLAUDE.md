@@ -2298,6 +2298,11 @@ model: see DEPLOYMENT.md.
   returns the new src for the next save). Requests: `agent/mit_diagrams_ajax.php` (Support edit + client scope - `mitDiagramsCan` / `mitDiagramClientOk`).
   Script + settings from `mitDiagramsNav` (our `includes/mit_timers_nav.php`). Scenario `scenario-diagrams.php`, smoke `58-diagrams.spec.js` (also checks
   nothing loads from another site).
+  Reopening (Dec 15, 26.12.10.4 - the user couldn't edit a saved diagram: clicking a file's name opens ITFlow's Details window, which had no edit):
+  a capture-phase click listener in agent/js/mit_diagrams.js sends a click on a diagram file's name (`a.ajax-modal[data-modal-url^="modals/file/file.php?id="]`,
+  not inside a dropdown - ⋮ > Details still opens Details) to its row's `[data-mit-diagram-edit]`; `mitDiagramDetailsButton($row, $archived)` - one line
+  first in the footer of ITFlow's `agent/modals/file/file.php` (the edit handler hides the window first); `mitDiagramFileKind` also takes a PNG whose
+  description is "draw.io diagram" (renamed without ".drawio"). Smoke: last test of 58.
   New diagrams built for the agent (26.11.8.11 - the user's request: maps from current assets, and AI from a fire map / floor plan or an earlier document):
   New diagram (Files) and the document editor's Diagram button (new ones; the form's client_id, or the edited document's via `?start_document=`) open a
   "start from" window (`chooseStart` in agent/js/mit_diagrams.js, `[data-mit-diagram-start-form]`, `GET ?start=` in agent/mit_diagrams_ajax.php): Blank,

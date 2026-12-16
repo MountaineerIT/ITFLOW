@@ -159,6 +159,7 @@ ob_start();
 </div>
 
 <div class="modal-footer">
+    <?= function_exists('mitDiagramDetailsButton') ? mitDiagramDetailsButton($row, $file_archived) : '' // Mountaineer IT: a draw.io diagram opens in the editor ?>
     <a class="btn btn-primary fw-bold" href="file.php?file_id=<?= $file_id ?>"><i class="fas fa-download me-2"></i>Download</a>
     <?php if (!$file_archived && shareCanMake('File')) { ?>
         <button type="button" class="btn btn-outline-secondary ajax-modal" data-modal-url="modals/share/share_add.php?type=File&amp;id=<?= $file_id ?>"><i class="fas fa-share-alt me-2"></i>Share</button>
