@@ -18,7 +18,10 @@
  *
  * Where the choices depend on the client (an asset's location) the button
  * carries data-quick-scope="<client id>", and the choices are fetched and
- * kept per client.
+ * kept per client. A small button that only says what it does - an icon, or
+ * Change under an asset's location, which is a link to it - keeps its label,
+ * and what it changed is drawn again wherever it is marked with
+ * data-quick-shows="<field>" data-quick-id="<id>".
  *
  * Cancel, at the top, Escape or a click anywhere else closes it without
  * changing anything - a click into a reply box too (itflowDismissPopups(),
@@ -76,6 +79,10 @@
         } else if (option.icon) {
             node = make('span', 'itflow-select-icon');
             node.appendChild(make('i', option.icon));
+            // A category's own icon, in its colour
+            if (option.iconColor) {
+                node.style.color = option.iconColor;
+            }
         } else {
             return null;
         }
@@ -210,7 +217,7 @@
                 self.input.focus({ preventScroll: true });
             }
         }, function () {
-            self.fail('Could not load the choices.');
+            self.fail('Could not load the choices');
             self.close(false);
         });
     };
@@ -403,16 +410,21 @@
             Object.keys(result.records).forEach(function (id) {
                 var record = result.records[id];
                 document.querySelectorAll('[data-quick-pick="' + field + '"][data-quick-id="' + id + '"]').forEach(function (spot) {
-                    var style = spot.dataset.quickStyle === 'detail' ? 'detail' : 'list';
+                    var style = spot.dataset.quickStyle;
                     spot.dataset.quickCurrent = record.current;
+                    // A pill or a line shows the value; a tool or a Change button keeps its label
                     var holder = spot.querySelector('.itflow-quick-pick-value');
-                    if (holder) {
+                    if (holder && (style === 'detail' || style === 'list')) {
                         holder.innerHTML = record.html[style];
                     }
                     spot.classList.add('is-saved');
                     setTimeout(function () {
                         spot.classList.remove('is-saved');
                     }, 900);
+                });
+                // The value shown apart from its Change - an asset's location, a link to it (data-quick-shows)
+                document.querySelectorAll('[data-quick-shows="' + field + '"][data-quick-id="' + id + '"]').forEach(function (spot) {
+                    spot.innerHTML = record.html.detail;
                 });
                 if (record.status_id === undefined) {
                     return; // not a ticket
@@ -434,13 +446,15 @@
                     }
                 });
             });
-            // On the ticket page billing decides the Quote / Invoice buttons, and
-            // assigning a New ticket opens it - both show elsewhere on the page,
-            // so load it again rather than leave those out of date
+            // On the ticket page the rest of it follows - its history, the Quote and Invoice buttons billing decides, the
+            // status assigning a New ticket gives it, and what a contact or category changes - drawn again in place
+            // (agent/js/ticket_live.js), or the page loaded again where that isn't there
             var statusChanged = Object.keys(result.records).some(function (id) {
                 return String(result.records[id].status_id) !== String(button.dataset.statusId || result.records[id].status_id);
             });
-            if (button.dataset.quickStyle === 'detail' && (field === 'billable' || (field === 'assignee' && statusChanged) || result.reload)) { // Mountaineer IT: result.reload (functions/mit_ticket_picks.php)
+            if (window.itflowLive && button.closest('[data-live]')) {
+                window.itflowLive.refresh();
+            } else if (result.refresh || result.reload || (button.dataset.quickStyle === 'detail' && (field === 'billable' || (field === 'assignee' && statusChanged)))) { // Mountaineer IT: result.reload (functions/mit_ticket_picks.php)
                 window.location.reload();
                 return;
             }
@@ -449,7 +463,7 @@
             }
         }, function () {
             button.classList.remove('is-saving');
-            self.fail('That change was not saved - try again.');
+            self.fail('That change was not saved - try again');
         });
     };
 

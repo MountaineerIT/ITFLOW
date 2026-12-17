@@ -73,7 +73,7 @@ ob_start();
         <div class="mb-3">
             <label class="form-label">Status</label>
             <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-tasks"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-info-circle"></i></span>
                 <select class="form-select select2" name="status[]" data-placeholder="- Open tickets -" multiple>
                     <?php
                     $sql_statuses_filter = mysqli_query($mysqli, "SELECT ticket_status_id, ticket_status_name, ticket_status_color FROM ticket_statuses ORDER BY ticket_status_name ASC");
@@ -106,7 +106,7 @@ ob_start();
         <div class="mb-3">
             <label class="form-label">Billing</label>
             <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-dollar-sign"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-file-invoice-dollar"></i></span>
                 <select class="form-select select2" name="billing">
                     <option value="">- Any -</option>
                     <option <?php if ($billing_filter === 'unbilled') { echo "selected"; } ?> value="unbilled">Billable, not invoiced</option>
@@ -146,7 +146,7 @@ ob_start();
         <div class="mb-3">
             <label class="form-label">Category</label>
             <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-list"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-list-ul"></i></span>
                 <select class="form-select select2" name="category">
                     <option value="">- Any category -</option>
                     <?= categoryFilterOptionsHtml('Ticket', $category_filter, "SELECT DISTINCT ticket_category FROM tickets WHERE ticket_category <> ''") ?>
@@ -157,7 +157,7 @@ ob_start();
         <div class="mb-3">
             <label class="form-label">Assigned to</label>
             <div class="input-group">
-                    <span class="input-group-text"><i class="fas fa-fw fa-user-tie"></i></span>
+                    <span class="input-group-text"><i class="fas fa-fw fa-user-check"></i></span>
                 <select class="form-select select2" name="assigned">
                     <option value="">- Anyone -</option>
                     <?php
@@ -181,6 +181,7 @@ ob_start();
                 <select class="form-select select2" name="sla">
                     <option value="">- Any SLA state -</option>
                     <option <?php if ($sla_filter === 'breached') { echo "selected"; } ?> value="breached">Breached</option>
+                    <option <?php if ($sla_filter === 'response_missed') { echo "selected"; } ?> value="response_missed">Response missed</option>
                     <option <?php if ($sla_filter === 'at_risk') { echo "selected"; } ?> value="at_risk">At risk</option>
                     <option <?php if ($sla_filter === 'paused') { echo "selected"; } ?> value="paused">Paused</option>
                     <option <?php if ($sla_filter === 'met') { echo "selected"; } ?> value="met">Met</option>

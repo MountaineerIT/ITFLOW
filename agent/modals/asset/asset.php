@@ -252,7 +252,7 @@ ob_start();
                         </div>
                     <?php } ?>
                     <?php if ($asset_warranty) { ?>
-                        <div class="itflow-glance-item" title="Warranty <?= escapeHtml($asset_warranty['date']) ?>">
+                        <div class="itflow-glance-item" title="Warranty <?= formatDate($asset_warranty['date']) ?>">
                             <i class="fas fa-fw fa-shield-alt"></i>
                             <span class="text-<?= $asset_warranty['tone'] ?>-emphasis">Warranty <?= strtolower(escapeHtml($asset_warranty['text'])) ?></span>
                         </div>
@@ -275,12 +275,11 @@ ob_start();
                         <div class="itflow-glance-item" title="Location">
                             <i class="fas fa-fw fa-map-marker-alt"></i>
                             <div class="flex-grow-1 min-w-0">
-                                <?php if ($can_edit) { ?>
-                                    <?= quickPick('asset_location', $asset_id, (string) intval($asset_row['asset_location_id']), assetQuickHtml('asset_location', $asset_row, 'detail'), 'detail', 0, $client_id) ?>
-                                <?php } else { ?>
-                                    <?= assetQuickHtml('asset_location', $asset_row, 'detail') ?>
-                                <?php } ?>
+                                <div class="min-w-0" data-quick-shows="asset_location" data-quick-id="<?= $asset_id ?>"><?= assetQuickHtml('asset_location', $asset_row, 'detail') ?></div>
                                 <?php if ($asset_physical_location) { ?><div class="small text-body-secondary"><?= $asset_physical_location ?></div><?php } ?>
+                                <?php if ($can_edit) { ?>
+                                    <?= quickPick('asset_location', $asset_id, (string) intval($asset_row['asset_location_id']), '<i class="fas fa-map-marker-alt me-1"></i>Change', 'change', 0, $client_id) ?>
+                                <?php } ?>
                             </div>
                         </div>
                     <?php } ?>
@@ -302,7 +301,7 @@ ob_start();
                             <div class="flex-grow-1 min-w-0">
                                 <?php foreach ($asset_linked as $n => $linked_asset) { ?><?= $n ? ', ' : '' ?><a href="asset.php?client_id=<?= $client_id ?>&asset_id=<?= intval($linked_asset['asset_id']) ?>"><?= escapeHtml($linked_asset['asset_name']) ?></a><?php } ?>
                                 <?php if ($can_edit && empty($asset_row['asset_archived_at'])) { ?>
-                                    <?= linkPickerButton('asset', $asset_id, 'asset', $asset_linked ? 'Change' : 'Link an asset', 'small' . ($asset_linked ? ' ms-1' : ''), '', 'Link it to another of this client\'s assets') ?>
+                                    <?= linkPickerButton('asset', $asset_id, 'asset', $asset_linked ? 'Change' : 'Link an Asset', 'small' . ($asset_linked ? ' ms-1' : ''), '', 'Link it to another of this client\'s assets') ?>
                                 <?php } ?>
                             </div>
                         </div>
@@ -457,7 +456,7 @@ ob_start();
     <button type="button" class="btn btn-outline-secondary clipboardjs me-auto" data-clipboard-text="<?= escapeHtml(assetDetailsText($asset_id)) ?>" title="Copy its make, serial, OS, address, warranty and where it is as text - for a vendor's support case or an email"><i class="far fa-clipboard me-2"></i>Copy Details</button>
     <?= function_exists('mitNinjaAssetButton') ? mitNinjaAssetButton($asset_id, true) : '' // Mountaineer IT: open in NinjaOne ?>
     <?= function_exists('mitAlignAssetPanel') ? mitAlignAssetPanel($asset_id, true) : '' // Mountaineer IT: MSP Align ?>
-    <a href="asset.php?client_id=<?= $client_id ?>&asset_id=<?= $asset_id ?>" class="btn btn-primary fw-bold"><i class="fas fa-arrow-right me-2"></i>Open Asset</a>
+    <a href="asset.php?client_id=<?= $client_id ?>&asset_id=<?= $asset_id . escapeHtml(navFromOnward()) ?>" class="btn btn-primary fw-bold"><i class="fas fa-arrow-right me-2"></i>Open Asset</a>
     <?php if ($can_edit) { ?>
         <button type="button" class="btn btn-outline-secondary ajax-modal" data-modal-size="lg" data-modal-url="modals/asset/asset_edit.php?id=<?= $asset_id ?>"><i class="fas fa-edit me-2"></i>Edit</button>
     <?php } ?>

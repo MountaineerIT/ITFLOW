@@ -186,7 +186,7 @@ if (isset($_POST['edit_mail_oauth_settings']) || isset($_POST['oauth_connect_mic
 
     // The providers as saved - they are on the other tabs' forms
     if ($config_imap_provider !== 'microsoft_oauth' && $config_smtp_provider !== 'microsoft_oauth') {
-        flashAlert("Set Sending or Receiving to Microsoft 365 and save it, then connect.", 'error');
+        flashAlert("Set Sending or Receiving to Microsoft 365 and save it, then connect", 'error');
         redirect($mail_tab_redirect);
     }
 
@@ -194,7 +194,7 @@ if (isset($_POST['edit_mail_oauth_settings']) || isset($_POST['oauth_connect_mic
     $config_mail_oauth_client_secret = mailSecretOpen($after['config_mail_oauth_client_secret']);
     $config_mail_oauth_tenant_id = $after['config_mail_oauth_tenant_id'];
     if ($config_mail_oauth_client_id === '' || $config_mail_oauth_client_secret === '' || $config_mail_oauth_tenant_id === '') {
-        flashAlert("The app's client ID, secret and tenant ID first - then connect.", 'error');
+        flashAlert("The app's client ID, secret and tenant ID first - then connect", 'error');
         redirect($mail_tab_redirect);
     }
 
@@ -348,7 +348,7 @@ if (isset($_POST['test_email_imap'])) {
     }
 
     if (empty($host) || empty($port) || empty($username)) {
-        flashAlert("<strong>IMAP connection failed:</strong> Missing host, port, or username.", 'error');
+        flashAlert("<strong>IMAP connection failed:</strong> Missing host, port, or username", 'error');
         redirect($mail_tab_redirect);
     }
 
@@ -394,7 +394,7 @@ if (isset($_POST['test_email_imap'])) {
             $password = $config_mail_oauth_access_token;
         } else {
             if (empty($config_mail_oauth_client_id) || empty($config_mail_oauth_client_secret) || empty($config_mail_oauth_refresh_token)) {
-                flashAlert("<strong>IMAP OAuth failed:</strong> Missing OAuth client credentials or refresh token.", 'error');
+                flashAlert("<strong>IMAP OAuth failed:</strong> Missing OAuth client credentials or refresh token", 'error');
                 redirect($mail_tab_redirect);
             }
 
@@ -407,7 +407,7 @@ if (isset($_POST['test_email_imap'])) {
                 ]);
             } else {
                 if (empty($config_mail_oauth_tenant_id)) {
-                    flashAlert("<strong>IMAP OAuth failed:</strong> Microsoft tenant ID is required.", 'error');
+                    flashAlert("<strong>IMAP OAuth failed:</strong> Microsoft tenant ID is required", 'error');
                     redirect($mail_tab_redirect);
                 }
 
@@ -422,13 +422,13 @@ if (isset($_POST['test_email_imap'])) {
             }
 
             if (!$response['ok']) {
-                flashAlert("<strong>IMAP OAuth failed:</strong> Could not refresh access token.", 'error');
+                flashAlert("<strong>IMAP OAuth failed:</strong> Could not refresh access token", 'error');
                 redirect($mail_tab_redirect);
             }
 
             $json = json_decode($response['body'], true);
             if (!is_array($json) || empty($json['access_token'])) {
-                flashAlert("<strong>IMAP OAuth failed:</strong> Token response did not include an access token.", 'error');
+                flashAlert("<strong>IMAP OAuth failed:</strong> Token response did not include an access token", 'error');
                 redirect($mail_tab_redirect);
             }
 
@@ -488,7 +488,7 @@ if (isset($_POST['test_oauth_token_refresh'])) {
     $provider = escapeSql($_POST['oauth_provider'] ?? '');
 
     if ($provider !== 'google_oauth' && $provider !== 'microsoft_oauth') {
-        flashAlert("OAuth token test failed: unsupported provider.", 'error');
+        flashAlert("OAuth token test failed: unsupported provider", 'error');
         redirect($mail_tab_redirect);
     }
 
@@ -498,12 +498,12 @@ if (isset($_POST['test_oauth_token_refresh'])) {
     $oauth_refresh_token = escapeSql($config_mail_oauth_refresh_token ?? '');
 
     if (empty($oauth_client_id) || empty($oauth_client_secret) || empty($oauth_refresh_token)) {
-        flashAlert("OAuth token test failed: missing client ID, client secret, or refresh token.", 'error');
+        flashAlert("OAuth token test failed: missing client ID, client secret, or refresh token", 'error');
         redirect($mail_tab_redirect);
     }
 
     if ($provider === 'microsoft_oauth' && empty($oauth_tenant_id)) {
-        flashAlert("OAuth token test failed: Microsoft tenant ID is required.", 'error');
+        flashAlert("OAuth token test failed: Microsoft tenant ID is required", 'error');
         redirect($mail_tab_redirect);
     }
 
@@ -544,7 +544,7 @@ if (isset($_POST['test_oauth_token_refresh'])) {
     $json = json_decode($raw_body, true);
 
     if (!is_array($json) || empty($json['access_token'])) {
-        flashAlert("OAuth token test failed: access token missing in provider response.", 'error');
+        flashAlert("OAuth token test failed: access token missing in provider response", 'error');
         redirect($mail_tab_redirect);
     }
 
@@ -561,6 +561,6 @@ if (isset($_POST['test_oauth_token_refresh'])) {
 
     logAudit("Settings", "Edit", "$session_name tested OAuth token refresh for Google Workspace mail settings");
 
-    flashAlert("OAuth token refresh successful for Google Workspace. Access token expires at $new_expires_at.");
+    flashAlert("OAuth token refresh successful for Google Workspace. Access token expires at " . formatDateTime($new_expires_at) . ".");
     redirect($mail_tab_redirect);
 }

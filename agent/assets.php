@@ -233,7 +233,7 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
 <?= $client_url && function_exists('mitClientTiles') ? mitClientTiles('assets', $client_id) : '' // Mountaineer IT: count tiles ?>
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-desktop me-2"></i>Assets</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-desktop me-2"></i>Assets</h3>
         <div class="card-tools">
             <?php if ($can_edit) { ?>
             <div class="btn-group">
@@ -245,7 +245,7 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                     <?php if ($client_url) { ?>
                     <a class="dropdown-item ajax-modal" href="#"
                         data-modal-size="lg" data-modal-url="modals/import/import.php?<?= $client_url ?>kind=assets">
-                        <i class="fas fa-fw fa-upload me-2"></i>Import
+                        <i class="fas fa-fw fa-upload text-secondary me-2"></i>Import
                     </a>
                     <?php } ?>
                     <?php if ($num_rows[0] > 0) { ?>
@@ -254,7 +254,7 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                         <?php } ?>
                         <a class="dropdown-item ajax-modal" href="#"
                             data-modal-url="<?= buildExportModalUrl('modals/asset/asset_export.php', ['client_id', 'type', 'client', 'location', 'status', 'tags', 'expire_days', 'archived', 'q']) ?>">
-                            <i class="fas fa-fw fa-download me-2"></i>Export
+                            <i class="fas fa-fw fa-download text-secondary me-2"></i>Export
                         </a>
                     <?php } ?>
                 </div>
@@ -369,18 +369,18 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                                 </button>
                                 <button class="dropdown-item"
                                     type="submit" form="bulkActions" name="bulk_unfavorite_assets">
-                                    <i class="far fa-fw fa-star me-2"></i>Unfavorite
+                                    <i class="far fa-fw fa-star text-secondary me-2"></i>Unfavorite
                                 </button>
                                 <div class="dropdown-divider"></div>
                                 <a class="dropdown-item ajax-modal" href="#"
                                     data-modal-url="modals/asset/asset_bulk_edit.php?<?= $client_url ?>"
                                     data-bulk="true">
-                                    <i class="fas fa-fw fa-edit me-2"></i>Edit
+                                    <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                 </a>
                                 <?php if ($rmm_set_up) { ?>
                                 <button class="dropdown-item" title="The ones with nobody assigned get the contact signed in to them in <?= escapeHtml($rmm_short) ?>"
                                     type="submit" form="bulkActions" name="bulk_rmm_assign_contacts">
-                                    <i class="fas fa-fw fa-user-check me-2"></i>Assign Signed-in Users
+                                    <i class="fas fa-fw fa-user-check text-secondary me-2"></i>Assign Signed-in Users
                                 </button>
                                 <?php } ?>
                                 <?php if (warrantyAnyReady()) { // Their empty warranty and purchase dates from Dell, HP and Lenovo (functions/warranty.php) ?>
@@ -388,11 +388,11 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                                     data-modal-url="modals/asset/asset_bulk_warranty.php"
                                     data-modal-size="lg"
                                     data-bulk="true">
-                                    <i class="fas fa-fw fa-shield-alt me-2"></i>Look Up Warranty
+                                    <i class="fas fa-fw fa-shield-alt text-secondary me-2"></i>Look Up Warranty
                                 </a>
                                 <?php } ?>
                                 <a class="dropdown-item" href="#" data-tag-picker data-tag-entity="asset" data-tag-bulk data-csrf="<?= $_SESSION['csrf_token'] ?>">
-                                    <i class="fas fa-fw fa-tags me-2"></i>Tags
+                                    <i class="fas fa-fw fa-tags text-secondary me-2"></i>Tags
                                 </a>
                                 <div class="dropdown-divider"></div>
                                 <?php if (moduleOn('ticketing')) { ?>
@@ -400,13 +400,13 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                                     data-modal-url="modals/asset/asset_bulk_add_ticket.php"
                                     data-modal-size="lg"
                                     data-bulk="true">
-                                    <i class="fas fa-fw fa-life-ring me-2"></i>Create Tickets
+                                    <i class="fas fa-fw fa-life-ring text-secondary me-2"></i>Create Tickets
                                 </a>
                                 <?php } ?>
                                 <a class="dropdown-item ajax-modal" href="#"
                                     data-modal-url="modals/asset/asset_bulk_transfer_client.php?<?= $client_url ?>"
                                     data-bulk="true">
-                                    <i class="fas fa-fw fa-arrow-right me-2"></i>Transfer to Client
+                                    <i class="fas fa-fw fa-arrow-right text-secondary me-2"></i>Transfer to Client
                                 </a>
                                 <?php if ($archived) { ?>
                                     <div class="dropdown-divider"></div>
@@ -415,7 +415,7 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                                         <i class="fas fa-fw fa-redo me-2"></i>Restore
                                     </button>
                                     <?php if ($can_delete) { ?>
-                                    <button class="dropdown-item text-danger fw-bold confirm-link"
+                                    <button class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete the ticked assets?"
                                         type="submit" form="bulkActions" name="bulk_delete_assets">
                                         <i class="fas fa-fw fa-trash me-2"></i>Delete
                                     </button>
@@ -607,7 +607,7 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                             <div class="d-flex align-items-center gap-3">
                                 <span class="itflow-asset-icon itflow-asset-tone-<?= $asset_tone ?>" aria-hidden="true"><i class="fas fa-fw fa-<?= $device_icon ?>"></i></span>
                                 <div class="min-w-0">
-                                    <a class="fw-semibold text-body stretched-link" href="asset.php?client_id=<?= $client_id ?>&asset_id=<?= $asset_id ?>"><?= $asset_name ?></a>
+                                    <a class="fw-semibold text-body stretched-link" href="asset.php?client_id=<?= $client_id ?>&asset_id=<?= $asset_id . navFromQuery('assets') ?>"><?= $asset_name ?></a>
                                     <?php if (isset($assets_rmm[$asset_id])) { ?><?= rmmDeviceStateDot($assets_rmm[$asset_id]) ?><?php } ?>
                                     <?php if ($asset_favorite) { ?><i class="fas fa-star text-warning ms-1" title="Favorite"></i><?php } ?>
                                     <?php if ($asset_archived_at) { ?><span class="badge rounded-pill text-bg-secondary fw-normal ms-1">Archived</span><?php } ?>
@@ -750,10 +750,13 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                         <td data-label="Client"><a data-client-card="<?= $client_id ?>" href="assets.php?client_id=<?= $client_id ?>"><?= $client_name ?></a></td>
                         <?php } ?>
                         <td class="text-end">
-                            <?php if ($can_edit) { ?>
                                 <div class="dropdown dropstart">
                                     <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                                     <div class="dropdown-menu">
+                                        <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/asset/asset.php?id=<?= $asset_id . navFromQuery('assets') ?>">
+                                            <i class="fas fa-fw fa-eye text-secondary me-2"></i>Quick Look
+                                        </a>
+                                    <?php if ($can_edit) { ?>
                                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/asset/asset_edit.php?id=<?= $asset_id ?>">
                                             <i class="fas fa-fw fa-edit text-secondary me-2"></i>Edit
                                         </a>
@@ -767,7 +770,7 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                                                 <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                             </a>
                                             <?php if ($can_delete) { ?>
-                                                <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_asset=<?= $asset_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
+                                                <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this asset?" href="post.php?delete_asset=<?= $asset_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>">
                                                     <i class="fas fa-fw fa-trash me-2"></i>Delete
                                                 </a>
                                             <?php } ?>
@@ -776,9 +779,9 @@ $search_noun = $type_filter ? $asset_type_tabs[$type_filter]['label'] : 'assets'
                                                 <i class="fas fa-fw fa-archive me-2"></i>Archive
                                             </a>
                                         <?php } ?>
+                                    <?php } ?>
                                     </div>
                                 </div>
-                            <?php } ?>
                         </td>
                     </tr>
 

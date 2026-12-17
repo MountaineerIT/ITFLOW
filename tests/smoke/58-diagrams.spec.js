@@ -77,7 +77,6 @@ test('diagrams: draw.io in Files and documents, with earlier versions', async ({
 
     // 1. A new diagram in Files
     await visit(page, `agent/files.php?client_id=${CLIENT}`, errors);
-    await page.locator('button[aria-label="More ways to add"]').click();
     await page.locator('[data-mit-diagram-new]').click();
     const start = page.locator('[data-mit-diagram-start-form]');
     await start.locator('[name=name]').fill(made.name);
@@ -174,7 +173,6 @@ test('diagrams: a map from the client\'s assets, and Draw with AI with a floor p
 
     // From this client's assets
     await visit(page, `agent/files.php?client_id=${CLIENT}`, errors);
-    await page.locator('button[aria-label="More ways to add"]').click();
     await page.locator('[data-mit-diagram-new]').click();
     let start = page.locator('[data-mit-diagram-start-form]');
     await start.locator('[name=name]').fill(tag + ' assets');
@@ -199,7 +197,6 @@ test('diagrams: a map from the client\'s assets, and Draw with AI with a floor p
     made.providerId = db.insert(`INSERT INTO ai_providers SET ai_provider_name = 'ZZ Smoke diagram stand-in', ai_provider_kind = 'custom', ai_provider_api_url = '${MOCK}/v1/chat/completions', ai_provider_api_key = 'mock', ai_provider_redact = 1`);
     db.exec(`INSERT INTO ai_models SET ai_model_name = 'mock-chat', ai_model_use_case = 'General', ai_model_ai_provider_id = ${made.providerId}`);
     await visit(page, `agent/files.php?client_id=${CLIENT}`, errors);
-    await page.locator('button[aria-label="More ways to add"]').click();
     await page.locator('[data-mit-diagram-new]').click();
     start = page.locator('[data-mit-diagram-start-form]');
     await start.locator('[name=name]').fill(tag + ' floor');
@@ -231,7 +228,6 @@ test('diagrams: a saved diagram reopens from its name, its Details window, and a
     const errors = watch(page);
     const name = smokeName('reopen map');
     await visit(page, `agent/files.php?client_id=${CLIENT}`, errors);
-    await page.locator('button[aria-label="More ways to add"]').click();
     await page.locator('[data-mit-diagram-new]').click();
     const start = page.locator('[data-mit-diagram-start-form]');
     await start.locator('[name=name]').fill(name);

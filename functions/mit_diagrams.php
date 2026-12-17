@@ -414,13 +414,13 @@ function mitDiagramsNav() {
         . '<script src="' . mitAsset('/agent/js/mit_diagrams.js') . '" defer></script></li>';
 }
 
-/** "New diagram" in the Files page's Upload menu (agent/files.php). */
-function mitDiagramNewMenuItem($client_id, $folder_id) {
+/** "New Diagram" beside ITFlow's New Document and Upload buttons on the Files page (agent/files.php, 26.12.12 - the Upload menu became buttons). */
+function mitDiagramNewButton($client_id, $folder_id) {
     if (!mitDiagramsCan()) {
         return '';
     }
-    return '<a class="dropdown-item" href="#" data-mit-diagram-new data-client-id="' . intval($client_id) . '" data-folder-id="' . intval($folder_id) . '">'
-        . '<i class="fas fa-fw fa-project-diagram me-2"></i>New diagram</a>';
+    return '<button type="button" class="btn btn-outline-light" data-mit-diagram-new data-client-id="' . intval($client_id) . '" data-folder-id="' . intval($folder_id) . '">'
+        . '<i class="fas fa-project-diagram"></i><span class="d-none d-lg-inline ms-2">New Diagram</span></button>';
 }
 
 /** A diagram file's ⋮ items (agent/files.php filesItemMenu): Edit diagram, Earlier versions. */

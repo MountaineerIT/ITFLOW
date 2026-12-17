@@ -52,7 +52,8 @@ $purifier_config->set('Attr.ForbiddenClasses', ['ajax-modal']);
 $purifier = new HTMLPurifier($purifier_config);
 
 $reference = escapeHtml(ticketReference($ticket));
-$url = escapeHtml(ticketUrl($ticket_id, $client_id));
+// Opened from a list across every client, the ticket's breadcrumbs start with it (navFromOnward())
+$url = escapeHtml(ticketUrl($ticket_id, $client_id) . navFromOnward());
 $is_open = ticketIsOpen($ticket);
 $is_closed = !empty($ticket['ticket_closed_at']);
 $can_edit = ticketCan(2) && !$is_closed;
@@ -113,7 +114,7 @@ ob_start();
         <h5 class="modal-title fw-semibold text-break"><?= escapeHtml($ticket['ticket_subject']) ?></h5>
         <div class="small text-body-secondary mt-1">
             <?= $client_id ? escapeHtml($ticket['client_name']) : (ticketIsInternal($ticket) ? 'Internal - our own work' : 'No client yet') ?>
-            <span class="mx-1">&middot;</span>opened <?= timeAgo($ticket['ticket_created_at']) ?>
+            <span class="mx-1">&middot;</span>opened <span title="<?= formatDateTime($ticket['ticket_created_at']) ?>"><?= timeAgo($ticket['ticket_created_at']) ?></span>
             <?= ticketSourceIcon($ticket['ticket_source']) ?>
         </div>
     </div>
@@ -152,7 +153,7 @@ ob_start();
                 <?php } ?>
                 <?php foreach ($phones as [$phone, $phone_dial]) { ?>
                     <div class="small">
-                        <a href="tel:<?= escapeHtml($phone_dial) ?>"><?= escapeHtml($phone) ?></a><button type="button" class="itflow-copy clipboardjs" title="Copy number" data-clipboard-text="<?= escapeHtml($phone) ?>"><i class="far fa-copy"></i></button>
+                        <a href="tel:<?= escapeHtml($phone_dial) ?>"><?= escapeHtml($phone) ?></a><button type="button" class="itflow-copy clipboardjs" title="Copy phone number" data-clipboard-text="<?= escapeHtml($phone) ?>"><i class="far fa-copy"></i></button>
                     </div>
                 <?php } ?>
             <?php } else { ?>

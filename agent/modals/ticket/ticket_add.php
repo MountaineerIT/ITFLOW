@@ -14,8 +14,11 @@ require_once '../../../includes/modal_header.php';
  * before it is raised.
  *
  * Copy of a ticket (copy_ticket_id - its More actions > Copy as a new ticket): it starts with
- * that ticket's subject, details, priority, category, billing, contact, assets, site, vendor and
- * tasks, for the same client - which can be changed, and its lists follow.
+ * that ticket's subject, details, priority, category, billing, contact, assets, people, site, vendor
+ * and tasks, for the same client - which can be changed, and its lists follow.
+ *
+ * People are who it's about - the new starter, everyone an outage hit (functions/ticket_link.php) -
+ * unlike the contact and CCs, never emailed.
  */
 
 enforceUserPermission('module_support', 2);
@@ -74,6 +77,7 @@ $prefill_category_id = 0;
 $prefill_billable = intval($config_ticket_default_billable) === 1;
 $existing_tasks = [];
 $copy_other_asset_ids = [];
+$copy_people_ids = [];
 if ($copy) {
     $prefill_subject = (string) $copy['ticket_subject'];
     $prefill_details_html = (string) $copy['ticket_details'];
@@ -87,6 +91,7 @@ if ($copy) {
         $contact_id = $contact_id ?: intval($copy['ticket_contact_id']);
         $asset_id = $asset_id ?: intval($copy['ticket_asset_id']);
         $copy_other_asset_ids = ticketOtherAssetIds($copy['ticket_id'], $asset_id);
+        $copy_people_ids = ticketPeopleReady() ? array_column(linkedRecords('ticket', $copy['ticket_id'], 'contact'), 'id') : [];
         $location_id = $location_id ?: intval($copy['ticket_location_id']);
         $vendor_id = $vendor_id ?: intval($copy['ticket_vendor_id']);
     }
@@ -122,7 +127,7 @@ ob_start();
 
 ?>
 <div class="modal-header bg-dark">
-    <h5 class="modal-title"><i class="fas fa-fw fa-life-ring me-2"></i>New Ticket<?php if ($copy) { ?> <small class="ms-1 opacity-75">copy of <?= escapeHtml(ticketReference($copy)) ?></small><?php } ?></h5>
+    <h5 class="modal-title"><i class="fas fa-fw fa-life-ring me-2"></i>New Ticket<?php if ($copy) { ?> <span class="fw-normal text-white-50 ms-1">copy of <?= escapeHtml(ticketReference($copy)) ?></span><?php } ?></h5>
     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <form action="post.php" method="post" enctype="multipart/form-data" autocomplete="off">
@@ -148,18 +153,18 @@ ob_start();
     <div class="modal-body">
 
         <!-- Nav -->
-        <ul class="nav nav-pills nav-justified mb-3">
+        <ul class="nav nav-pills nav-fill flex-nowrap overflow-auto mb-3 itflow-asset-form-tabs" role="tablist">
             <li class="nav-item">
-                <a class="nav-link active" data-bs-toggle="pill" href="#pills-add-details"><i class="fas fa-fw fa-life-ring me-2"></i>Details</a>
+                <a class="nav-link active" data-bs-toggle="pill" href="#pills-add-details"><i class="fas fa-fw fa-life-ring me-2 d-none d-lg-inline"></i>Details</a>
             </li>
             <li class="nav-item">
-                <a class="nav-link" data-bs-toggle="pill" href="#pills-add-planning"><i class="fas fa-fw fa-calendar-alt me-2"></i>Planning</a>
+                <a class="nav-link" data-bs-toggle="pill" href="#pills-add-planning"><i class="fas fa-fw fa-calendar-alt me-2 d-none d-lg-inline"></i>Planning</a>
             </li>
             <li class="nav-item">
-                <a class="nav-link" data-bs-toggle="pill" href="#pills-add-relationships"><i class="fas fa-fw fa-link me-2"></i>Related</a>
+                <a class="nav-link" data-bs-toggle="pill" href="#pills-add-relationships"><i class="fas fa-fw fa-link me-2 d-none d-lg-inline"></i>Related</a>
             </li>
             <li class="nav-item">
-                <a class="nav-link" data-bs-toggle="pill" href="#pills-add-tasks"><i class="fas fa-fw fa-tasks me-2"></i>Tasks</a>
+                <a class="nav-link" data-bs-toggle="pill" href="#pills-add-tasks"><i class="fas fa-fw fa-tasks me-2 d-none d-lg-inline"></i>Tasks</a>
             </li>
         </ul>
 
@@ -266,7 +271,7 @@ ob_start();
                         <div class="mb-3">
                             <label class="form-label">Category</label>
                             <div class="input-group">
-                                    <span class="input-group-text"><i class="fas fa-fw fa-layer-group"></i></span>
+                                    <span class="input-group-text"><i class="fas fa-fw fa-list-ul"></i></span>
                                 <select class="form-select select2" name="category_id" data-template-field="category">
                                     <option value="0">- Not categorized -</option>
                                     <?= categoryOptionsHtml('Ticket', $prefill_category_id ?: null) ?>
@@ -411,6 +416,18 @@ ob_start();
                     <input type="hidden" name="assets_form" value="1">
                     <input type="hidden" name="asset_main" id="assetMain" value="<?= $asset_id ?>">
                 </div>
+
+                <?php if (ticketPeopleReady() && lookupUserPermission('module_client') >= 1) { ?>
+                    <div class="mb-3" data-client-only>
+                        <label class="form-label">People</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-fw fa-users"></i></span>
+                            <select class="form-select select2" name="people[]" id="peopleSelect" data-selected="<?= implode(',', $copy_people_ids) ?>" data-placeholder="- Who it's about -" multiple>
+                            </select>
+                        </div>
+                        <div class="form-text">The people it's about, such as a new starter or everyone an outage hit - they aren't emailed.</div>
+                    </div>
+                <?php } ?>
 
                 <div class="mb-3" data-client-only>
                     <label class="form-label">Site</label>

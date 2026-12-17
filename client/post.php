@@ -220,7 +220,7 @@ if (isset($_POST['add_ticket_comment'])) {
     validateCSRFToken();
 
     $ticket_id = intval($_POST['ticket_id']);
-    $raw_comment = (string) ($_POST['comment'] ?? '');
+    $raw_comment = ticketHtmlTrimEnd((string) ($_POST['comment'] ?? ''));
     $comment = mysqli_real_escape_string($mysqli, $raw_comment);
 
     // Nothing but empty paragraphs from the editor is no reply - a picture on
@@ -437,11 +437,11 @@ if (isset($_POST['add_ticket_feedback'])) {
         // Add feedback
         mysqli_query($mysqli, "UPDATE tickets SET ticket_feedback = '$feedback' WHERE ticket_id = $ticket_id AND ticket_client_id = $session_client_id LIMIT 1");
 
-        // Notify on bad feedback
+        // In its history as from the guest link, and the agents told when it's Not Good - the words the portal's button uses
+        logTicketHistory($ticket_id, "$session_contact_name rated the ticket " . ($feedback === 'Bad' ? 'not good' : 'good') . " in the portal");
         if ($feedback == "Bad") {
-            $ticket_details = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_number FROM tickets WHERE ticket_id = $ticket_id LIMIT 1"));
-            $ticket_number = intval($ticket_details['ticket_number']);
-            appNotify("Feedback", "$session_contact_name rated ticket $config_ticket_prefix$ticket_number as bad (ID: $ticket_id)", "/agent/ticket.php?ticket_id=$ticket_id&client_id=$session_client_id", $session_client_id, $ticket_id);
+            $ticket_details = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT ticket_prefix, ticket_number, ticket_subject FROM tickets WHERE ticket_id = $ticket_id LIMIT 1"));
+            appNotify("Feedback", "$session_contact_name rated Ticket " . ticketReference($ticket_details) . " - " . $ticket_details['ticket_subject'] . " Not Good", "/agent/ticket.php?ticket_id=$ticket_id&client_id=$session_client_id", $session_client_id, $ticket_id);
         }
 
         // Custom action/notif handler
@@ -847,7 +847,7 @@ if (isset($_POST['portal_sms_prefs'])) {
 
     $state = smsContactTextState(intval($session_contact_id));
     if (!$state['ready'] || $state['number'] === '') {
-        flashAlert('Add your mobile first.', 'error');
+        flashAlert('Add your mobile first', 'error');
         redirect('profile.php#texts');
     }
     $want = !empty($_POST['sms_opt_in']);
@@ -1093,11 +1093,10 @@ if (isset($_POST['portal_quote_answer'])) {
 
     portalBillingGate();
 
-    // Accept or decline a quote, signed with a name and with a note for us - billingQuoteAnswer() in functions/billing.php,
-    // which the quote's guest link uses too
+    // Accept a quote by signing it, or decline it with a name - with a note for us. billingQuoteAnswer() in
+    // functions/billing.php, which the quote's guest link uses too
     $quote_id = intval($_POST['quote_id'] ?? 0);
     $accept = ($_POST['answer'] ?? '') === 'accept';
-    $name = trim(mb_substr((string) ($_POST['name'] ?? ''), 0, 200));
     $note = trim(mb_substr((string) ($_POST['note'] ?? ''), 0, 2000));
 
     $quote = billingRow('quote', $quote_id, false);
@@ -1105,12 +1104,23 @@ if (isset($_POST['portal_quote_answer'])) {
         flashAlert("That quote isn't here", 'error');
         redirect('quotes.php');
     }
-    if ($name === '' || ($accept && empty($_POST['authorised']))) {
-        flashAlert($name === '' ? 'Put your name to your answer' : 'Tick to confirm you can accept the quote', 'error');
-        redirect("quote.php?id=$quote_id");
+    $by = ['via' => 'portal', 'note' => $note, 'contact_id' => $session_contact_id];
+    if ($accept) {
+        [$signed, $error] = contractSignatureFromInput($_POST);
+        if ($error !== '') {
+            flashAlert(escapeHtml($error) . ' The quote was not accepted yet.', 'error');
+            redirect("quote.php?id=$quote_id");
+        }
+        $by += ['signed' => $signed, 'hash' => (string) ($_POST['quote_hash'] ?? '')];
+    } else {
+        $by['name'] = trim(mb_substr((string) ($_POST['name'] ?? ''), 0, 200));
+        if ($by['name'] === '') {
+            flashAlert('Put your name to your answer', 'error');
+            redirect("quote.php?id=$quote_id");
+        }
     }
 
-    $answer = billingQuoteAnswer($quote_id, $accept, ['name' => $name, 'note' => $note]);
+    $answer = billingQuoteAnswer($quote_id, $accept, $by);
     if (!$answer['ok']) {
         flashAlert($answer['error'], 'error');
         redirect("quote.php?id=$quote_id");
@@ -1167,7 +1177,7 @@ if (isset($_POST['portal_quote_file'])) {
 
     portalBillingGate();
 
-    // A signed copy or purchase order for an accepted quote - billingQuoteAddFiles() in functions/billing.php
+    // A purchase order for an accepted quote - billingQuoteAddFiles() in functions/billing.php
     $quote_id = intval($_POST['quote_id'] ?? 0);
     $quote = billingRow('quote', $quote_id, false);
     if (!$quote || intval($quote['client_id']) !== $session_client_id || $quote['quote_status'] !== 'Accepted') {
@@ -1371,7 +1381,7 @@ if (isset($_POST['create_stripe_customer'])) {
 
             logAudit("Stripe", "Create", "$session_contact_name created Stripe customer for " . escapeSql($session_client_name) . " as $stripe_customer_id and authorized future automatic payments", $session_client_id, $session_client_id);
 
-            flashAlert("Thank you - now add your card.");
+            flashAlert("Thank you - now add your card");
 
             redirect('saved_payment_methods.php?add=1');
 
@@ -1476,7 +1486,7 @@ if (isset($_GET['create_stripe_checkout'])) {
         // A customer Stripe no longer has - forgotten, and the page reloads to set them up again
         if ($stripe_customer_id && billingStripeCustomerGone($e)) {
             billingStripeCustomerForget($session_client_id, $stripe_customer_id);
-            flashAlert("Your card details are no longer with Stripe - add your card again to save it.", 'warning');
+            flashAlert("Your card details are no longer with Stripe - add your card again to save it", 'warning');
             echo json_encode(['error' => 'Set up again', 'reload' => true]);
             exit;
         }
@@ -1577,7 +1587,7 @@ if (isset($_GET['stripe_save_card'])) {
         // Its customer went from Stripe while the card was being entered
         if (billingStripeCustomerGone($e)) {
             billingStripeCustomerForget($session_client_id, $stripe_customer_id);
-            flashAlert("Your card details are no longer with Stripe - add your card again to save it.", 'warning');
+            flashAlert("Your card details are no longer with Stripe - add your card again to save it", 'warning');
             redirect("saved_payment_methods.php");
         }
         $error = $e->getMessage();

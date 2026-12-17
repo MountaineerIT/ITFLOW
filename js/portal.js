@@ -27,12 +27,14 @@
         function v(name, fallback) {
             return root.getPropertyValue(name).trim() || fallback;
         }
+        // The theme colour as links show it on the page - set on <body>, lighter in dark mode
+        var accent = body.getPropertyValue('--itflow-accent-fg').trim() || body.getPropertyValue('--itflow-accent').trim() || '#007bff';
         return {
             skin: dark ? 'oxide-dark' : 'oxide',
             content_css: dark ? 'dark' : 'default',
             content_style: 'body{background-color:' + v('--bs-body-bg', '#fff') + ';color:' + v('--bs-body-color', '#212529') + ';'
                 + 'font-family:' + body.fontFamily + ';font-size:' + body.fontSize + ';}'
-                + 'a{color:' + v('--itflow-accent', '#007bff') + ';}'
+                + 'a{color:' + accent + ';}'
                 + '.mce-content-body[data-mce-placeholder]:not(.mce-visualblocks)::before{color:' + v('--bs-secondary-color', '#6c757d') + ';}'
         };
     }
@@ -288,7 +290,7 @@
             text('[data-pay-total]', amount);
             text('[data-pay-count]', count + (count === 1 ? ' invoice' : ' invoices'));
             text('[data-pay-label]', !count ? 'Tick an invoice to pay' : (tooMany ? 'Pay up to ' + max + ' invoices at a time'
-                : (method && method.value === 'new' ? 'Continue to pay ' : 'Pay ') + amount));
+                : (method && method.value === 'new' ? 'Continue to Pay ' : 'Pay ') + amount));
             var note = form.querySelector('[data-pay-limit-note]');
             if (note) {
                 note.hidden = !over;

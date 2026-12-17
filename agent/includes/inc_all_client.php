@@ -172,6 +172,7 @@ if ($client_id > 0) {
         // ...and their expenses to bill on, for those who can see expenses
         $num_unbilled_expenses = lookupUserPermission('module_financial') >= 1 ? expenseUnbilledCount($client_id)['count'] : 0;
         $num_unbilled_trips = lookupUserPermission('module_financial') >= 1 ? tripUnbilledCount($client_id)['count'] : 0;
+        $num_unbilled_parts = ticketPartsUnbilledCount($client_id)['count'];
 
         // Get Credit Balance
         $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COALESCE(SUM(credit_amount), 0) AS credit_balance
@@ -267,9 +268,6 @@ if ($client_id > 0) {
         $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT COUNT(event_id) AS num FROM calendar_events WHERE event_client_id = $client_id AND event_archived_at IS NULL
             AND (COALESCE(event_end, event_start) >= CURDATE() OR (event_repeat <> '' AND (event_repeat_until IS NULL OR event_repeat_until >= CURDATE())))"));
         $num_calendar_events = intval($row['num']);
-        // ...and work booked ahead for them, which their calendar shows too - only asked for when no event is (the side nav hides an empty Calendar)
-        $num_calendar_bookings = $num_calendar_events ? 0 : intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM tickets WHERE ticket_client_id = $client_id
-            AND ticket_schedule >= CURDATE() AND ticket_resolved_at IS NULL AND ticket_closed_at IS NULL AND ticket_archived_at IS NULL"))[0]);
 
         // The trips this agent may see - all of them with Financial access, else their own
         [$num_trips] = tripTotalsFor('trip_client_id', $client_id);
@@ -280,7 +278,7 @@ if ($client_id > 0) {
     }
 }
 
-// No client - the app's own page, with the agent menu, saying so (as billingNotFound() does for an invoice)
+// No client - the app's own page, with the agent menu, saying so as every record's page does
 if ($client_not_here) {
     require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/header.php';
     require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/top_nav.php';
@@ -288,14 +286,9 @@ if ($client_not_here) {
     require_once $_SERVER['DOCUMENT_ROOT'] . '/agent/includes/side_nav.php';
     require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/inc_wrapper.php';
     require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/inc_alert_feedback.php';
-    ?>
-    <div class="itflow-asset-empty mt-5" data-client-not-here>
-        <i class="fas fa-building fa-3x mb-3 opacity-50"></i>
-        <h1 class="h4">That client isn't here</h1>
-        <p><?= $client_id > 0 ? 'It may have been deleted, or the address is wrong.' : 'The address doesn\'t say which client - it may be from an old bookmark.' ?></p>
-        <a class="btn btn-outline-secondary" href="/agent/clients.php"><i class="fas fa-arrow-left me-2"></i>Back to Clients</a>
-    </div>
-    <?php
+    echo emptyStateHtml(['thing' => 'clients', 'title' => $client_id > 0 ? 'That client is gone' : 'That page needs a client', 'icon' => 'fa-users', 'filtered' => false,
+        'text' => $client_id > 0 ? "It may have been deleted, or it isn't one you can open." : "The address doesn't say which client - it may be from an old bookmark.",
+        'actions' => [['label' => 'Back to Clients', 'href' => '/agent/clients.php', 'icon' => 'fa-arrow-left']]]);
     require_once $_SERVER['DOCUMENT_ROOT'] . '/includes/footer.php';
     exit;
 }
