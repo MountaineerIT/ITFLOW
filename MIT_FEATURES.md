@@ -8,7 +8,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 | Feature | Our files | Tests | ITFlow functions | Tables | Columns | ITFlow files hooked |
 |---|---|---|---|---|---|---|
 | [Shared base (helpers, database updates, version, menus, module switches)](#platform) | 86 | 15 | 12 | 51 | 249 | 47 |
-| [Our checks (hooks, consistency, portability, AI wall, verify, feature map)](#checks) | 198 | 2 | 3 | 19 | 54 | 7 |
+| [Our checks (hooks, consistency, portability, AI wall, verify, feature map)](#checks) | 199 | 2 | 3 | 19 | 54 | 7 |
 | [Development mode (a production copy on a test server)](#dev_mode) | 1 | 2 | 2 | 0 | 0 | 6 |
 | [Restore from Admin > Backup](#backup_restore) | 1 | 1 | 2 | 0 | 0 | 4 |
 | [Cron health (warning, emails, /mit_health.php)](#cron_health) | 3 | 2 | 2 | 0 | 0 | 8 |
@@ -18,7 +18,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 | [Microsoft 365 app (certificate), Graph mail, sign-in, the calendar-only app ITFlow's Calendar Sync signs in with](#outlook_m365) | 9 | 8 | 20 | 6 | 24 | 11 |
 | [Additional techs (helpers) on tickets](#ticket_techs) | 1 | 3 | 8 | 5 | 13 | 5 |
 | [Dispatch board, Workload, This week](#dispatch) | 4 | 7 | 31 | 13 | 46 | 12 |
-| [Service boards (routing, escalation, round-robin, by role, pickers, report)](#boards) | 10 | 10 | 47 | 15 | 56 | 29 |
+| [Service boards (routing, escalation, round-robin, by role, pickers, report)](#boards) | 10 | 10 | 48 | 15 | 56 | 29 |
 | [Project tickets kept apart](#projects) | 1 | 2 | 3 | 1 | 1 | 3 |
 | [Ticket page: Read tick, timers, list views, Resolve - no response (the layout retired in 26.12.12 - ITFlow's thread page)](#ticket_page) | 5 | 5 | 6 | 5 | 5 | 8 |
 | [Email reply "To" line (internal notes use ITFlow's @mentions)](#reply_recipients) | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -33,7 +33,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 | [Usage billing (counts on recurring lines, connectors, API)](#usage) | 13 | 4 | 19 | 15 | 53 | 9 |
 | [NinjaOne RMM sync and live status](#ninjaone) | 10 | 1 | 12 | 8 | 26 | 7 |
 | [Customer Thermometer surveys](#customer_thermometer) | 7 | 2 | 17 | 7 | 25 | 5 |
-| [MSP Align (read only)](#align) | 5 | 1 | 10 | 7 | 11 | 10 |
+| [MSP Align (read only)](#align) | 5 | 1 | 11 | 7 | 11 | 10 |
 | [AI helper (library, Ask panel, write-up, local embeddings) - behind the password wall](#ai_helper) | 16 | 14 | 27 | 14 | 53 | 4 |
 | [Bugs & ideas (bug reports and feature requests in the top bar)](#feedback) | 5 | 1 | 5 | 4 | 12 | 7 |
 | [API / service accounts (logins API keys act as - out of every agent list, no browser sign-in)](#service_users) | 1 | 2 | 2 | 1 | 2 | 0 |
@@ -155,7 +155,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 
 **ITFlow columns** account_id, added_at, asset_id, client_id, company_id, config_enable_cron, config_module_enable_timesheets, contact_id, document_archived_at, document_client_id, document_id, expense_amount, expense_reimbursement_id, invoice_id, invoice_number, invoice_prefix, invoice_status, item_id, item_name, item_quantity, kb_article_archived_at, kb_article_id, kb_article_published_at, order_item_id, payment_amount, payment_created_at, payment_date, payment_id, payment_invoice_id, payment_method, product_id, reimbursement_amount, reimbursement_id, reimbursement_reference, reimbursement_user_id, ticket_archived_at, ticket_client_id, ticket_closed_at, ticket_id, ticket_number, ticket_part_billable, ticket_part_id, ticket_part_invoice_id, ticket_part_name, ticket_prefix, ticket_resolved_at, timesheet_id, timesheet_period_end, timesheet_period_start, timesheet_status, timesheet_user_id, trip_id, user_id, user_name
 
-**Our files** `scripts/mit_3cx_watch_worker.php`, `scripts/mit_ai_embed_worker.php`, `scripts/mit_ai_wall_check.php`, `scripts/mit_consistency_check.php`, `scripts/mit_feature_lib.php`, `scripts/mit_feature_map.php`, `scripts/mit_features.php`, `scripts/mit_hook_check.php`, `scripts/mit_hook_proof.php`, `scripts/mit_portability_check.php`, `scripts/mit_test_fixture.php`, `scripts/mit_upstream_impact.php`, `scripts/mit_drawio_update.sh`, `scripts/mit_test_copy.sh`, `scripts/mit_verify.sh`, `scripts/mit_hooks.txt`, `scripts/mit_hook_proof_accepted.txt`, `scripts/mit_hook_proof_switch.txt`, `functions/mit_consistency.php`, `cron/mit_consistency.php`, `MIT_FEATURES.md`, `MIT_API.md`
+**Our files** `scripts/mit_3cx_watch_worker.php`, `scripts/mit_ai_embed_worker.php`, `scripts/mit_ai_wall_check.php`, `scripts/mit_consistency_check.php`, `scripts/mit_feature_lib.php`, `scripts/mit_feature_map.php`, `scripts/mit_features.php`, `scripts/mit_function_check.php`, `scripts/mit_hook_check.php`, `scripts/mit_hook_proof.php`, `scripts/mit_portability_check.php`, `scripts/mit_test_fixture.php`, `scripts/mit_upstream_impact.php`, `scripts/mit_drawio_update.sh`, `scripts/mit_test_copy.sh`, `scripts/mit_verify.sh`, `scripts/mit_hooks.txt`, `scripts/mit_hook_proof_accepted.txt`, `scripts/mit_hook_proof_switch.txt`, `functions/mit_consistency.php`, `cron/mit_consistency.php`, `MIT_FEATURES.md`, `MIT_API.md`
 
 <a id="dev_mode"></a>
 ## Development mode (a production copy on a test server) (`dev_mode`)
@@ -576,7 +576,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `functions/security.php`: validateCSRFToken
 - `functions/settings.php`: moduleOn, settingsSelect
 - `functions/sla.php`: getBusinessHolidays, getSlaSettings
-- `functions/ticket.php`: ticketForModal, ticketForRequest, ticketIsOpen, ticketReference, ticketUrl
+- `functions/ticket.php`: ticketForModal, ticketForRequest, ticketIsOpen, ticketReference, ticketSlaBreachedSql, ticketUrl
 - `functions/ticket_fields.php`: ticketChangeAssignee
 - `functions/timesheets.php`: timesheetToday
 
@@ -1210,6 +1210,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `functions/sanitize.php`: escapeHtml, escapeSql
 - `functions/security.php`: validateCSRFToken
 - `functions/settings.php`: adminNavGroupTabsHtml
+- `functions/ticket.php`: ticketSlaBreachedSql
 
 **ITFlow tables** assets, backups, budget, clients, settings, software, tickets
 

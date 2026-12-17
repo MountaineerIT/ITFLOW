@@ -924,7 +924,7 @@ function mitBoardDashCard() {
     }
     $figures = [];
     $sql = mysqli_query($mysqli, "SELECT " . mitBoardSql() . " AS b, COUNT(*) AS open, SUM(ticket_assigned_to = 0) AS unassigned,
-        SUM(" . dashboardSlaBreachedSql() . ") AS breached FROM tickets WHERE " . TICKET_OPEN_SQL . clientScopeSql('ticket_client_id')
+        SUM(" . ticketSlaBreachedSql() . ") AS breached FROM tickets WHERE " . TICKET_OPEN_SQL . clientScopeSql('ticket_client_id')
         . (function_exists('mitServiceTicketsAnd') ? mitServiceTicketsAnd() : '') . mitBoardVisibleSql() . " GROUP BY b");
     while ($row = mysqli_fetch_assoc($sql)) {
         $figures[intval($row['b'])] = $row;

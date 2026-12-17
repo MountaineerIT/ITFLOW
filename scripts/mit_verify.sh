@@ -28,6 +28,9 @@ fi
 echo "== Hook check"
 php "$REPO/scripts/mit_hook_check.php"
 
+echo "== Function check (every ITFlow function our code calls is still there)"
+php "$REPO/scripts/mit_function_check.php" "$REPO"
+
 echo "== Feature map (scripts/mit_features.php - MIT_FEATURES.md)"
 php "$REPO/scripts/mit_feature_map.php" --check
 

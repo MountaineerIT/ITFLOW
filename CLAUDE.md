@@ -2097,6 +2097,9 @@ model: see DEPLOYMENT.md.
   - Files: New Diagram is a button beside Upload (`mitDiagramNewButton`, `[data-mit-diagram-new]`) - ITFlow's Upload menu went.
   - Taken as ITFlow's: "That page needs a client" (our inc_all_client.php fix), API reads log only failed queries (a missing id no longer logged - our
     26.11.8.6 rule superseded).
+  - ITFlow renamed dashboardSlaBreachedSql() to ticketSlaBreachedSql() (the dashboard's "Your boards" card was a fatal error, MSP Align's
+    Past SLA tile quietly went, the Board Performance report broke) - fixed; `scripts/mit_function_check.php` (in mit_verify.sh) now fails on any
+    call or function_exists guard in our files naming a function defined nowhere. The impact report did not flag it.
   - Tests: helpers.js `submit()` waits for the live POST's answer on the ticket page; the fixture switches Purchasing and project tickets apart on
     (a new install has them off); tests/mocks/install.php opens /var/tmp/itflow_mocks to Apache. `scenario-billing-chain.php` has skipped since
     26.12.9 (mitDiscountReady / mitMinimumReady went with ITFlow's discounts) - to rewrite on ITFlow's.

@@ -15,6 +15,7 @@ CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to
 - Customize layout is retired - ITFlow's rebuilt ticket page has its own layout (the user's choice). Kept: the Read tick, now in the request's header, and the reply box opening on Public note (Internal note on an Internal ticket).
 - SLA and Category use ITFlow's own in-place pickers now; our Board picker and Escalate stay.
 - Logos are ITFlow's (the user's choice): our second "Logo on ITFlow's screens" became ITFlow's dark logo where none was set; our logo options are gone from Company Details.
+- The dashboard's "Your boards" card, the Board Performance report and MSP Align's Past SLA tile work again (ITFlow renamed a function they used).
 - New Diagram is a button beside Upload on the Files page (ITFlow took away the menu it was in).
 - An invoice in a QuickBooks batch can't have ticket parts billed onto it from any of ITFlow's places (the ticket's Invoice window, Add Unbilled Work, Unbilled Time).
 
