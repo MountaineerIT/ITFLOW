@@ -1,7 +1,7 @@
 <?php
 /*
- * Details box pickers (functions/mit_ticket_picks.php) on a project ticket (functions/mit_projects.php): picking an SLA there
- * must not claim it was set while the project keeps the ticket without one - nor may Dispatch's Schedule dialog. Category and board picks still work on it.
+ * A project ticket (functions/mit_projects.php) has no SLA: picking one in the Details box (ITFlow's own picker since 26.12.12 - ticketQuickSet)
+ * must not claim it was set while the project keeps the ticket without one - nor may Dispatch's Schedule dialog or Edit Ticket's Planning tab.
  */
 require __DIR__ . '/bootstrap.php';
 $stamp = date('His');
@@ -20,11 +20,10 @@ try {
     applyTicketSla($t);
     $sla = intval(scenarioValue("SELECT sla_id FROM slas WHERE sla_archived_at IS NULL LIMIT 1"));
     // lookupUserPermission / hasClientAccess read the session: an admin
-    [$code, $out] = mitTicketPickSet('mit_sla', (string) $sla, [$t]);
+    [$ok, $message] = ticketQuickSet($t, 'sla', (string) $sla);
     $now = intval(scenarioValue("SELECT ticket_sla_id FROM tickets WHERE ticket_id = $t"));
     $history = (string) scenarioValue("SELECT ticket_history_description FROM ticket_history WHERE ticket_history_ticket_id = $t ORDER BY ticket_history_id DESC LIMIT 1");
-    echo "  (code $code, message: " . ($out['message'] ?? $out['error'] ?? '') . ", ticket_sla_id now $now, history: $history)\n";
-    scenarioCheck('SLA picked on a project ticket: refused, nothing set', [$code !== 200, $now, strpos($history, 'changed SLA') === false], [true, 0, true]);
+    scenarioCheck('SLA picked on a project ticket: refused, nothing set', [$ok, $now, strpos($history, 'changed SLA') === false], [false, 0, true]);
 
     // Dispatch's Schedule dialog (mitDispatchSaveDetails) pinning an SLA: refused the same way, nothing written
     $history_count = intval(scenarioValue("SELECT COUNT(*) FROM ticket_history WHERE ticket_history_ticket_id = $t"));

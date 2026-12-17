@@ -7,7 +7,7 @@
  *    discount - the minimum tops it up, the discount leaves the licence and the commit line out;
  *  - the count goes up: ITFlow's seat refresh moves the line, the minimum drops to 0.00, the discount follows;
  *  - ITFlow's recurring run makes the invoice, carrying the count, the minimum and the percentage;
- *  - a ticket part billed onto that draft (To Bill's mitPartsBill) - the discount takes it in;
+ *  - a ticket part billed onto that draft (ITFlow's ticketPartsBillInvoice since 26.12.12) - the discount takes it in;
  *  - approved, batched and sent to QuickBooks (the stand-in): the QuickBooks invoice's lines less its discount = ITFlow's amount;
  *    once there, ITFlow's line edits and parts billing are refused;
  *  - ITFlow's API (invoices/read, as of 26.12.1.1) reports the percentage and the QuickBooks state;
@@ -21,8 +21,8 @@ const MOCK = 'http://127.0.0.1/qbo-mock/index.php';
 $mock = function ($path) {
     return json_decode((string) @file_get_contents(MOCK . $path), true);
 };
-foreach (['mitDiscountReady', 'mitMinimumReady', 'mitUsageReady', 'mitQboReady', 'mitPartsBill'] as $fn) {
-    if (!function_exists($fn) || ($fn !== 'mitPartsBill' && !$fn())) {
+foreach (['mitDiscountReady', 'mitMinimumReady', 'mitUsageReady', 'mitQboReady', 'ticketPartsReady'] as $fn) {
+    if (!function_exists($fn) || !$fn()) {
         echo "  skip - $fn is not ready here\n";
         exit(0);
     }
@@ -112,11 +112,10 @@ try {
 
     echo "a ticket part billed onto it (To Bill)\n";
     $ticket = scenarioMakeTicket($client_id, $contact_id);
-    $t_row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT * FROM tickets WHERE ticket_id = $ticket"));
-    [$ok, $msg, $part_id] = array_pad(mitTicketPartSave($t_row, ['name' => "$tag Docking station", 'quantity' => '1', 'unit_price' => '100', 'source' => 'other']), 3, 0);
-    scenarioCheck("part added ($msg)", $ok, true);
-    $billed = mitPartsBill($client_id, mitTicketParts($ticket), [], $inv, ['date' => date('Y-m-d'), 'by' => 'Scenario']);
-    scenarioCheck('billed onto the same draft (' . ($billed['error'] ?? '') . ')', intval($billed['invoice_id']), $inv);
+    $part_id = scenarioMakePart($ticket, ['name' => "$tag Docking station", 'quantity' => '1', 'price' => '100'], 'other');
+    $error = '';
+    $billed = ticketPartsBillInvoice($client_id, [$part_id => ''], ['invoice_id' => $inv, 'by' => 'Scenario', 'include_open' => true, 'tax_id' => 0], $error);
+    scenarioCheck("billed onto the same draft ($error)", intval($billed['invoice_id'] ?? 0), $inv);
     // 400 + 40 + 100 = 540; 10% of 500 = 50 -> 490
     scenarioCheck('the discount takes the part in: 50 off -> 490', [$discount('invoice', $inv), $amount('invoice', $inv)], [50.0, 490.0]);
 
@@ -137,9 +136,10 @@ try {
     scenarioCheck('ITFlow: Sent, its entry sent', [(string) $q1("SELECT invoice_status FROM invoices WHERE invoice_id = $inv"),
         (string) $q1("SELECT entry_status FROM mit_qbo_batch_invoices WHERE invoice_id = $inv ORDER BY entry_id DESC LIMIT 1")], ['Sent', 'sent']);
     scenarioCheck('locked in ITFlow while in QuickBooks', mitQboInvoiceLock($inv) !== '', true);
-    [$ok2, , $part2] = array_pad(mitTicketPartSave($t_row, ['name' => "$tag Cable", 'quantity' => '1', 'unit_price' => '10', 'source' => 'other']), 3, 0);
-    $refused = mitPartsBill($client_id, array_intersect_key(mitTicketParts($ticket), [$part2 => 1]), [], $inv, ['date' => date('Y-m-d'), 'by' => 'Scenario']);
-    scenarioCheck('more parts onto it refused', intval($refused['invoice_id']), 0);
+    $part2 = scenarioMakePart($ticket, ['name' => "$tag Cable", 'quantity' => '1', 'price' => '10'], 'other');
+    $error = '';
+    $refused = ticketPartsBillInvoice($client_id, [$part2 => ''], ['invoice_id' => $inv, 'by' => 'Scenario', 'include_open' => true, 'tax_id' => 0], $error);
+    scenarioCheck('more parts onto it refused (ITFlow\'s ticketPartsBillInvoice, our QuickBooks line)', [$refused, strpos($error, 'QuickBooks') !== false], [null, true]);
 
     echo "ITFlow's API reports it\n";
     $key = 'zzscen' . bin2hex(random_bytes(12));
@@ -191,7 +191,6 @@ try {
         mysqli_query($mysqli, "DELETE FROM api_keys WHERE api_key_id = " . intval($id));
     }
     mysqli_query($mysqli, "DELETE FROM mit_usage_counts WHERE client_id = " . intval($client_id));
-    mysqli_query($mysqli, "DELETE FROM mit_ticket_parts WHERE client_id = " . intval($client_id));
     mysqli_query($mysqli, "DELETE FROM mit_qbo_customers WHERE client_id = " . intval($client_id));
     if ($was['refresh'] === '') {
         mitQboDisconnect();

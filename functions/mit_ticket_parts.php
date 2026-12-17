@@ -172,7 +172,8 @@ function mitPartDeleteProblem(array $part) {
     if ($x['source'] !== 'order' || !intval($x['order_item_id'])) {
         return '';
     }
-    if (!in_array($x['order_status'], [null, 'waiting', 'cancelled'], true)) {
+    // On its way (ordered / partly received) - it can't be taken off; one that has arrived can, as before
+    if (in_array($x['order_status'], ['ordered', 'partial'], true)) {
         return 'It is ordered' . ($x['po_number'] ? ' on ' . $x['po_number'] : '') . ' - take it off the purchase order first.';
     }
     mysqli_query($mysqli, "UPDATE order_items SET order_item_status = 'cancelled', order_item_note = LEFT(CONCAT_WS(' - ', NULLIF(order_item_note, ''), 'Taken off its ticket'), 255)

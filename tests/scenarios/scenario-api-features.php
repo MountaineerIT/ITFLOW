@@ -103,22 +103,24 @@ try {
         echo "  skip boards - fewer than two boards\n";
     }
 
-    if (mitProcReady() && mitTicketPartsReady() && mitModuleOn('procurement')) {
+    if (function_exists('mitPartExtrasReady') && mitPartExtrasReady()) {
         echo "ticket parts\n";
         [$code, $out] = $call($tech, 'POST', 'mit_ticket_parts/create.php', ['ticket_id' => $ticket, 'name' => 'ZZ API cable', 'quantity' => 2, 'unit_price' => 12.5,
             'unit_cost' => 4, 'source' => 'other', 'client_id' => $client]);
         scenarioCheck('a part added: success', $out['success'] ?? null, 'True');
         $part_id = intval($out['data'][0]['part_id'] ?? 0);
-        scenarioCheck('... on the ticket, with an internal note', intval(scenarioValue("SELECT COUNT(*) FROM ticket_replies WHERE ticket_reply_ticket_id = $ticket AND ticket_reply LIKE 'Part added:%ZZ API cable%'")), 1);
+        scenarioCheck('... on the ticket (ITFlow\'s part, in its history)', [intval(scenarioValue("SELECT COUNT(*) FROM ticket_parts WHERE ticket_part_id = $part_id AND ticket_part_ticket_id = $ticket")),
+            intval(scenarioValue("SELECT COUNT(*) FROM ticket_history WHERE ticket_history_ticket_id = $ticket AND ticket_history_description LIKE 'Part added%ZZ API cable%'"))], [1, 1]);
+        scenarioCheck('... on hand; a technician (no Sales edit) sets no cost', [mitPartExtra($part_id)['source'], mitPartExtra($part_id)['unit_cost']], ['other', null]);
         scenarioCheck('... our cost never in the answer', array_key_exists('unit_cost', $out['data'][0] ?? []), false);
         [$code, $out] = $call($admin, 'GET', "mit_ticket_parts/read.php?ticket_id=$ticket");
         scenarioCheck('read: the part, without our cost', [count($out['data'] ?? []), $out['data'][0]['name'] ?? null, array_key_exists('unit_cost', $out['data'][0] ?? [])], [1, 'ZZ API cable', false]);
         [$code, $out] = $call($tech, 'POST', 'mit_ticket_parts/update.php', ['part_id' => $part_id, 'name' => 'ZZ API cable', 'quantity' => 3, 'unit_price' => 12.5, 'source' => 'other', 'client_id' => $client]);
-        scenarioCheck('changed to 3', [$out['success'] ?? null, floatval(scenarioValue("SELECT quantity FROM mit_ticket_parts WHERE part_id = $part_id"))], ['True', 3.0]);
+        scenarioCheck('changed to 3', [$out['success'] ?? null, floatval(scenarioValue("SELECT ticket_part_quantity FROM ticket_parts WHERE ticket_part_id = $part_id"))], ['True', 3.0]);
         [$code, $out] = $call($tech, 'POST', 'mit_ticket_parts/create.php', ['ticket_id' => $other_ticket, 'name' => 'ZZ nope', 'quantity' => 1, 'source' => 'other', 'client_id' => $client]);
         scenarioCheck("another client's ticket: 404", $code, 404);
         [$code, $out] = $call($tech, 'POST', 'mit_ticket_parts/remove.php', ['part_id' => $part_id, 'client_id' => $client]);
-        scenarioCheck('removed', [$out['success'] ?? null, intval(scenarioValue("SELECT COUNT(*) FROM mit_ticket_parts WHERE part_id = $part_id"))], ['True', 0]);
+        scenarioCheck('removed', [$out['success'] ?? null, intval(scenarioValue("SELECT COUNT(*) FROM ticket_parts WHERE ticket_part_id = $part_id"))], ['True', 0]);
         mysqli_query($mysqli, "UPDATE tickets SET ticket_closed_at = NOW(), ticket_resolved_at = NOW() WHERE ticket_id = $ticket");
         [$code, $out] = $call($tech, 'POST', 'mit_ticket_parts/create.php', ['ticket_id' => $ticket, 'name' => 'ZZ late', 'quantity' => 1, 'source' => 'other', 'client_id' => $client]);
         scenarioCheck('a closed ticket takes no parts: 409', $code, 409);
@@ -127,7 +129,7 @@ try {
             scenarioCheck('a closed ticket is not moved between boards: 409', $code, 409);
         }
     } else {
-        echo "  skip parts - Purchasing off\n";
+        echo "  skip parts - our parts add-ons (M077) are not here\n";
     }
 
     if (moduleOn('timesheets')) {
@@ -173,7 +175,7 @@ try {
     if ($contract) {
         mysqli_query($mysqli, "DELETE FROM contracts WHERE contract_id = $contract");
     }
-    mysqli_query($mysqli, "DELETE FROM mit_ticket_parts WHERE ticket_id IN ($ticket, $other_ticket)");
+    mysqli_query($mysqli, "DELETE FROM ticket_parts WHERE ticket_part_ticket_id IN ($ticket, $other_ticket)");
     $keys = implode(',', $key_ids ?: [0]);
     mysqli_query($mysqli, "DELETE FROM api_key_usage WHERE api_key_usage_key_id IN ($keys)");
     mysqli_query($mysqli, "DELETE FROM api_keys WHERE api_key_id IN ($keys)");

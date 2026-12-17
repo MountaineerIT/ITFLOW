@@ -365,6 +365,7 @@ function ticketPartsBillInvoice($client_id, array $prices, array $opts, &$error 
             $error = "That invoice isn't one of the client's you can still add to.";
             return null;
         }
+        if (function_exists('mitQboInvoiceLock') && ($error = mitQboInvoiceLock($invoice_id)) !== '') { return null; } // Mountaineer IT: in QuickBooks - changed there
     } else {
         $invoice_id = billingInvoiceCreate($client_id, $opts['date'] ?? '', $opts['category_id'] ?? 0, $opts['scope'] ?? '', $by);
         if (!$invoice_id) {

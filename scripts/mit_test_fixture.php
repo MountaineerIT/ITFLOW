@@ -142,6 +142,9 @@ if ($procurement = $module('module_procurement')) {
         ON DUPLICATE KEY UPDATE user_role_permission_level = VALUES(user_role_permission_level)");
 }
 
+// Purchasing (off on a new install since ITFlow 26.12) and project tickets kept apart - production has both on
+mysqli_query($mysqli, "UPDATE settings SET config_module_enable_purchasing = 1, config_project_tickets_apart = 1 WHERE company_id = 1");
+
 // Timesheets (ITFlow's own since 26.12.9 - functions/timesheets.php) as the tests were written against: on, week from Sunday, 15-minute
 // rounding, overtime past 8 h a day / 40 a week, auto lost time; mileage and purchases paid with payroll from the account (ours); Holiday fills
 // closure days (max 8 h a day), Lost time needs a note; the admin, the technician and the limited login keep timesheets (8 h weekdays), the

@@ -92,7 +92,7 @@ function mitProcAfterReceive(array $line, $qty, array $serials, $receipt_id, arr
             mysqli_query($mysqli, "INSERT IGNORE INTO ticket_assets SET ticket_id = $ticket_id, asset_id = $asset_id");
         }
         if (function_exists('mitPartExtrasReady') && mitPartExtrasReady()) {
-            mysqli_query($mysqli, "UPDATE ticket_parts p JOIN mit_ticket_part_extras x ON x.ticket_part_id = p.ticket_part_id SET p.ticket_part_asset_id = " . $asset_ids[0] . " WHERE x.order_item_id = " . intval($line['po_item_order_item_id']) . " AND asset_id = 0");
+            mysqli_query($mysqli, "UPDATE ticket_parts p JOIN mit_ticket_part_extras x ON x.ticket_part_id = p.ticket_part_id SET p.ticket_part_asset_id = " . $asset_ids[0] . " WHERE x.order_item_id = " . intval($line['po_item_order_item_id']) . " AND p.ticket_part_asset_id = 0");
         }
     }
 

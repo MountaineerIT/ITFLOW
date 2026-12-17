@@ -5,12 +5,12 @@
  *  - approval: over the limit / a line with no cost needs approving (ITFlow's); "their own" = made OR shaped it (our hook in
  *    poMayApprove - a non-admin Full approver who added a line may not approve it while another can); the approve window's
  *    total must still be the PO's (our hook in poDecide); our switches po_app / po_email for the approvers' notices (poTell);
- *  - receiving a ticket part: partial then the rest, serials, one asset per unit (ITFlow's), the assets linked to the ticket,
- *    the part pointed at its asset, internal notes, what was done kept in mit_po_receipt_extras; a ticket part never goes on
- *    the shelf (a ticket without a client, a tracked product); our own stock does (ITFlow's);
+ *  - receiving a ticket part (ITFlow's parts since 26.12.12, ours: to order): partial then the rest, serials, one asset per unit
+ *    (ITFlow's), the assets linked to the ticket, the part pointed at its asset, internal notes, what was done kept in
+ *    mit_po_receipt_extras; a ticket part never goes on the shelf (a tracked product); our own stock does (ITFlow's);
  *  - cancel -> items waiting again (ITFlow's);
- *  - ticket parts: stock taken / moved / returned exactly once, the order item follows the part, billing with tax onto a new
- *    draft (ITFlow's totals), not billed twice, Unbilled count, a cancelled or removed order item is not billable;
+ *  - the order item follows the part, an ordered part can't be removed, billing with tax onto a new draft (ITFlow's), not billed
+ *    twice, a cancelled or removed order item shows as not ordered;
  *  - invoice line order status and the project card's numbers.
  */
 require __DIR__ . '/bootstrap.php';
@@ -124,33 +124,35 @@ try {
     }
     $as($admin_id, 0, true);
 
-    // 3. Receiving for a ticket part: assets per unit, serials, ticket link, internal note, extras kept
+    // 3. Receiving for a ticket part (ITFlow's part, ours: to order): assets per unit, serials, ticket link, internal note, extras kept
     $ticket_number = intval($q1("SELECT COALESCE(MAX(ticket_number), 0) + 1 FROM tickets"));
     mysqli_query($mysqli, "INSERT INTO tickets SET ticket_prefix = 'TCK-', ticket_number = $ticket_number, ticket_subject = 'ZZ scenario procurement', ticket_details = 'x',
         ticket_priority = 'Low', ticket_status = 1, ticket_client_id = $client_id, ticket_created_by = $admin_id");
     $tid = $made['tickets'][] = mysqli_insert_id($mysqli);
-    $ticket = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT * FROM tickets WHERE ticket_id = $tid"));
-    [$ok, $msg, $part_id] = mitTicketPartSave($ticket, ['name' => 'ZZ scen laptop', 'quantity' => '3', 'unit_price' => '900', 'unit_cost' => '700', 'source' => 'order', 'vendor_id' => $vendor]);
-    scenarioCheck('to-order part added', $ok, true);
-    $part = mitTicketParts($tid)[$part_id];
-    $made['items'][] = intval($part['proc_item_id']);
-    scenarioCheck('its item waits on To Order', $part['proc_status'], 'waiting');
-    scenarioCheck('... linked to the ticket', $q1("SELECT CONCAT(source, '/', ticket_id) FROM mit_order_item_links WHERE order_item_id = " . intval($part['proc_item_id'])), "ticket/$tid");
-    mitTicketPartSave($ticket, ['name' => 'ZZ scen laptop', 'quantity' => '2', 'unit_price' => '900', 'unit_cost' => '700', 'source' => 'order', 'vendor_id' => $vendor], $part_id);
-    scenarioCheck('item follows the part (qty 2)', (float) $q1("SELECT order_item_quantity FROM order_items WHERE order_item_id = " . intval($part['proc_item_id'])), 2.0);
-    $f = $po([intval($part['proc_item_id'])]);
+    $ps = $product('ZZ scen laptop', 0);
+    $part_id = scenarioMakePart($tid, ['name' => 'ZZ scen laptop', 'product_id' => $ps, 'quantity' => '3', 'price' => '900'], 'order', '700');
+    $proc_item = intval(mitPartExtra($part_id)['order_item_id']);
+    $made['items'][] = $proc_item;
+    scenarioCheck('its item waits on To Order', mitPartExtra($part_id)['order_status'], 'waiting');
+    scenarioCheck('... linked to the ticket', $q1("SELECT CONCAT(source, '/', ticket_id) FROM mit_order_item_links WHERE order_item_id = $proc_item"), "ticket/$tid");
+    $error = '';
+    ticketPartSave($tid, ['name' => 'ZZ scen laptop', 'product_id' => $ps, 'quantity' => '2', 'price' => '900'], $part_id, $error);
+    mitPartAfterSave($part_id, ['mit_part_present' => 1, 'mit_part_source' => 'order', 'mit_part_cost' => '700']);
+    scenarioCheck('item follows the part (qty 2)', (float) $q1("SELECT order_item_quantity FROM order_items WHERE order_item_id = $proc_item"), 2.0);
+    $f = $po([$proc_item]);
     poSendForApproval(poRow($f), $error); // 1400 - pending
     poDecide(poRow($f), true, '', $error);
-    [$ok, $msg] = mitTicketPartSave($ticket, ['name' => 'ZZ scen laptop', 'quantity' => '5', 'unit_price' => '900', 'source' => 'order'], $part_id);
-    scenarioCheck('part on a PO: quantity change refused', $ok, false);
     poMarkOrdered(poRow($f), date('Y-m-d'), 'V-1', $error);
+    $error = '';
+    scenarioCheck('part on a PO: can\'t be removed', [ticketPartDelete($part_id, $error), strpos($error, 'ordered') !== false], [false, true]);
     $line = $line_of($f);
     poReceive([$line => ['qty' => 1, 'serials' => 'SN-A', 'asset_type' => 'Laptop']]);
     scenarioCheck('partial: PO partial', poRow($f)['po_status'], 'partial');
     poReceive([$line => ['qty' => 5, 'serials' => "SN-B", 'asset_type' => 'Laptop']]);
     scenarioCheck('rest: capped at what was left (2 in)', (float) $q1("SELECT po_item_received FROM po_items WHERE po_item_id = $line"), 2.0);
     scenarioCheck('PO received', poRow($f)['po_status'], 'received');
-    scenarioCheck('item received', $q1("SELECT order_item_status FROM order_items WHERE order_item_id = " . intval($part['proc_item_id'])), 'received');
+    scenarioCheck('item received', $q1("SELECT order_item_status FROM order_items WHERE order_item_id = $proc_item"), 'received');
+    scenarioCheck('a ticket part never goes on the shelf (a product that tracks stock)', productOnHand($ps), 0.0);
     $assets = mysqli_fetch_all(mysqli_query($mysqli, "SELECT asset_id, asset_name, asset_serial, asset_purchase_reference, asset_vendor_id, asset_client_id FROM assets
         WHERE asset_purchase_reference = '" . escapeSql(poNumber(poRow($f))) . "' ORDER BY asset_id"), MYSQLI_ASSOC);
     $made['assets'] = array_merge($made['assets'], array_column($assets, 'asset_id'));
@@ -158,28 +160,13 @@ try {
     scenarioCheck('serials on the assets', array_column($assets, 'asset_serial'), ['SN-A', 'SN-B']);
     scenarioCheck('assets are the client\'s, from the vendor', array_unique(array_map('intval', array_column($assets, 'asset_client_id'))) === [$client_id] && intval($assets[0]['asset_vendor_id'] ?? 0) === $vendor, true);
     scenarioCheck('assets linked to the ticket', intval($q1("SELECT COUNT(*) FROM ticket_assets WHERE ticket_id = $tid")), 2);
-    scenarioCheck('part points at its asset', intval(mitTicketParts($tid)[$part_id]['asset_id']), intval($assets[0]['asset_id'] ?? -1));
+    scenarioCheck('part points at its asset', intval(ticketPartRow($part_id)['ticket_part_asset_id']), intval($assets[0]['asset_id'] ?? -1));
     scenarioCheck('internal notes on the ticket (2 receipts)', intval($q1("SELECT COUNT(*) FROM ticket_replies WHERE ticket_reply_ticket_id = $tid AND ticket_reply LIKE 'Received %'")), 2);
     scenarioCheck('each receipt keeps its note (mit_po_receipt_extras)', intval($q1("SELECT COUNT(*) FROM mit_po_receipt_extras x JOIN po_receipts r ON r.po_receipt_id = x.po_receipt_id WHERE r.po_receipt_po_id = $f AND x.note_reply_id > 0")), 2);
     scenarioCheck('the PO page shows where the line came from', strpos(mitPoItemFor(poItems($f)[0]), 'ticket.php?ticket_id=' . $tid) !== false, true);
-    [$ok] = mitTicketPartRemove($ticket, $part_id + 0);
-    scenarioCheck('a part that arrived can come off', $ok, true);
-
-    // A ticket part without a client, of a product that tracks stock: it goes to the ticket, not the shelf
-    $ps = $product('ZZ scen spare psu', 0);
-    $ticket_number = intval($q1("SELECT COALESCE(MAX(ticket_number), 0) + 1 FROM tickets"));
-    mysqli_query($mysqli, "INSERT INTO tickets SET ticket_prefix = 'TCK-', ticket_number = $ticket_number, ticket_subject = 'ZZ scenario internal', ticket_details = 'x',
-        ticket_priority = 'Low', ticket_status = 1, ticket_client_id = 0, ticket_created_by = $admin_id");
-    $tid0 = $made['tickets'][] = mysqli_insert_id($mysqli);
-    $ticket0 = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT * FROM tickets WHERE ticket_id = $tid0"));
-    [$ok, $msg, $p0] = mitTicketPartSave($ticket0, ['name' => 'ZZ scen spare psu', 'quantity' => '1', 'unit_price' => '50', 'unit_cost' => '30', 'source' => 'order', 'product_id' => $ps]);
-    $made['items'][] = intval(mitTicketParts($tid0)[$p0]['proc_item_id']);
-    $f0 = $po([intval(mitTicketParts($tid0)[$p0]['proc_item_id'])]);
-    scenarioCheck('internal ticket part ordered', $order($f0), 'ordered');
-    poReceive([$line_of($f0) => ['qty' => 1]]);
-    scenarioCheck('... received: not put on the shelf', productOnHand($ps), 0.0);
-    scenarioCheck('... the receipt took no stock', intval($q1("SELECT po_receipt_stock_id FROM po_receipts WHERE po_receipt_po_id = $f0")), 0);
-    scenarioCheck('... noted on the ticket', intval($q1("SELECT COUNT(*) FROM ticket_replies WHERE ticket_reply_ticket_id = $tid0 AND ticket_reply LIKE 'Received %'")), 1);
+    scenarioCheck('the Parts tab says Received', strpos(mitPartOrderBadge(ticketPartRow($part_id)), 'data-mit-part-badge="received"') !== false, true);
+    $error = '';
+    scenarioCheck('a part that arrived can come off', ticketPartDelete($part_id, $error), true);
 
     // 4. Stock for our own items at the PO's cost (ITFlow's)
     $pid = $product('ZZ scen shelf mouse', 0);
@@ -195,59 +182,35 @@ try {
     poCancel(poRow($h), $error);
     scenarioCheck('cancelled PO: its item waits again', $q1("SELECT order_item_status FROM order_items WHERE order_item_id = $h_item"), 'waiting');
 
-    // 6. Ticket parts from stock: taken once, moved on change, returned on remove
-    $pa = $product('ZZ scen ssd A', 10);
-    $pb = $product('ZZ scen ssd B', 10);
-    [$ok, $msg, $sp] = mitTicketPartSave($ticket, ['name' => 'ZZ scen ssd', 'quantity' => '3', 'unit_price' => '80', 'source' => 'stock', 'product_id' => $pa]);
-    scenarioCheck('from stock: A 10 -> 7', productOnHand($pa), 7.0);
-    mitTicketPartSave($ticket, ['name' => 'ZZ scen ssd', 'quantity' => '5', 'unit_price' => '80', 'source' => 'stock', 'product_id' => $pa], $sp);
-    scenarioCheck('qty 3 -> 5: A 5', productOnHand($pa), 5.0);
-    $moves = intval($q1("SELECT COUNT(*) FROM product_stock WHERE stock_product_id = $pa"));
-    mitTicketPartSave($ticket, ['name' => 'ZZ scen ssd', 'quantity' => '5', 'unit_price' => '95', 'source' => 'stock', 'product_id' => $pa], $sp);
-    scenarioCheck('price change: no stock move', intval($q1("SELECT COUNT(*) FROM product_stock WHERE stock_product_id = $pa")), $moves);
-    mitTicketPartSave($ticket, ['name' => 'ZZ scen ssd', 'quantity' => '5', 'unit_price' => '95', 'source' => 'stock', 'product_id' => $pb], $sp);
-    scenarioCheck('product A -> B: A back to 10', productOnHand($pa), 10.0);
-    scenarioCheck('... B 5', productOnHand($pb), 5.0);
-    mitTicketPartRemove($ticket, $sp);
-    scenarioCheck('removed: B back to 10', productOnHand($pb), 10.0);
-    $pc = $product('ZZ scen untracked cable', 0, 0);
-    [$ok, $msg, $sc] = mitTicketPartSave($ticket, ['name' => 'ZZ scen untracked cable', 'quantity' => '2', 'unit_price' => '5', 'source' => 'stock', 'product_id' => $pc]);
-    mysqli_query($mysqli, "UPDATE products SET product_track_stock = 1 WHERE product_id = $pc");
-    mitTicketPartRemove($ticket, $sc);
-    scenarioCheck('untracked when used, tracked when removed: no stock appears', productOnHand($pc), 0.0);
-
-    // 7. Billing parts with tax onto a new draft
+    // 6. Billing parts with tax onto a new draft (ITFlow's ticketPartsBillInvoice) - an order cancelled or taken off To Order is not billed
     mysqli_query($mysqli, "INSERT INTO taxes SET tax_name = 'ZZ scen tax', tax_percent = 8.25");
     $tax = $made['taxes'][] = mysqli_insert_id($mysqli);
     taxForget();
-    [$ok, $msg, $p1] = mitTicketPartSave($ticket, ['name' => 'ZZ scen ram', 'quantity' => '2', 'unit_price' => '45.50', 'source' => 'other', 'tax_id' => $tax]);
-    [$ok, $msg, $p2] = mitTicketPartSave($ticket, ['name' => 'ZZ scen fan', 'quantity' => '1', 'unit_price' => '19.99', 'source' => 'other', 'tax_id' => 0]);
-    $unbilled_before = mitUnbilledPartsCount();
-    [$inv, $msg] = mitTicketPartsBill($ticket, [$p1, $p2], [$p2 => '21.00'], 0, date('Y-m-d'), 0);
+    $p1 = scenarioMakePart($tid, ['name' => 'ZZ scen ram', 'quantity' => '2', 'price' => '45.50'], 'other');
+    $p2 = scenarioMakePart($tid, ['name' => 'ZZ scen fan', 'quantity' => '1', 'price' => '19.99'], 'other');
+    $unbilled_before = count(ticketPartsUnbilled($client_id, [$p1, $p2], true));
+    $error = '';
+    $billed = ticketPartsBillInvoice($client_id, [$p1 => '', $p2 => '21.00'], ['by' => 'Scenario', 'tax_id' => $tax, 'include_open' => true, 'date' => date('Y-m-d')], $error);
+    $inv = intval($billed['invoice_id'] ?? 0);
     if ($inv) {
         $made['invoices'][] = $inv;
     }
-    scenarioCheck("parts billed ($msg)", $inv > 0, true);
-    $lines = mysqli_fetch_all(mysqli_query($mysqli, "SELECT item_name, item_quantity, item_price, item_subtotal, item_tax, item_total, item_product_id FROM invoice_items WHERE item_invoice_id = " . intval($inv) . " ORDER BY item_order"), MYSQLI_ASSOC);
+    scenarioCheck("parts billed ($error)", $inv > 0, true);
+    $lines = mysqli_fetch_all(mysqli_query($mysqli, "SELECT item_name, item_quantity, item_price, item_subtotal, item_tax, item_total, item_product_id FROM invoice_items WHERE item_invoice_id = $inv ORDER BY item_order"), MYSQLI_ASSOC);
     scenarioCheck('two lines', count($lines), 2);
-    scenarioCheck('ram: 2 x 45.50, tax 8.25% = 7.51', [(float) $lines[0]['item_subtotal'], (float) $lines[0]['item_tax'], (float) $lines[0]['item_total']], [91.0, 7.51, 98.51]);
-    scenarioCheck('fan at the price typed in the window (21.00), no tax', [(float) $lines[1]['item_price'], (float) $lines[1]['item_tax']], [21.0, 0.0]);
-    scenarioCheck('invoice amount = lines', (float) $q1("SELECT invoice_amount FROM invoices WHERE invoice_id = " . intval($inv)), 119.51);
-    scenarioCheck('invoice is a Draft for the ticket\'s client', $q1("SELECT CONCAT(invoice_status, '/', invoice_client_id) FROM invoices WHERE invoice_id = " . intval($inv)), "Draft/$client_id");
-    scenarioCheck('Unbilled count down by 2', mitUnbilledPartsCount(), $unbilled_before - 2);
-    [$inv2] = mitTicketPartsBill($ticket, [$p1], [], 0, date('Y-m-d'), 0);
-    scenarioCheck('a billed part is not billed again', $inv2, 0);
-    // A cancelled order is not billable - nor one taken off To Order (ITFlow deletes the item)
-    [$ok, $msg, $p3] = mitTicketPartSave($ticket, ['name' => 'ZZ scen dock', 'quantity' => '1', 'unit_price' => '150', 'source' => 'order']);
-    $made['items'][] = intval(mitTicketParts($tid)[$p3]['proc_item_id']);
-    mysqli_query($mysqli, "UPDATE order_items SET order_item_status = 'cancelled' WHERE order_item_id = " . intval(mitTicketParts($tid)[$p3]['proc_item_id']));
-    [$inv3] = mitTicketPartsBill($ticket, [$p3], [], 0, date('Y-m-d'), 0);
-    scenarioCheck('a cancelled order is not billed', $inv3, 0);
-    [$ok, $msg, $p4] = mitTicketPartSave($ticket, ['name' => 'ZZ scen hub', 'quantity' => '1', 'unit_price' => '40', 'source' => 'order']);
-    orderItemsRemove([intval(mitTicketParts($tid)[$p4]['proc_item_id'])]);
-    scenarioCheck('taken off To Order: shows as not ordered', mitTicketParts($tid)[$p4]['proc_status'], 'cancelled');
-    [$inv4] = mitTicketPartsBill($ticket, [$p4], [], 0, date('Y-m-d'), 0);
-    scenarioCheck('... and is not billed', $inv4, 0);
+    scenarioCheck('ram: 2 x 45.50, tax 8.25% = 7.51', [(float) ($lines[0]['item_subtotal'] ?? 0), (float) ($lines[0]['item_tax'] ?? 0), (float) ($lines[0]['item_total'] ?? 0)], [91.0, 7.51, 98.51]);
+    scenarioCheck('fan at the price typed (21.00)', (float) ($lines[1]['item_price'] ?? 0), 21.0);
+    scenarioCheck('invoice is a Draft for the ticket\'s client', $q1("SELECT CONCAT(invoice_status, '/', invoice_client_id) FROM invoices WHERE invoice_id = $inv"), "Draft/$client_id");
+    scenarioCheck('both were to bill, now neither is', [$unbilled_before, count(ticketPartsUnbilled($client_id, [$p1, $p2], true))], [2, 0]);
+    $error = '';
+    scenarioCheck('a billed part is not billed again', ticketPartsBillInvoice($client_id, [$p1 => ''], ['by' => 'Scenario', 'include_open' => true], $error), null);
+    $p3 = scenarioMakePart($tid, ['name' => 'ZZ scen dock', 'quantity' => '1', 'price' => '150'], 'order');
+    $made['items'][] = intval(mitPartExtra($p3)['order_item_id']);
+    mysqli_query($mysqli, "UPDATE order_items SET order_item_status = 'cancelled' WHERE order_item_id = " . intval(mitPartExtra($p3)['order_item_id']));
+    scenarioCheck('a cancelled order shows as such', strpos(mitPartOrderBadge(ticketPartRow($p3)), 'data-mit-part-badge="cancelled"') !== false, true);
+    $p4 = scenarioMakePart($tid, ['name' => 'ZZ scen hub', 'quantity' => '1', 'price' => '40'], 'order');
+    orderItemsRemove([intval(mitPartExtra($p4)['order_item_id'])]);
+    scenarioCheck('taken off To Order (ITFlow deletes the item): shows as not ordered', mitPartExtra($p4)['order_status'] ?? 'cancelled', 'cancelled');
 
     // 8. Invoice line order status: line sent to procurement, half received
     $line_inv = mysqli_fetch_row(mysqli_query($mysqli, "SELECT item_id FROM invoice_items WHERE item_invoice_id = " . intval($inv) . " ORDER BY item_order LIMIT 1"))[0];

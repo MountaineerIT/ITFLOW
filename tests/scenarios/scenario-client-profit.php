@@ -4,12 +4,12 @@
  * (functions/mit_profit.php):
  * - the report opens on Invoiced income (laborProfitBasis with no ?basis=), Paid still picked by hand;
  * - parts cost of invoice lines billed from ticket parts (no product on the line, so ITFlow's product-cost sum misses them): each billed
- *   part's own cost x quantity (mitProfitPartsAdd, hooked into laborProfitAdd) - on invoices dated in the period, not on a Draft, and a part
+ *   part's own cost (ITFlow's ticket_parts since 26.12.12, our cost in mit_ticket_part_extras) x quantity (mitProfitPartsAdd, hooked into laborProfitAdd) - on invoices dated in the period, not on a Draft, and a part
  *   whose line does carry a product is not counted twice.
  */
 require __DIR__ . '/bootstrap.php';
-if (!function_exists('laborProfitAdd') || !laborCostReady() || !function_exists('mitTicketPartsReady') || !mitTicketPartsReady()) {
-    echo "  FAIL ITFlow's labor costs or our ticket parts table are not here\n";
+if (!function_exists('laborProfitAdd') || !laborCostReady() || !function_exists('mitPartExtrasReady') || !mitPartExtrasReady()) {
+    echo "  FAIL ITFlow's labor costs or our parts add-ons (M077) are not here\n";
     exit(1);
 }
 [$client_id, $contact_id] = scenarioMakeClient('ZZ Scenario profit ' . date('His'));
@@ -29,9 +29,8 @@ $line = function ($invoice_id, $name, $qty, $price, $product_id = 0) use ($mysql
     return mysqli_insert_id($mysqli);
 };
 $ticket = scenarioMakeTicket($client_id, $contact_id);
-$part = function ($invoice_id, $item_id, $qty, $cost, $product_id = 0) use ($mysqli, $ticket, $client_id) {
-    mysqli_query($mysqli, "INSERT INTO mit_ticket_parts SET ticket_id = $ticket, client_id = $client_id, product_id = $product_id, name = 'ZZ part', quantity = $qty, unit_cost = $cost,
-        unit_price = 99, source = 'stock', invoice_id = $invoice_id, invoice_item_id = $item_id, billed_at = NOW()");
+$part = function ($invoice_id, $item_id, $qty, $cost, $product_id = 0) use ($ticket) {
+    scenarioBilledPart($ticket, $invoice_id, $item_id, $qty, $cost, $product_id);
 };
 $run = function () use ($period, $client_id) {
     $clients = [];
@@ -74,7 +73,7 @@ try {
 } finally {
     unset($_GET['basis']);
     $ids = implode(',', $made['invoices']) ?: '0';
-    mysqli_query($mysqli, "DELETE FROM mit_ticket_parts WHERE invoice_id IN ($ids)");
+    mysqli_query($mysqli, "DELETE FROM ticket_parts WHERE ticket_part_invoice_id IN ($ids)");
     mysqli_query($mysqli, "DELETE FROM invoice_items WHERE item_invoice_id IN ($ids)");
     mysqli_query($mysqli, "DELETE FROM invoices WHERE invoice_id IN ($ids)");
     foreach ($made['products'] as $id) {

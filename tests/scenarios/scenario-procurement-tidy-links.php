@@ -6,7 +6,7 @@
  * Leftovers warning no longer names them.
  */
 require __DIR__ . '/bootstrap.php';
-if (!function_exists('mitProcTidy') || !mitProcReady() || !mitTicketPartsReady()) {
+if (!function_exists('mitProcTidy') || !mitProcReady()) {
     echo "  skip - purchasing is not set up here\n";
     exit(0);
 }

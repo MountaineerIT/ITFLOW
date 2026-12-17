@@ -70,6 +70,36 @@ function scenarioMakeTicket($client_id, $contact_id, array $set = []) {
     return $id;
 }
 
+/**
+ * A part on a ticket - ITFlow's (ticketPartSave, since 26.12.12) with our add-ons (mitPartAfterSave): $in as ITFlow's form posts it
+ * (product_id, name, description, quantity, price), $source stock | order | other, $cost our cost ('' = the product's). The part id; dies on a refusal.
+ */
+function scenarioMakePart($ticket_id, array $in, $source = 'other', $cost = '') {
+    $error = '';
+    $id = ticketPartSave(intval($ticket_id), $in, 0, $error);
+    if (!$id) {
+        fwrite(STDERR, "  FAIL the part could not be made: $error\n");
+        exit(1);
+    }
+    if (function_exists('mitPartAfterSave')) {
+        mitPartAfterSave($id, ['mit_part_present' => 1, 'mit_part_source' => $source, 'mit_part_cost' => (string) $cost]);
+    }
+    return $id;
+}
+
+/** A part already billed on an invoice line - written straight into ITFlow's ticket_parts (+ our extras: source, cost). The part id. */
+function scenarioBilledPart($ticket_id, $invoice_id, $item_id, $qty, $cost = null, $product_id = 0, $source = 'stock', $name = 'ZZ part') {
+    global $mysqli;
+    mysqli_query($mysqli, "INSERT INTO ticket_parts SET ticket_part_ticket_id = " . intval($ticket_id) . ", ticket_part_product_id = " . intval($product_id) . ",
+        ticket_part_name = '" . escapeSql($name) . "', ticket_part_quantity = " . floatval($qty) . ", ticket_part_price = 99, ticket_part_invoice_id = " . intval($invoice_id) . ",
+        ticket_part_invoice_item_id = " . intval($item_id) . ", ticket_part_created_by = 1");
+    $id = intval(mysqli_insert_id($mysqli));
+    if (function_exists('mitPartExtrasReady') && mitPartExtrasReady()) {
+        mysqli_query($mysqli, "INSERT INTO mit_ticket_part_extras SET ticket_part_id = $id, source = '" . escapeSql($source) . "', unit_cost = " . ($cost === null ? 'NULL' : floatval($cost)));
+    }
+    return $id;
+}
+
 function scenarioValue($sql) {
     global $mysqli;
     $row = mysqli_fetch_row(mysqli_query($mysqli, $sql));

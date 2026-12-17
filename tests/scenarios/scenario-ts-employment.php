@@ -65,8 +65,10 @@ try {
             return mysqli_num_rows(mysqli_query($mysqli, "SHOW COLUMNS FROM `$table` LIKE '$column'")) > 0;
         }
     }
-    $ca_start = (string) mitSetting('ts_ca_start', '');
-    $ca_start = preg_match('/^\d{4}-\d{2}-\d{2}$/', $ca_start) ? $ca_start : '2000-01-01';
+    // Our California start as production has it (M018 set it to the day it ran - a new install's today), well before the "late" date below
+    $ca_start_was = mitSetting('ts_ca_start');
+    mitSetSetting('ts_ca_start', '2026-01-01');
+    $ca_start = '2026-01-01';
     $made_users = [];
     $mk = function ($label, $mit_row, $itflow_row) use ($mysqli, &$made_users) {
         $email = 'ztsemp-' . $label . '-' . mt_rand(1000, 9999) . '@example.test';
@@ -121,6 +123,9 @@ try {
         mysqli_query($mysqli, "DELETE FROM timesheets WHERE timesheet_id = $made");
     }
 } finally {
+    if (isset($ca_start_was)) {
+        $ca_start_was === null ? mitDeleteSetting('ts_ca_start') : mitSetSetting('ts_ca_start', $ca_start_was);
+    }
     mysqli_query($mysqli, "DELETE FROM timesheet_people WHERE timesheet_person_user_id = $user");
     if ($row) {
         $set = [];
