@@ -134,6 +134,7 @@ ob_start();
                     </select>
                 </div>
             </div>
+            <?= function_exists('mitPartOrderField') ? mitPartOrderField($part) : '' // Mountaineer IT: comes from (stock / to order / on hand), our cost ?>
         </div>
         <?php if (!$can_price) { ?>
             <div class="form-text mt-3"><i class="fas fa-info-circle me-1"></i>Whoever bills the ticket sees the price - a product's is filled in for them.</div>

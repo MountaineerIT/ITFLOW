@@ -11,7 +11,8 @@
  * in the ⋮ menu. A change that shows elsewhere on the page (the SLA clock, a new agent) reloads it (`reload`).
  */
 
-const MIT_TICKET_PICK_FIELDS = ['mit_board', 'mit_sla', 'mit_category'];
+// SLA and Category are ITFlow's own in-place pickers since 26.12.11 (the user's choice, 26.12.12.1) - ours stays for the Board
+const MIT_TICKET_PICK_FIELDS = ['mit_board'];
 
 /** The picker button - the same markup as ITFlow's quickPick() 'detail' style. */
 function mitTicketPickButton($field, $ticket_id, $current, $inner, $title) {

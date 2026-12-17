@@ -1,12 +1,11 @@
 <?php
 
 /*
- * API - Ticket parts - Update (Mountaineer IT, functions/mit_procurement_parts.php mitTicketPartSave - the Parts box's Change)
+ * API - Ticket parts - Update (Mountaineer IT - ITFlow's ticketPartSave, then ours)
  * POST /api/v1/mit_ticket_parts/update.php
  *
- * Changes a part not billed yet, on an open ticket. Send the whole part (the same fields as create.php) with its part_id - a field
- * left out is read as empty, as the page's form would send it. Stock follows (only the difference moves); a part already on a
- * purchase order can't change its quantity here. Needs Support edit and access to the ticket's client.
+ * Changes a part not billed yet, on an open ticket (ITFlow's parts). A field left out keeps what it has. A part already on a purchase
+ * order stays one. Needs Support edit and access to the ticket's client.
  *
  * Parameters (POST, JSON body): part_id (required), then as create.php.
  */
@@ -16,9 +15,6 @@ require_once '../validate_api_key.php';
 require_once '../require_post_method.php';
 
 $part = mitApiPartRow($_POST['part_id'] ?? 0);
-$ticket = mitApiPartsTicket($part['ticket_id']);
-[$ok, $message] = mitTicketPartSave($ticket, $_POST, intval($part['part_id']));
-if (!$ok) {
-    mitApiFail(400, $message);
-}
-mitApiDone($message, mitApiPart(mitTicketParts($ticket['ticket_id'])[intval($part['part_id'])] ?? $part));
+$ticket = mitApiPartsTicket($part['ticket_part_ticket_id']);
+[$part_id, $message] = mitApiPartSave($ticket, $_POST, intval($part['ticket_part_id']));
+mitApiDone($message, mitApiPart(ticketPartRow($part_id)));

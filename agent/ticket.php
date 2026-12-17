@@ -1708,7 +1708,7 @@ if (isset($_GET['ticket_id'])) {
                                             class="list-group-item <?= $part_editable ? 'list-group-item-action ajax-modal' : '' ?> d-flex align-items-center gap-3">
                                             <span class="itflow-asset-icon itflow-asset-icon-sm itflow-asset-tone-other" aria-hidden="true"><i class="fas fa-fw fa-box-open"></i></span>
                                             <span class="min-w-0 flex-grow-1">
-                                                <span class="d-block text-truncate"><?= escapeHtml($part['ticket_part_name']) ?><?php if (trim((string) $part['product_code']) !== '') { ?> <span class="small text-body-secondary"><?= escapeHtml($part['product_code']) ?></span><?php } ?></span>
+                                                <span class="d-block text-truncate"><?= escapeHtml($part['ticket_part_name']) ?><?php if (trim((string) $part['product_code']) !== '') { ?> <span class="small text-body-secondary"><?= escapeHtml($part['product_code']) ?></span><?php } ?><?= function_exists('mitPartOrderBadge') ? mitPartOrderBadge($part) : '' // Mountaineer IT: where its order is ?></span>
                                                 <span class="d-block small text-body-secondary text-truncate">
                                                     <?= escapeHtml(implode(' · ', array_filter([
                                                         $part['asset_name'] ? 'For ' . $part['asset_name'] : '',

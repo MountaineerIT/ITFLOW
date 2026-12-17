@@ -246,8 +246,8 @@ if (($n = $count("SELECT COUNT(*) FROM mit_ai_conversations")) > 0) {
 if ($n = $count("SELECT COUNT(*) FROM mit_align_clients") + $count("SELECT COUNT(*) FROM mit_align_devices") + $count("SELECT COUNT(*) FROM mit_align_licenses")) {
     $after[] = "MSP Align: $n clients / assets / licenses carry MSP Align's scores and status - stock ITFlow shows none of it and has no links to MSP Align (MSP Align itself keeps working - it reads ITFlow's own API). The copies stay unused in mit_align_*.";
 }
-if ($n = $count("SELECT COUNT(*) FROM mit_ticket_parts")) {
-    $after[] = "Ticket parts: $n part" . ($n === 1 ? '' : 's') . " on tickets are not shown by stock ITFlow (billed ones are ordinary invoice lines and stay). A product's vendor and cost are ITFlow's own fields (26.11) and stay.";
+if ($n = $count("SELECT COUNT(*) FROM mit_ticket_part_extras WHERE source <> 'stock'")) {
+    $after[] = "Ticket parts: they are ITFlow's own (26.12.12) and stay. $n part" . ($n === 1 ? ' is' : 's are') . " to order or on hand - stock ITFlow treats them as from stock, so billing one takes its product off the shelf; their cost (ours) is not shown.";
 }
 if ($n = $count("SELECT COUNT(*) FROM mit_ticket_boards b JOIN tickets t ON t.ticket_id = b.ticket_id WHERE t.ticket_resolved_at IS NULL AND t.ticket_closed_at IS NULL")) {
     $after[] = "Service boards: $n open ticket" . ($n === 1 ? ' is' : 's are') . " on a board - stock ITFlow has no boards, so they are all in one Tickets list again (filter by category instead); routing rules and board notifications stop. Categories are ITFlow's and stay.";

@@ -206,12 +206,12 @@ function mitQboLineCategories(array $invoice, array $lines) {
             $product_cats[intval($row['product_id'])] = intval($row['product_category_id']);
         }
     }
-    // Ticket parts lose the product on the invoice line (the stock was taken when the part was used) - their part row keeps it
+    // A ticket part bought for the ticket / on hand is billed without its product (functions/mit_ticket_parts.php) - its part row keeps it
     $part_cats = [];
     $item_ids = array_filter(array_map('intval', array_column($lines, 'item_id')));
     if ($item_ids && mitQboPartsTable()) {
-        $result = mysqli_query($mysqli, "SELECT tp.invoice_item_id, p.product_category_id FROM mit_ticket_parts tp JOIN products p ON p.product_id = tp.product_id
-            WHERE tp.invoice_item_id IN (" . implode(',', $item_ids) . ")");
+        $result = mysqli_query($mysqli, "SELECT tp.ticket_part_invoice_item_id AS invoice_item_id, p.product_category_id FROM ticket_parts tp JOIN products p ON p.product_id = tp.ticket_part_product_id
+            WHERE tp.ticket_part_invoice_item_id IN (" . implode(',', $item_ids) . ")");
         while ($row = mysqli_fetch_assoc($result)) {
             $part_cats[intval($row['invoice_item_id'])] = intval($row['product_category_id']);
         }
@@ -240,12 +240,12 @@ function mitQboLineCategories(array $invoice, array $lines) {
     return $out;
 }
 
-/** Is procurement's mit_ticket_parts there? (one query per request) */
+/** Are ITFlow's ticket parts there (26.12.12)? (one query per request) */
 function mitQboPartsTable() {
     global $mysqli;
     static $there = null;
     if ($there === null) {
-        $there = mysqli_num_rows(mysqli_query($mysqli, "SHOW TABLES LIKE 'mit_ticket_parts'")) === 1;
+        $there = mysqli_num_rows(mysqli_query($mysqli, "SHOW TABLES LIKE 'ticket_parts'")) === 1;
     }
     return $there;
 }
@@ -281,7 +281,7 @@ function mitQboTagTimeLines($invoice_id, $item_name) {
     $name = escapeSql((string) $item_name);
     mysqli_query($mysqli, "INSERT IGNORE INTO mit_invoice_item_categories (item_id, category_id, set_by, set_at)
         SELECT item_id, $category_id, 0, NOW() FROM invoice_items WHERE item_invoice_id = $invoice_id AND item_product_id = 0 AND item_name = '$name'"
-        . (mitQboPartsTable() ? " AND item_id NOT IN (SELECT invoice_item_id FROM mit_ticket_parts WHERE invoice_item_id IS NOT NULL)" : ''));
+        . (mitQboPartsTable() ?  " AND item_id NOT IN (SELECT ticket_part_invoice_item_id FROM ticket_parts WHERE ticket_part_invoice_item_id > 0)" : ''));
 }
 
 /** Show the category picker on invoice lines? (QuickBooks set up - a client ID saved - and M051 run) */

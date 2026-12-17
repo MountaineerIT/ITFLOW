@@ -2373,7 +2373,8 @@ if (isset($_POST['ticket_part_save'])) {
         redirect();
     }
 
-    flashAlert(intval($_POST['ticket_part_id'] ?? 0) ? 'Part saved' : 'Part added to <strong>' . escapeHtml(ticketReference($row)) . '</strong>');
+    $mit_note = function_exists('mitPartAfterSave') ? mitPartAfterSave($part_id, $_POST) : ''; // Mountaineer IT: comes from, our cost, the order item
+    flashAlert((intval($_POST['ticket_part_id'] ?? 0) ? 'Part saved' : 'Part added to <strong>' . escapeHtml(ticketReference($row)) . '</strong>') . escapeHtml($mit_note));
 
     redirect("ticket.php?ticket_id=$ticket_id#parts");
 

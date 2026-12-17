@@ -220,6 +220,7 @@ function ticketPartDelete($part_id, &$error = '') {
         $error = 'It is billed on ' . $part['invoice_prefix'] . $part['invoice_number'] . ' - take its line off the invoice first.';
         return false;
     }
+    if (function_exists('mitPartDeleteProblem') && ($error = mitPartDeleteProblem($part)) !== '') { return false; } // Mountaineer IT: ordered on a PO / off the To Order list
     $part_id = intval($part['ticket_part_id']);
     mysqli_query($mysqli, "DELETE FROM ticket_parts WHERE ticket_part_id = $part_id AND ticket_part_invoice_id = 0");
     if (mysqli_affected_rows($mysqli) !== 1) {
@@ -406,6 +407,7 @@ function ticketPartsBillInvoice($client_id, array $prices, array $opts, &$error 
         [$name, $description] = ticketPartBillLine($part);
         // Its product's line, while the product is still there
         $product_id = intval($part['ticket_part_product_id']) && $part['product_track_stock'] !== null ? intval($part['ticket_part_product_id']) : 0;
+        if (function_exists('mitPartBillProductId')) { $product_id = mitPartBillProductId($part, $product_id); } // Mountaineer IT: bought for the ticket / on hand - not off the shelf
         $tax_id = $tax_choice !== TAX_USUAL ? max(0, $tax_choice) : ($product_id ? taxDefaultFor($client_id, 'product', intval($part['product_tax_id'])) : taxDefaultFor($client_id, 'goods'));
         $item_id = billingItemSave('invoice', $invoice_id, ['name' => $name, 'description' => $description, 'qty' => $part['ticket_part_quantity'], 'price' => $price,
             'tax_id' => $tax_id, 'product_id' => $product_id], 0, $line_error);
@@ -457,7 +459,7 @@ function ticketPartWriteOff($client_id, array $part_ids, $by) {
             continue;
         }
         $reference = ticketReference($part);
-        if (intval($part['product_track_stock']) === 1) {
+        if (intval($part['product_track_stock']) === 1 && (!function_exists('mitPartWritesOffStock') || mitPartWritesOffStock($part))) { // Mountaineer IT: only a part from stock
             if (productStockMove(intval($part['ticket_part_product_id']), -floatval($part['ticket_part_quantity']), 'written_off', ['note' => "Used on $reference - not billed"])) {
                 mysqli_query($mysqli, "UPDATE ticket_parts SET ticket_part_stock_taken = " . floatval($part['ticket_part_quantity']) . " WHERE ticket_part_id = $part_id");
             }

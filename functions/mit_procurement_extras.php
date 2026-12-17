@@ -17,7 +17,7 @@
 /**
  * A ticket moved to another client (mitTicketClientMoved): its parts still waiting to be ordered, and PO lines for them not yet
  * fully received, belong to the new client now - so client access, receiving's assets and To Order follow the ticket
- * (as its ticket parts do, MIT_PART_CLIENT_SQL). What was already received stays where it went.
+ * (as its ticket parts do - they go with the ticket). What was already received stays where it went.
  */
 function mitProcTicketClientMoved($ticket_id, $client_id) {
     global $mysqli;
@@ -36,9 +36,9 @@ function mitProcTicketClientMoved($ticket_id, $client_id) {
     mysqli_query($mysqli, "UPDATE mit_po_item_projects pp JOIN po_items l ON l.po_item_id = pp.po_item_id SET pp.project_id = 0
         WHERE l.po_item_order_item_id > 0 AND l.po_item_order_item_id IN ($items) AND l.po_item_received < l.po_item_quantity
             AND pp.project_id NOT IN (SELECT project_id FROM projects WHERE project_client_id = $client_id)");
-    if (mitTicketPartsReady()) {
-        mysqli_query($mysqli, "UPDATE mit_ticket_parts SET asset_id = 0 WHERE ticket_id = $ticket_id AND asset_id > 0
-            AND asset_id NOT IN (SELECT asset_id FROM assets WHERE asset_client_id = $client_id)");
+    if (function_exists('ticketPartsReady') && ticketPartsReady()) {
+        mysqli_query($mysqli, "UPDATE ticket_parts SET ticket_part_asset_id = 0 WHERE ticket_part_ticket_id = $ticket_id AND ticket_part_asset_id > 0
+            AND ticket_part_asset_id NOT IN (SELECT asset_id FROM assets WHERE asset_client_id = $client_id)");
     }
 }
 
@@ -91,8 +91,8 @@ function mitProcAfterReceive(array $line, $qty, array $serials, $receipt_id, arr
         foreach ($asset_ids as $asset_id) {
             mysqli_query($mysqli, "INSERT IGNORE INTO ticket_assets SET ticket_id = $ticket_id, asset_id = $asset_id");
         }
-        if (mitTicketPartsReady()) {
-            mysqli_query($mysqli, "UPDATE mit_ticket_parts SET asset_id = " . $asset_ids[0] . " WHERE proc_item_id = " . intval($line['po_item_order_item_id']) . " AND asset_id = 0");
+        if (function_exists('mitPartExtrasReady') && mitPartExtrasReady()) {
+            mysqli_query($mysqli, "UPDATE ticket_parts p JOIN mit_ticket_part_extras x ON x.ticket_part_id = p.ticket_part_id SET p.ticket_part_asset_id = " . $asset_ids[0] . " WHERE x.order_item_id = " . intval($line['po_item_order_item_id']) . " AND asset_id = 0");
         }
     }
 
@@ -162,8 +162,8 @@ function mitProcUndoReceiptExtras(array $receipt) {
         throw new RuntimeException('undoing it takes stock for the invoice again - that needs Sales edit access');
     }
     $asset_ids = array_values(array_filter(array_map('intval', explode(',', (string) $receipt['po_receipt_asset_ids']))));
-    if ($asset_ids && mitTicketPartsReady()) {
-        mysqli_query($mysqli, "UPDATE mit_ticket_parts SET asset_id = 0 WHERE asset_id IN (" . implode(',', $asset_ids) . ")");
+    if ($asset_ids && function_exists('ticketPartsReady') && ticketPartsReady()) {
+        mysqli_query($mysqli, "UPDATE ticket_parts SET ticket_part_asset_id = 0 WHERE ticket_part_asset_id IN (" . implode(',', $asset_ids) . ")");
     }
     if ($extras && (float) $extras['return_qty'] > 0) {
         mitStockMove(intval($extras['return_product_id']), -(float) $extras['return_qty'], 'returned', "Receipt on $reference undone - taken for the invoice again",
@@ -282,9 +282,9 @@ function mitProcInvoiceStatus($invoice_id) {
     }
     $status = [];
     if (mitProcReady()) {
-        $parts = mitTicketPartsReady() ? " OR proc.order_item_id IN (SELECT proc_item_id FROM mit_ticket_parts WHERE invoice_id = $invoice_id AND proc_item_id > 0)" : '';
+        $parts = function_exists('mitPartExtrasReady') && mitPartExtrasReady() ? " OR proc.order_item_id IN (SELECT x.order_item_id FROM mit_ticket_part_extras x JOIN ticket_parts tp ON tp.ticket_part_id = x.ticket_part_id WHERE tp.ticket_part_invoice_id = $invoice_id AND x.order_item_id > 0)" : '';
         $result = mysqli_query($mysqli, "SELECT proc.order_item_id, proc.order_item_status AS status, proc.order_item_quantity AS quantity,
-                IF(links.invoice_id = $invoice_id, links.invoice_item_id, (SELECT invoice_item_id FROM mit_ticket_parts WHERE proc_item_id = proc.order_item_id LIMIT 1)) AS line_id,
+                IF(links.invoice_id = $invoice_id, links.invoice_item_id, (SELECT tp.ticket_part_invoice_item_id FROM mit_ticket_part_extras x JOIN ticket_parts tp ON tp.ticket_part_id = x.ticket_part_id WHERE x.order_item_id = proc.order_item_id LIMIT 1)) AS line_id,
                 l.po_item_received AS received_qty, po.po_id, po.po_prefix, po.po_number
             FROM order_items proc
             LEFT JOIN mit_order_item_links links ON links.order_item_id = proc.order_item_id

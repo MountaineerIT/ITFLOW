@@ -1,126 +1,37 @@
 <?php
 
 /*
- * Mountaineer IT - a customizable ticket page layout: which column each box sits in, their order,
- * and which start collapsed. An admin can save a company default; each agent can save their own on
- * top of it. Stored as JSON - the default in mit_settings (ticket_layout), an agent's own in
- * mit_user_preferences (ticket.layout) - and applied in the browser by agent/js/mit_ticket_layout.js,
- * which moves ITFlow's own boxes, so the page's markup stays upstream's.
+ * Mountaineer IT - "Read" on a ticket's request, and the ticket page's script line for our extras.
  *
- * Layout: {"columns": '' | even | side | single | three, "left": [box ids] (the third column),
- * "main": [...], "side": [...], "collapsed": [...], "half": [...] (half width - two sit side by side)}.
- * Box ids are the script's names for the boxes (description, reply, conversation, details, contact,
- * also_open, site, tasks, parts - our Parts box, procurement -, reimburse - our Reimbursements box -, linked, history; ITFlow 26.11 added fill_ins, trips and the ai_triage banner). A box a layout does
- * not mention stays where ITFlow puts it.
+ * The customizable layout (26.10 - columns, box order, collapsed boxes, the company default in mit_settings ticket_layout and each agent's
+ * in mit_user_preferences ticket.layout) moved ITFlow's own boxes in the browser; ITFlow 26.12.11 rebuilt the ticket page, and the user
+ * chose (26.12.12.1) to retire it and keep only the Read tick (agent/js/mit_ticket_read.js). Saved layouts are left in place, unused.
  */
 
-/** A layout as posted or stored, made safe - or null when it is not one. */
-function mitTicketLayoutClean($layout) {
-    if (is_string($layout)) {
-        $layout = json_decode($layout, true);
-    }
-    if (!is_array($layout)) {
-        return null;
-    }
-    $clean = ['columns' => in_array($layout['columns'] ?? '', ['', 'even', 'side', 'single', 'three'], true) ? ($layout['columns'] ?? '') : ''];
-    foreach (['left', 'main', 'side', 'collapsed', 'half'] as $key) {
-        $ids = [];
-        foreach ((array) ($layout[$key] ?? []) as $id) {
-            if (is_string($id) && preg_match('/^[a-z_]{1,24}$/', $id) && count($ids) < 30) {
-                $ids[$id] = $id;
-            }
-        }
-        $clean[$key] = array_values($ids);
-    }
-    // A box is in one column only
-    $clean['left'] = array_values(array_diff($clean['left'], $clean['main']));
-    $clean['side'] = array_values(array_diff($clean['side'], $clean['main'], $clean['left']));
-    return $clean['left'] || $clean['main'] || $clean['side'] ? $clean : null;
-}
-
-/** The company default layout, or null for ITFlow's own. */
-function mitTicketLayoutDefault() {
-    return mitTicketLayoutClean((string) mitSetting('ticket_layout', ''));
-}
-
-/** A tech's own layout, or null when they use the company default. */
-function mitTicketLayoutMine($user_id) {
-    return mitTicketLayoutClean((string) mitUserPreference($user_id, 'ticket.layout', ''));
-}
-
-/** The ticket page's hook (agent/ticket.php, after the layout): what the script needs, and the script. */
+/** The ticket page's script line (one line in agent/ticket.php): the Read tick and the NinjaOne buttons beside its assets. */
 function mitTicketLayoutHtml() {
-    global $session_user_id, $session_is_admin, $ticket_id, $ticket;
-    $mine = mitTicketLayoutMine($session_user_id);
-    $default = mitTicketLayoutDefault();
+    global $session_user_id, $ticket_id, $ticket;
     $config = [
-        'layout' => $mine ?? $default,
-        'default' => $default,
-        'hasMine' => $mine !== null,
-        'isAdmin' => !empty($session_is_admin),
         'csrf' => $_SESSION['csrf_token'] ?? '',
-        // The tech ticked "Read" on this description (and it has not changed since) - it starts folded away
         'ticketId' => intval($ticket_id ?? 0),
         'read' => mitTicketIsRead($session_user_id, intval($ticket_id ?? 0), (string) ($ticket['ticket_details'] ?? '')),
-        // ITFlow 26.12.8's Internal tickets (no client): the reply box opens on Internal note - there is no client to see a public one
-        'internal' => isset($ticket) && is_array($ticket) && function_exists('ticketIsInternal') && ticketIsInternal($ticket),
     ];
-    return '<script>window.mitTicketLayout = ' . json_encode($config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';</script>'
-        . '<script src="' . mitAsset('/agent/js/mit_ticket_layout.js') . '"></script>'
-        // NinjaOne buttons beside the ticket's assets (functions/mit_ninjaone.php)
+    return '<script>window.mitTicketRead = ' . json_encode($config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';</script>'
+        . '<script src="' . mitAsset('/agent/js/mit_ticket_read.js') . '"></script>'
         . (function_exists('mitNinjaPageScript') ? mitNinjaPageScript() : '');
 }
 
-/**
- * Save or reset a layout (agent/ajax.php?mit_ticket_layout). $post['scope']: 'mine', 'default'
- * (admins - also clears their own, so they see what they saved), 'reset_mine', 'reset_default'.
- * Answers in JSON and stops.
- */
+/** agent/ajax.php?mit_ticket_layout: Read / unread (scope read | unread). Answers in JSON and stops. */
 function mitTicketLayoutAjax(array $post) {
-    global $mysqli, $session_user_id, $session_is_admin;
+    global $session_user_id;
     header('Content-Type: application/json');
-    $fail = function ($message, $code = 400) {
-        http_response_code($code);
-        echo json_encode(['error' => $message]);
-        exit;
-    };
     $scope = (string) ($post['scope'] ?? '');
-    $user_id = intval($session_user_id);
-    if (in_array($scope, ['read', 'unread'], true)) {
-        if (!mitTicketReadSet($user_id, intval($post['ticket_id'] ?? 0), $scope === 'read')) {
-            $fail('That ticket could not be marked.', 403);
-        }
-        echo json_encode(['ok' => true]);
+    if (!in_array($scope, ['read', 'unread'], true) || !mitTicketReadSet(intval($session_user_id), intval($post['ticket_id'] ?? 0), $scope === 'read')) {
+        http_response_code(in_array($scope, ['read', 'unread'], true) ? 403 : 400);
+        echo json_encode(['error' => in_array($scope, ['read', 'unread'], true) ? 'That ticket could not be marked.' : 'Customize layout was retired - only Read is kept.']);
         exit;
     }
-    if (in_array($scope, ['default', 'reset_default'], true) && empty($session_is_admin)) {
-        $fail('Only an admin can change the company layout.', 403);
-    }
-    $layout = mitTicketLayoutClean($post['layout'] ?? '');
-    if (in_array($scope, ['mine', 'default'], true) && !$layout) {
-        $fail('That layout could not be read.');
-    }
-    try {
-        if ($scope === 'mine') {
-            mitSetUserPreference($user_id, 'ticket.layout', json_encode($layout));
-            $message = 'Your ticket layout is saved';
-        } elseif ($scope === 'default') {
-            mitSetSetting('ticket_layout', json_encode($layout));
-            mysqli_query($mysqli, "DELETE FROM mit_user_preferences WHERE user_id = $user_id AND preference = 'ticket.layout'");
-            $message = 'Company default layout saved';
-        } elseif ($scope === 'reset_mine') {
-            mysqli_query($mysqli, "DELETE FROM mit_user_preferences WHERE user_id = $user_id AND preference = 'ticket.layout'");
-            $message = 'You are back on the company default layout';
-        } elseif ($scope === 'reset_default') {
-            mysqli_query($mysqli, "DELETE FROM mit_settings WHERE setting_name = 'ticket_layout'");
-            $message = 'Company default is back to ITFlow\'s layout';
-        } else {
-            $fail('Unknown request.');
-        }
-    } catch (Throwable $e) {
-        $fail('The layout could not be saved - has the database update run?', 500);
-    }
-    echo json_encode(['ok' => true, 'message' => $message]);
+    echo json_encode(['ok' => true]);
     exit;
 }
 

@@ -1,7 +1,7 @@
 <?php
 
 /*
- * API - Ticket parts - Read (Mountaineer IT, functions/mit_procurement_parts.php - the ticket page's Parts box)
+ * API - Ticket parts - Read (Mountaineer IT - ITFlow's parts on tickets since 26.12.12, with ours: source, order status)
  * GET /api/v1/mit_ticket_parts/read.php
  *
  * Parts used on tickets - from stock or to order - with where each one is: waiting to order, on a purchase order, received, billed
@@ -21,13 +21,16 @@ mitApiPartsRequire();
 
 $where = ['1 = 1'];
 if (isset($_GET['ticket_id'])) {
-    $where[] = 'parts.ticket_id = ' . intval(mitApiTicket($_GET['ticket_id'])['ticket_id']);
+    $where[] = 'ticket_part_ticket_id = ' . intval(mitApiTicket($_GET['ticket_id'])['ticket_id']);
+}
+if (isset($_GET['client_id'])) {
+    $where[] = 'ticket_client_id = ' . intval($_GET['client_id']);
 }
 if (!empty($_GET['unbilled'])) {
-    $where[] = '(parts.invoice_id = 0 OR invoices.invoice_id IS NULL) AND ' . MIT_PART_BILLABLE_SQL;
+    $where[] = 'ticket_part_invoice_id = 0 AND ticket_part_billable = 1';
 }
 $rows = [];
-foreach (mitTicketPartsWhere(implode(' AND ', $where) . apiClientScopeSql(MIT_PART_CLIENT_SQL), 'parts.ticket_id, parts.part_id') as $part) {
+foreach (ticketPartsSelect(implode(' AND ', $where) . apiClientScopeSql('ticket_client_id'), 'ticket_part_ticket_id, ticket_part_id') as $part) {
     $rows[] = mitApiPart($part);
 }
 mitApiList($rows);

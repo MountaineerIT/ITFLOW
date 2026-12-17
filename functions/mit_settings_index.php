@@ -41,9 +41,6 @@ function mitSettingsSummaries() {
 /** The settings on our cards inside ITFlow's pages, in settingsFields()'s shape - for Find a setting. */
 function mitSettingsFields() {
     $fields = [
-        'mit_app_logo' => ['page' => 'company', 'section' => 'Logo on ITFlow\'s screens', 'label' => 'Logo for the dark side menu and sign-in page', 'words' => 'logo dark menu sidebar sign in login white'],
-        'mit_brand_logo_only' => ['page' => 'company', 'section' => 'In the side menu', 'label' => 'The logo shows the company name', 'words' => 'logo name side menu sidebar brand'],
-        'mit_brand_logo_plain' => ['page' => 'company', 'section' => 'In the side menu', 'label' => 'No light tile behind the logo', 'words' => 'logo tile background side menu'],
         'mit_service_ticket_color' => ['page' => 'ticket', 'section' => 'Calendar', 'label' => 'Colour of booked service tickets', 'words' => 'calendar colour color booking scheduled'],
         'mit_quick_ticket_board' => ['page' => 'ticket', 'section' => 'New tickets', 'label' => 'Board quick tickets land on', 'words' => 'quick ticket board'],
         'mit_usage_snapshot_day' => ['page' => 'invoice', 'section' => 'Usage billing', 'label' => 'Usage counts - day of the month', 'words' => 'usage count seats devices users snapshot recurring'],

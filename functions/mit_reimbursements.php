@@ -874,15 +874,18 @@ function mitReimbSave(array $ticket, ?array $row, array $post, array $files) {
 
     // A purchase on the ticket's Parts, to bill: added once, and kept in step while it is not billed
     $note = '';
-    if ($kind === 'purchase' && function_exists('mitProcOn') && mitProcOn()) {
-        $part = !empty($row['part_id']) ? (mitTicketParts($ticket_id)[intval($row['part_id'])] ?? null) : null;
-        if ($part && !intval($part['invoice_id'])) {
-            mysqli_query($mysqli, "UPDATE mit_ticket_parts SET name = '" . escapeSql(mb_substr($description, 0, 255)) . "', unit_cost = $amount WHERE part_id = " . intval($part['part_id']));
+    // ITFlow's parts since 26.12.12 (functions/ticket_parts.php) - on hand (never from the shelf), our cost = what was paid
+    if ($kind === 'purchase' && function_exists('mitPartExtrasReady') && mitPartExtrasReady() && $client_id) {
+        $part = !empty($row['part_id']) ? ticketPartRow(intval($row['part_id'])) : null;
+        if ($part && intval($part['ticket_part_ticket_id']) === $ticket_id && !intval($part['ticket_part_invoice_id'])) {
+            mysqli_query($mysqli, "UPDATE ticket_parts SET ticket_part_name = '" . escapeSql(mb_substr($description, 0, 200)) . "' WHERE ticket_part_id = " . intval($part['ticket_part_id']) . " AND ticket_part_invoice_id = 0");
+            mysqli_query($mysqli, "INSERT INTO mit_ticket_part_extras SET ticket_part_id = " . intval($part['ticket_part_id']) . ", source = 'other', unit_cost = $amount ON DUPLICATE KEY UPDATE unit_cost = VALUES(unit_cost)");
         } elseif (!$row && !empty($post['add_part'])) {
             $price = mitReimbAmount($post['sell_price'] ?? '') ?? $amount;
-            [$ok, , $part_id] = mitTicketPartSave($ticket, ['name' => $description, 'quantity' => 1, 'unit_cost' => $amount, 'unit_price' => max(0, $price), 'source' => 'other',
-                'description' => 'Bought' . ($vendor !== '' ? " at $vendor" : '') . " by " . (getFieldById('users', $user_id, 'user_name') ?: 'the agent') . ' - reimbursed']) + [2 => 0];
-            if ($ok && $part_id) {
+            $part_id = ticketPartSave($ticket_id, ['name' => mb_substr($description, 0, 200), 'quantity' => '1', 'price' => number_format(max(0, $price), 2, '.', ''),
+                'description' => 'Bought' . ($vendor !== '' ? " at $vendor" : '') . " by " . (getFieldById('users', $user_id, 'user_name') ?: 'the agent') . ' - reimbursed'], 0, $part_error);
+            if ($part_id) {
+                mysqli_query($mysqli, "INSERT INTO mit_ticket_part_extras SET ticket_part_id = " . intval($part_id) . ", source = 'other', unit_cost = $amount ON DUPLICATE KEY UPDATE source = 'other', unit_cost = VALUES(unit_cost)");
                 mysqli_query($mysqli, "UPDATE mit_reimbursements SET part_id = " . intval($part_id) . " WHERE reimb_id = $reimb_id");
                 $note = ' It is on the ticket\'s Parts to bill.';
             }
@@ -1186,9 +1189,8 @@ function mitReimbListHtml(array $rows, $show, $can_change = null) {
 }
 
 /**
- * The ticket's Mileage & purchases box (agent/ticket.php, side column under Parts). When mileage is ITFlow's (Log a trip) and the
- * ticket has ITFlow's Trips box, agent/js/mit_ticket_layout.js moves the purchases into that box ([data-mit-reimb-card] ->
- * .itflow-ticket-trips) - one box for the ticket's driving and purchases. With nothing logged there is no box: purchases are
+ * The ticket's Mileage & purchases box (agent/ticket.php, side column, above the Contact card - ITFlow 26.12.11 rebuilt the page, so it
+ * no longer joins ITFlow's Trips box). With nothing logged there is no box: purchases are
  * added from the ticket's ⋮ menu (mitReimbMenuItem).
  */
 function mitReimbTicketCard(array $ticket, $can_edit) {
