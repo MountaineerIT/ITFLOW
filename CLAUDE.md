@@ -2088,7 +2088,7 @@ model: see DEPLOYMENT.md.
   - Ticket layout retired (agent/js/mit_ticket_layout.js gone); kept in `agent/js/mit_ticket_read.js` (from mitTicketLayoutHtml): the Read tick in
     `.ticket-msg-request .ticket-msg-head` (`[data-mit-ticket-read]`, `#mitTicketRead`, mit_user_preferences ticket.read "t<id>"), and the reply box
     opening on Public note / Internal note for an Internal ticket (`internal` in window.mitTicketRead; clicked on `load`, after ITFlow's script -
-    ITFlow's own comment says no public default, the user's earlier choice wins). mitAjax scope only read / unread. Our Mileage & purchases card is
+    ITFlow's own comment says no public default - the user confirmed Dec 17: keep ours, "smoother"). mitAjax scope only read / unread. Our Mileage & purchases card is
     its own card again (`[data-mit-reimb-card]`, nothing when empty - ITFlow's Trips are a tab). Smoke 43.
   - Pickers: SLA and Category are ITFlow's (`quickPick('sla'|'category')`, ticketQuickSet - which refuses an SLA on a project ticket itself);
     functions/mit_ticket_picks.php keeps only `mit_board`. Smoke 15.
