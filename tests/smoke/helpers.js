@@ -107,11 +107,20 @@ async function fillForm(scope, values) {
     }, values);
 }
 
-// Submit with the named button and wait for the redirect back
+// Submit with the named button and wait for the redirect back - or, on ITFlow 26.12.12's ticket page, which sends its forms without
+// leaving it (agent/js/ticket_live.js), for the POST's answer and the page drawn again
 async function submit(scope, buttonName) {
     const page = scope.page();
+    const live = await page.evaluate(() => !!window.itflowLive);
+    const done = live
+        ? Promise.race([
+            page.waitForNavigation(),
+            page.waitForResponse((r) => r.request().method() === 'POST' && /\/agent\/post\.php/.test(r.url()))
+                .then(() => page.waitForLoadState('networkidle')),
+        ])
+        : page.waitForNavigation();
     await Promise.all([
-        page.waitForNavigation(),
+        done,
         scope.evaluate((root, name) => {
             if (window.tinymce) {
                 window.tinymce.triggerSave();

@@ -2,11 +2,20 @@
  * Mountaineer IT - "Read" on a ticket's request (functions/mit_ticket_layout.php mitTicketLayoutHtml). ITFlow 26.12.11 shows the request
  * as the conversation's first message (.ticket-msg-request); a Read tick in its header folds the message away for this agent on this
  * ticket until the request is edited (agent/ajax.php?mit_ticket_layout, scope read / unread). Customize layout - which moved ITFlow's old
- * boxes - was retired with ITFlow's rebuilt page (the user's choice, 26.12.12.1).
+ * boxes - was retired with ITFlow's rebuilt page (the user's choice, 26.12.12.1); its "open the reply box on Public note" is kept here.
  */
 (function () {
     'use strict';
     const cfg = window.mitTicketRead || {};
+    // The reply box opens ready to type, on Public note (Internal note on an Internal ticket) - ITFlow starts it shut with nothing
+    // picked. Kept from the retired layout script (the user's choice, 26.10). Clicking the choice lets ITFlow's own script open the box.
+    // (ITFlow's own page script, further down, sets up the box - so after the page has loaded.)
+    window.addEventListener('load', function () {
+        const replyType = document.getElementById(cfg.internal ? 'public_reply_type_opt0' : 'public_reply_type_opt1');
+        if (replyType && !replyType.disabled && !document.querySelector('input[name="public_reply_type"]:checked')) {
+            replyType.click();
+        }
+    });
     const msg = document.querySelector('.ticket-msg-request');
     const head = msg && msg.querySelector('.ticket-msg-head');
     if (!msg || !head || !cfg.ticketId) {

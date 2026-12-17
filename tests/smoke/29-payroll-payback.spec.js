@@ -87,13 +87,15 @@ test('a trip and a purchase go to payroll: one box, the timesheet, approve pays 
     await submit(modal, 'mit_reimb_save');
     await page.waitForTimeout(600);
 
-    // One box on the ticket, counting both lines
-    const box = page.locator('.itflow-ticket-trips');
-    await expect(box.locator('.card-title')).toContainText('Trips & purchases');
-    await expect(box.locator('.card-title .badge')).toHaveText('2');
-    await expect(box.locator('[data-mit-reimb-in-trips]')).toContainText(made.purchase);
-    await expect(box.locator('[data-mit-reimb-in-trips] [data-mit-reimb-state]')).toHaveText('Goes to payroll');
-    made.tripId = Number(/id=(\d+)/.exec(await box.locator('a[data-modal-url*="trip.php?id="]').first().getAttribute('data-modal-url'))[1]);
+    // The trip in ITFlow's Trips tab (26.12.12's ticket page), the purchase in our Mileage & purchases box
+    await visit(page, ticketUrl(), errors);
+    await page.locator('[data-ticket-tab="trips"]').click();
+    const trips = page.locator('[data-ticket-pane="trips"]');
+    await expect(trips).toContainText('Smoke payroll client');
+    made.tripId = Number(/id=(\d+)/.exec(await trips.locator('a[data-modal-url*="trip.php?id="]').first().getAttribute('data-modal-url'))[1]);
+    const box = page.locator('[data-mit-reimb-card]');
+    await expect(box).toContainText(made.purchase);
+    await expect(box.locator('.list-group-item', { hasText: made.purchase }).locator('[data-mit-reimb-state]')).toHaveText('Goes to payroll');
 
     // ITFlow's timesheet box lists both, waiting for payroll (our label, our footer)
     await visit(page, 'agent/timesheet.php', errors);

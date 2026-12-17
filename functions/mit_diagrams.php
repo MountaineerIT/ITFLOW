@@ -20,8 +20,8 @@
  *    Edit does. ITFlow keeps every document version, so nothing of ours is needed for their history.
  *
  * Permission: Support edit and the client (as ITFlow's own file and document edits). Hooks: one require in functions.php, the nav line in our
- * includes/mit_timers_nav.php (mitDiagramsNav - the script and its settings), two lines in agent/files.php (mitDiagramNewMenuItem in the Upload
- * menu, mitDiagramFileMenu in filesItemMenu), mit_diagrams in functions/backup.php's guard list.
+ * includes/mit_timers_nav.php (mitDiagramsNav - the script and its settings), two lines in agent/files.php (mitDiagramNewButton beside Upload - 26.12.12,
+ * mitDiagramFileMenu in filesItemMenu), mit_diagrams in functions/backup.php's guard list.
  */
 
 const MIT_DRAWIO_VERSION = '32.7.4';

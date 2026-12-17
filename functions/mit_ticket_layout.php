@@ -15,6 +15,8 @@ function mitTicketLayoutHtml() {
         'csrf' => $_SESSION['csrf_token'] ?? '',
         'ticketId' => intval($ticket_id ?? 0),
         'read' => mitTicketIsRead($session_user_id, intval($ticket_id ?? 0), (string) ($ticket['ticket_details'] ?? '')),
+        // The reply box opens on Public note - Internal note on an Internal ticket (no client to see it)
+        'internal' => !intval($ticket['ticket_client_id'] ?? 0) || !empty($ticket['ticket_internal']),
     ];
     return '<script>window.mitTicketRead = ' . json_encode($config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';</script>'
         . '<script src="' . mitAsset('/agent/js/mit_ticket_read.js') . '"></script>'

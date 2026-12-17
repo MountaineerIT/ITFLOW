@@ -1,5 +1,5 @@
 // Our features end to end through their real forms: procurement (item to order ->
-// PO -> approve -> order -> receive), a ticket's parts, mileage and a purchase (one Trips & purchases box) and helper agents,
+// PO -> approve -> order -> receive), a ticket's parts (ITFlow's, ours: to order), mileage (ITFlow's Trips tab) and a purchase (our box), helper agents,
 // quote pricing from our cost (and that the customer never sees the cost), and a
 // recurring ticket on "the third Wednesday", and a ticket put in a project and taken out. Works on the first client in the list,
 // on a "Smoke test" ticket / quote / recurring ticket it makes and deletes again.
@@ -16,9 +16,6 @@ test.describe.configure({ mode: 'serial' });
 const techState = path.join(__dirname, '.auth', 'tech.json');
 const made = { clientId: 0, ticketId: 0, ticketName: smokeName('flows ticket'), quoteId: 0, recurringName: smokeName('recurring'), raisedTicketId: 0, recurringId: 0, poId: 0, projectId: 0 };
 const ticketUrl = () => `agent/ticket.php?client_id=${made.clientId}&ticket_id=${made.ticketId}`;
-
-// A box on the ticket page, by its title icon (the layout script may move it)
-const box = (page, icon) => page.locator('.card').filter({ has: page.locator(`.card-title i.${icon}`) });
 
 const pad = (n) => String(n).padStart(2, '0');
 const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -52,64 +49,55 @@ test('purchasing: ITFlow\'s To Order, Purchase Orders and Receiving pages open (
     await expectClean(page, errors);
 });
 
-test('ticket part shows in the Parts box and on To Bill', async ({ page }) => {
+test('ticket part to order: ITFlow\'s Parts window with our Comes from, on Purchasing\'s To Order', async ({ page }) => {
     test.skip(!made.ticketId, 'no ticket');
+    test.skip(!featureOn('mitPartExtrasReady'), 'our parts add-ons (M077) are not here');
     await visit(page, ticketUrl());
-    test.skip(!featureOn('mitProcOn'), 'Purchasing is off');
-    await expect(box(page, 'fa-microchip'), 'the Parts box (mitTicketPartsCard)').toHaveCount(1);
     const name = smokeName('part');
-    const modal = await openModal(page, `modals/mit_procurement/part.php?ticket_id=${made.ticketId}`);
-    await fillForm(modal, { name, source: 'stock', quantity: '3', unit_price: '45' });
-    await submit(modal, 'mit_part_save');
-    expect(await flash(page)).not.toMatch(/error|needs/i);
+    const modal = await openModal(page, `modals/ticket/ticket_part.php?ticket_id=${made.ticketId}`);
+    await expect(modal.locator('[data-mit-part-source]'), 'Comes from (mitPartOrderField) in ITFlow\'s window').toHaveCount(1);
+    await fillForm(modal, { name, quantity: '3', price: '45', mit_part_cost: '30' });
+    await modal.locator('label[for="mitPartSourceOrder"]').click();
+    await submit(modal, 'ticket_part_save');
+    await visit(page, ticketUrl());
+    const tab = page.locator('[data-ticket-pane="parts"]');
+    await page.locator('[data-ticket-tab="parts"]').click();
+    const row = tab.locator('.list-group-item', { hasText: name });
+    await expect(row, 'the part in ITFlow\'s Parts tab').toHaveCount(1);
+    await expect(row.locator('[data-mit-part-badge="waiting"]'), 'our badge: To order').toHaveCount(1);
 
-    await page.waitForTimeout(500); // the layout script moves the boxes
-    await expect(box(page, 'fa-microchip')).toContainText(`3 × ${name}`);
-
-    await visit(page, `agent/unbilled_time.php?client_id=${made.clientId}`);
-    const row = page.locator('[data-mit-part-row]', { hasText: name });
-    await expect(row, 'the part on To Bill').toHaveCount(1);
-    await expect(row).toContainText(made.ticketName);
+    await visit(page, 'agent/to_order.php');
+    await expect(page.locator('body'), 'on Purchasing\'s To Order').toContainText(name);
 });
 
-test('mileage and a purchase on the ticket: one Trips & purchases box, paid with payroll', async ({ page }) => {
+test('mileage and a purchase on the ticket: ITFlow\'s Trips tab and our box, paid with payroll', async ({ page }) => {
     test.skip(!made.ticketId, 'no ticket');
     await visit(page, ticketUrl());
     const menuItem = page.locator('[data-mit-reimb-menu]');
     test.skip(!featureOn('mitReimbOn'), 'Reimbursements are off');
     await expect(menuItem, 'Add a purchase in the ticket menu (mitReimbMenuItem)').toHaveCount(1);
-    // Nothing logged yet: no Reimbursements box of its own - purchases are added from the ⋮ menu, beside ITFlow's Log a trip
-    await expect(box(page, 'fa-receipt'), 'no empty Reimbursements box').toHaveCount(0);
+    await expect(page.locator('[data-mit-reimb-card]'), 'nothing logged yet: no box of our own').toHaveCount(0);
     await expect(menuItem).toHaveAttribute('data-modal-url', new RegExp(`ticket_id=${made.ticketId}&kind=purchase`));
 
-    // Mileage: an ITFlow trip in their own vehicle on this ticket (ITFlow's Trips box), waiting for payroll
+    // Mileage: an ITFlow trip in their own vehicle on this ticket (ITFlow's Trips tab), waiting for payroll
     let modal = await openModal(page, `/agent/modals/mit_reimburse/reimburse.php?ticket_id=${made.ticketId}&kind=mileage`);
     await fillForm(modal, { miles: '12.5', source: 'Smoke office', destination: 'Smoke client', round_trip: false });
     await submit(modal, 'mit_reimb_save');
     expect(await flash(page)).not.toMatch(/error|enter|pick|no rate|locked/i);
-    await page.waitForTimeout(500);
-    const trips = box(page, 'fa-route');
-    await expect(trips, 'ITFlow\'s Trips box').toHaveCount(1);
-    await expect(trips).toContainText('12.5');
-    await expect(trips.locator('[title="Add a purchase"]'), 'Add a purchase beside Log a trip').toHaveCount(1);
-    await expect(box(page, 'fa-receipt'), 'no box of our own').toHaveCount(0);
+    await visit(page, ticketUrl());
+    await page.locator('[data-ticket-tab="trips"]').click();
+    await expect(page.locator('[data-ticket-pane="trips"]'), 'ITFlow\'s Trips tab').toContainText('Smoke client');
 
-    // A purchase from the ⋮ menu: listed inside the Trips box (not twice), "Goes to payroll"
+    // A purchase from the ⋮ menu: our box, "Goes to payroll"
     modal = await openModal(page, await menuItem.getAttribute('data-modal-url'));
-    await fillForm(modal, { amount: '23.45', description: 'Smoke test cable', vendor: 'Smoke store' });
+    await fillForm(modal, { amount: '23.45', description: 'Smoke test cable', vendor: 'Smoke store', ...(await modal.locator('[name="add_part"]').count() ? { add_part: false } : {}) });
     await submit(modal, 'mit_reimb_save');
     expect(await flash(page)).not.toMatch(/error|enter|pick|locked/i);
-    await page.waitForTimeout(500);
-    await expect(box(page, 'fa-receipt'), 'still no box of our own').toHaveCount(0);
-    await expect(trips.locator('.card-title')).toContainText('Trips & purchases');
-    const inTrips = trips.locator('[data-mit-reimb-in-trips]');
-    await expect(inTrips).toContainText('Smoke test cable');
-    await expect(inTrips).toContainText('$23.45');
-    // Our mileage line (with Change) stays; ITFlow's own line for the same trip is taken out - listed once
-    const ours = inTrips.locator('[data-mit-reimb-trip]');
-    await expect(ours, 'our mileage line').toContainText('12.5 mi');
-    await expect(trips.locator(`a[data-modal-url$="trip.php?id=${await ours.first().getAttribute('data-mit-reimb-trip')}"]`), 'not twice').toHaveCount(0);
-    await expect(inTrips.locator('.list-group-item', { hasText: 'Smoke test cable' }).locator('[data-mit-reimb-state]')).toHaveText('Goes to payroll');
+    await visit(page, ticketUrl());
+    const box = page.locator('[data-mit-reimb-card]');
+    await expect(box).toContainText('Smoke test cable');
+    await expect(box).toContainText('$23.45');
+    await expect(box.locator('.list-group-item', { hasText: 'Smoke test cable' }).locator('[data-mit-reimb-state]')).toHaveText('Goes to payroll');
 
     // The trip waits under Trips > To pay back until the timesheet is approved
     await visit(page, 'agent/trips.php?show=to_pay');

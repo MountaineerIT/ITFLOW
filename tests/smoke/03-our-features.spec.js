@@ -332,10 +332,12 @@ test('modern look follows the company theme colour (Company Details > Logo and b
     // The colour is in Company Details since ITFlow 26.12.7 (its own Theme page before): pick one, then Save
     const pick = async (colour) => {
         await visit(page, 'admin/settings_company.php');
+        await page.locator('[data-settings-tab="branding"]').click(); // Company Details is in tabs since ITFlow 26.12.12
         await page.locator(`label[for="theme-${colour}"]`).click();
         await submit(page.locator('form[data-settings-theme-form]'), 'edit_company');
     };
     await visit(page, 'admin/settings_company.php');
+    await page.locator('[data-settings-tab="branding"]').click();
     const before = await page.locator('input[name="config_theme"]:checked').getAttribute('value');
     test.skip(await page.locator('link[href*="/css/mit_theme.css"]').count() === 0, 'the modern look is off for this login');
     try {

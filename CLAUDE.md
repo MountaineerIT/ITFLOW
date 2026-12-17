@@ -2064,6 +2064,42 @@ model: see DEPLOYMENT.md.
   Side menu (Dec 11, the user's choice): ITFlow's Timesheets entry moved out of TOOLS under a TIME heading of our own (`[data-mit-nav-time]`) just
   before it - in agent/includes/side_nav.php the Timesheets block now comes before the TOOLS heading, whose condition no longer counts Timesheets. Smoke:
   last test of 87.
+- ITFlow 26.12.11 + 26.12.12 (Dec 17, 26.12.12.1 - master, 89 commits; database 4.7.2 -> 4.8.6): a rebuilt ticket page (a thread with tabs
+  All / Public / Internal / Parts / Trips / History, `.ticket-msg-request` for the request; forms posting to post.php go without a reload -
+  agent/js/ticket_live.js, `window.itflowLive`; SLA / Category / contact / site / vendor picked in place - ticketQuickSet), ITFlow's own ticket
+  parts (4.8.5, functions/ticket_parts.php - stock comes off the shelf when a part is billed; Unbilled Time lists them), vendor CCs / waiting on the
+  vendor, ticket people, quote signing, logos (4.7.9 company_logo_dark / square logos, companyLogos()), Company Details in tabs. The user's choices
+  (Dec 17) - THIS SUPERSEDES the notes above wherever they differ:
+  - Parts: ITFlow's, ours as add-ons - `functions/mit_ticket_parts.php` (required from mit_procurement.php), M077 `mit_ticket_part_extras`
+    (ticket_part_id PK FK ticket_parts CASCADE: source stock | order | other, order_item_id, unit_cost, old_part_id UNIQUE) - M077 copied every
+    `mit_ticket_parts` row into ticket_parts (a cancelled order not billed = not billable; unbilled stock parts' stock put back with a 'returned' move,
+    as ITFlow takes it when billed; mit_reimbursements.part_id remapped). Hooks, one guarded line each: `mitPartOrderField` in ITFlow's
+    `agent/modals/ticket/ticket_part.php` ("Comes from" `[data-mit-part-source]` - radios `mitPartSource{Stock,Order,Other}`; our cost
+    `[data-mit-part-cost]` for ticketPartCanPrice(2) only), `mitPartAfterSave` after ticket_part_save in agent/post/ticket.php (order item made / kept
+    in step / cancelled via mitProcAddItem; a part on a PO stays to order), in functions/ticket_parts.php `mitPartBillProductId` (to order / on hand
+    billed without the product), `mitPartWritesOffStock` (ticketPartWriteOff), `mitPartDeleteProblem` (refuses a part ordered and not received;
+    cancels a waiting item), `mitQboInvoiceLock` in ticketPartsBillInvoice (an invoice in a QuickBooks batch - covers the ticket's Invoice window,
+    Add Unbilled Work, Unbilled Time); `mitPartOrderBadge` beside the part name in the Parts tab (`[data-mit-part-badge]` waiting / ordered /
+    received / cancelled / other). Retired: mitTicketParts*, the Parts box, our part / Bill parts windows, our To Bill merge (functions/mit_to_bill.php
+    keeps only mitAgentNavGroups - the "To Bill" label and Dispatch's group), js/mit_to_bill.js, mitPartLineQtyProblem, mitTicketPartsDeleting /
+    LineGone. Receiving / undo, client move, profit (`COALESCE(unit_cost, product_cost)`), QuickBooks line categories, consistency, API
+    (`mitApiPartSave`) and payroll purchases (an ITFlow part, source other) read ticket_parts + extras. `mit_ticket_parts` stays one release, unread.
+    Scenario `scenario-ticket-part-extras.php` (add-ons + M077), smoke 06 / 63.
+  - Ticket layout retired (agent/js/mit_ticket_layout.js gone); kept in `agent/js/mit_ticket_read.js` (from mitTicketLayoutHtml): the Read tick in
+    `.ticket-msg-request .ticket-msg-head` (`[data-mit-ticket-read]`, `#mitTicketRead`, mit_user_preferences ticket.read "t<id>"), and the reply box
+    opening on Public note / Internal note for an Internal ticket (`internal` in window.mitTicketRead; clicked on `load`, after ITFlow's script -
+    ITFlow's own comment says no public default, the user's earlier choice wins). mitAjax scope only read / unread. Our Mileage & purchases card is
+    its own card again (`[data-mit-reimb-card]`, nothing when empty - ITFlow's Trips are a tab). Smoke 43.
+  - Pickers: SLA and Category are ITFlow's (`quickPick('sla'|'category')`, ticketQuickSet - which refuses an SLA on a project ticket itself);
+    functions/mit_ticket_picks.php keeps only `mit_board`. Smoke 15.
+  - Logos: ITFlow's - M078 copies mit_settings brand_app_logo into companies.company_logo_dark when that is empty; mitBrand* functions,
+    css/mit_login_plain.css and smoke 21 removed.
+  - Files: New Diagram is a button beside Upload (`mitDiagramNewButton`, `[data-mit-diagram-new]`) - ITFlow's Upload menu went.
+  - Taken as ITFlow's: "That page needs a client" (our inc_all_client.php fix), API reads log only failed queries (a missing id no longer logged - our
+    26.11.8.6 rule superseded).
+  - Tests: helpers.js `submit()` waits for the live POST's answer on the ticket page; the fixture switches Purchasing and project tickets apart on
+    (a new install has them off); tests/mocks/install.php opens /var/tmp/itflow_mocks to Apache. `scenario-billing-chain.php` has skipped since
+    26.12.9 (mitDiscountReady / mitMinimumReady went with ITFlow's discounts) - to rewrite on ITFlow's.
 - 3CX phone system (Dec 12, 26.12.10.2 - the user's office 3CX, latest version; the user chose: work as ITFlow's phone systems do, each feature
   switchable): `functions/mit_phone_3cx.php` (ours, required from functions.php), no tables. A kind `mit3cx` added to ITFlow's phoneSystemKinds()
   (one `+ mitPhoneSystemKinds()` line in functions/phone.php). 3CX can't send FreeSWITCH call records, so it uses its server-side CRM template:

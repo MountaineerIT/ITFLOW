@@ -13,7 +13,8 @@ test.beforeAll(() => {
     const vendor = Number(db.val('SELECT vendor_id FROM vendors WHERE vendor_client_id = 0 AND vendor_archived_at IS NULL ORDER BY vendor_id LIMIT 1'));
     const n = Number(db.val('SELECT COALESCE(MAX(ticket_number), 0) + 1 FROM tickets'));
     made.ticket = db.insert(`INSERT INTO tickets SET ticket_prefix = 'TCK-', ticket_number = ${n}, ticket_subject = 'Smoke 64', ticket_details = 'x', ticket_priority = 'Low', ticket_status = 1, ticket_client_id = 1, ticket_created_by = 1`);
-    db.insert(`INSERT INTO mit_ticket_parts SET ticket_id = ${made.ticket}, client_id = 1, name = ${db.q(EVIL)}, description = ${db.q(EVIL)}, quantity = 1, unit_price = 5, source = 'other'`);
+    const part = db.insert(`INSERT INTO ticket_parts SET ticket_part_ticket_id = ${made.ticket}, ticket_part_name = ${db.q(EVIL.slice(0, 200))}, ticket_part_description = ${db.q(EVIL)}, ticket_part_quantity = 1, ticket_part_price = 5, ticket_part_created_by = 1`);
+    db.exec(`INSERT INTO mit_ticket_part_extras SET ticket_part_id = ${part}, source = 'other'`);
     // On ITFlow 26.12's To Order (from a ticket part - our link row) and on one of its POs, ordered, with tracking
     made.item = Number(db.php(`echo mitProcAddItem(['source' => 'ticket', 'ticket_id' => ${made.ticket}, 'client_id' => 1, 'name' => ${JSON.stringify(EVIL)}, 'description' => ${JSON.stringify(EVIL)},
         'note' => ${JSON.stringify(EVIL)}, 'quantity' => 1, 'unit_cost' => 5, 'vendor_id' => ${vendor}]);`).trim());
@@ -28,7 +29,7 @@ test.beforeAll(() => {
 test.afterAll(() => {
     db.exec(`DELETE FROM mit_qbo_batches WHERE batch_id = ${made.batch}; DELETE FROM logs WHERE log_type = 'Purchase Order' AND log_entity_id = ${made.po}; DELETE FROM purchase_orders WHERE po_id = ${made.po};
         DELETE FROM order_items WHERE order_item_id = ${made.item} OR order_item_name LIKE 'Smoke64 %';
-        DELETE FROM mit_ticket_parts WHERE ticket_id = ${made.ticket}; DELETE FROM tickets WHERE ticket_id = ${made.ticket}`);
+        DELETE FROM ticket_parts WHERE ticket_part_ticket_id = ${made.ticket}; DELETE FROM tickets WHERE ticket_id = ${made.ticket}`);
 });
 
 for (const url of ['agent/to_order.php', 'agent/purchase_orders.php', 'agent/purchase_order.php?po_id=PO', 'agent/receiving.php',

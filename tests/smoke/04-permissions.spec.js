@@ -53,7 +53,7 @@ test('a technician cannot save admin settings', async ({ page, browser }) => {
     expect(after.mit_reimb_payback, 'a technician changed a timesheet setting').toBe(before.mit_reimb_payback);
 });
 
-test('ticket Parts box for everyone; purchasing only with its permission', async ({ page }) => {
+test('ticket parts for everyone; purchasing only with its permission', async ({ page }) => {
     await visit(page, 'agent/dashboard.php');
     const hasProcurement = await page.locator('.app-sidebar a[href="/agent/to_order.php"]').count() > 0;
     // An open ticket (a closed one with no parts has no Parts box for anyone)
@@ -62,7 +62,8 @@ test('ticket Parts box for everyone; purchasing only with its permission', async
     test.skip(await ticket.count() === 0, 'no open tickets');
     await visit(page, await ticket.evaluate((a) => a.href));
     await page.waitForTimeout(500);
-    expect(await page.locator('.card-title:has(i.fa-microchip)').count(), 'Parts box on the ticket').toBe(1);
+    // Parts are ITFlow's since 26.12.12 - "Add a Part" in the ticket's menu for anyone working it (a client's ticket)
+    expect(await page.locator('[data-modal-url*="modals/ticket/ticket_part.php?ticket_id="]').count(), 'Add a Part on the ticket').toBeGreaterThan(0);
     // Procurement's own pages: open with the permission, refused without it
     const text = await page.evaluate(async () => (await fetch('/agent/to_order.php')).text());
     expect(/To Order<\/h3>/i.test(text), 'Purchasing > To Order page').toBe(hasProcurement);

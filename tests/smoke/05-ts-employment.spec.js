@@ -73,7 +73,7 @@ test('California rules: the People window starts at the pay period, and earlier 
         for (const d of [today, earlier].filter(Boolean)) {
             await tpage.locator(`.itflow-timesheet-day[data-date="${d}"]`).click();
             const panel = tpage.locator('#timesheetDay');
-            await expect(panel.locator('#timesheetDayTitle')).toContainText(new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' }));
+            await expect(panel.locator('#timesheetDayTitle')).toContainText(new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
             await expect(panel, `${d} has Work times`).toContainText(/Work times/i);
             await panel.locator('.btn-close').click();
             await expect(panel).toBeHidden();

@@ -190,32 +190,32 @@ For a ticket of a client the key can't see, only its number is shown. Parameters
 
 ## Ticket parts - `/api/v1/mit_ticket_parts/`
 
-Parts used on tickets, the same as the ticket page's Parts box. A part's `source` is one of:
-- `stock`: from stock, taken off the product's stock at once;
-- `order`: to order, put on Purchasing > To Order;
+Parts used on tickets - ITFlow's own parts since 26.12.12 (the ticket's Parts tab), with what our build adds. A part's `source` is one of:
+- `stock`: from stock - comes off the product's stock when the part is billed (ITFlow's rule);
+- `order`: to order, put on Purchasing > To Order - billed without taking stock;
 - `other`: already on hand, so nothing is taken or ordered.
 
-**Needs:** Purchasing switched on, and Support (view to read, edit to change).
+**Needs:** Support (view to read, edit to change), and access to the ticket's client. A part needs a ticket with a client.
 
 ### List parts - `GET /api/v1/mit_ticket_parts/read.php`
 
 Each part has:
 - `part_id`, `ticket_id`, `client_id`;
-- `name`, `description`, `quantity`, `unit_price`, `tax_id`, `product_id`, `asset_id`, `source`;
-- `status`: from stock, on hand, waiting to order, ordered, partly received, received, or not ordered;
-- the order: `order_item_id`, `po_id`, `po_number`, `received_quantity`;
-- billing: `invoice_id`, `invoice_number`, `billed_at`;
+- `name`, `description`, `quantity`, `unit_price`, `product_id`, `asset_id`, `source`, `billable`;
+- `status`: from stock, on hand, waiting to order, ordered, or not ordered;
+- the order: `order_item_id`, `po_id`, `po_number`;
+- billing: `invoice_id`, `invoice_number`;
 - `created_by`, `created_at`.
 
 | Parameter | |
 |---|---|
 | `ticket_id` | Only this ticket's parts |
 | `client_id` | Only this client's |
-| `unbilled` | `1` = only parts not billed yet (what To Bill lists) |
+| `unbilled` | `1` = only parts not billed yet |
 
 ### Add a part - `POST /api/v1/mit_ticket_parts/create.php`
 
-The ticket must not be closed. An internal note and the ticket's history record the part.
+The ticket must not be closed. The ticket's history records the part.
 
 | Field | | |
 |---|---|---|
@@ -223,11 +223,10 @@ The ticket must not be closed. An internal note and the ticket's history record 
 | `name` | required | What it is, up to 200 characters |
 | `quantity` | required | More than 0 |
 | `source` | optional | `stock` (default), `order` or `other` |
-| `product_id` | optional | The product it is. Stock is taken from it |
-| `unit_price` | optional | What the client is charged for one (default 0) |
+| `product_id` | optional | The product it is |
+| `unit_price` | optional | What the client is charged for one. Only kept when the key's login has Sales edit; else the product's |
 | `unit_cost` | optional | What one costs you. Only kept when the key's login may see costs. Never read back |
-| `description`, `tax_id`, `asset_id` | optional | `asset_id` must be one of the client's own assets |
-| `vendor_id` | optional | Where to order it from (for `order`) |
+| `description`, `asset_id` | optional | `asset_id` must be one of the client's own assets |
 | `client_id` | optional | The ticket's client. Send it when the key's login is limited to certain clients |
 
 ```bash
@@ -238,20 +237,17 @@ curl -X POST https://itflow.example.com/api/v1/mit_ticket_parts/create.php \
 
 ### Change a part - `POST /api/v1/mit_ticket_parts/update.php`
 
-Send `part_id` and the whole part (the same fields as create). A field you leave out is read as empty, just as the page's form would
-send it. Stock follows the change: only the difference in quantity moves. Refused when:
-- the part is billed;
-- the part is on a purchase order and the quantity would change (change it on the PO instead).
+Send `part_id` and the fields to change (the same fields as create; a field left out keeps its value). Refused when the part is billed
+or left off the bill. A part already on a purchase order stays to order.
 
 ### Remove a part - `POST /api/v1/mit_ticket_parts/remove.php`
 
-Send `part_id` (and `client_id` when the key's login is limited to certain clients). The part must not be billed yet:
-- a stock part goes back on the shelf;
+Send `part_id` (and `client_id` when the key's login is limited to certain clients). The part must not be billed:
 - a part still waiting to order comes off To Order;
-- a part already on a purchase order must come off the PO first.
+- a part ordered and not yet received must come off the purchase order first.
 
 This endpoint is `remove.php` rather than `delete.php` because ITFlow's API holds every `delete.php` to Full access, while the Parts
-box only needs Support edit.
+tab only needs Support edit.
 
 ## Usage counts - `/api/v1/mit_usage/`
 

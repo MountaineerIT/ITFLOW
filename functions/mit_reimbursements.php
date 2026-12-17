@@ -21,7 +21,7 @@
  *
  * Who: anyone who can edit the ticket logs their own; the person, or someone who may correct their timesheet,
  * changes or removes one while the period is open (mitTsWhyLocked). Follows the Timesheets switch.
- * Pages: the Mileage & purchases box on the ticket (mitReimbTicketCard, layout box "reimburse", icon fa-receipt - joined into ITFlow's Trips box),
+ * Pages: the Mileage & purchases box on the ticket (mitReimbTicketCard, its own card in the side column since 26.12.12 - ITFlow's Trips are a tab now),
  * modal agent/modals/mit_reimburse/reimburse.php, handlers agent/post/mit_reimbursements.php, receipts served
  * by agent/mit_receipt.php from uploads/mit_receipts/.
  */
@@ -1206,8 +1206,8 @@ function mitReimbTicketCard(array $ticket, $can_edit) {
     }
     $add = $can_edit ? '<button type="button" class="btn btn-tool ajax-modal" title="Add a purchase" data-mit-reimb-add data-modal-url="/agent/modals/mit_reimburse/reimburse.php?ticket_id=' . $ticket_id . '&kind=purchase"><i class="fas fa-shopping-bag"></i></button>' : '';
     if (!$rows && $itflow_trips) {
-        // Nothing yet: no box of its own - only the button, which the layout script puts in ITFlow's Trips box (if shown)
-        return '<div hidden data-mit-reimb-card>' . $add . '</div>';
+        // Nothing yet: no box of its own - a purchase is added from the ticket's ⋮ menu (mitReimbMenuItem), mileage with ITFlow's Log a Trip
+        return '';
     }
     $html = '<div class="card mb-3" data-mit-reimb-card><div class="card-header px-3 py-2"><h5 class="card-title mt-1"><i class="fas fa-fw fa-receipt me-2"></i>Mileage &amp; purchases'
         . ($rows ? ' <span class="badge text-bg-light border ms-1">' . count($rows) . '</span>' : '') . '</h5><div class="card-tools">';

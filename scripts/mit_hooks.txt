@@ -46,9 +46,6 @@ hook	admin/oauth_microsoft_mail_callback.php	mit_token_url	3
 hook	admin/post/phone.php	mitPhone3cxEditSave	2
 hook	admin/post/roles.php	mitBoardRoleSave	4
 hook	admin/post/roles.php	mit_boards_changed	2
-hook	admin/post/settings_company.php	mitBrandLogoProblem	2
-hook	admin/post/settings_company.php	mitBrandLogoSave	2
-hook	admin/post/settings_company.php	mit_lines	2
 hook	admin/post/settings_mail.php	mitM365KeepCertificateSecret	2
 hook	admin/post/settings_mail.php	mitMicrosoftTokenFields	1
 hook	admin/post/settings_mail.php	mit_m365	1
@@ -66,7 +63,6 @@ hook	admin/post/users.php	mit_employment	2
 hook	admin/post/users.php	mit_zone	2
 hook	admin/rmm_providers.php	mitNinjaRmmRow	2
 hook	admin/settings.php	mitSettingsSummaries	2
-hook	admin/settings_company.php	mitBrandLogoField	2
 hook	admin/settings_invoice.php	mit_usage_card	1
 hook	admin/settings_mail.php	mit_m365_card	1
 hook	admin/settings_purchase_order.php	mitNotificationSections	2
@@ -87,7 +83,6 @@ hook	admin/update.php	mit_changelog_card	1
 hook	agent/ajax.php	mitBoardVisibleSql	2
 hook	agent/ajax.php	mitDispatchBeforeBook	2
 hook	agent/ajax.php	mitDispatchEditNeeds	2
-hook	agent/ajax.php	mitPartLineQtyProblem	2
 hook	agent/ajax.php	mitQboInvoiceLock	6
 hook	agent/ajax.php	mitTicketLayoutAjax	1
 hook	agent/ajax.php	mitTicketPickOptions	2
@@ -98,7 +93,7 @@ hook	agent/ajax.php	mit_options	2
 hook	agent/ajax.php	mit_set	3
 hook	agent/ajax.php	mit_split_projects	1
 hook	agent/ajax.php	mit_ticket_layout	2
-hook	agent/ajax.php	mit_why	6
+hook	agent/ajax.php	mit_why	4
 hook	agent/asset.php	mitAlignAssetPanel	2
 hook	agent/asset.php	mitNinjaAssetButton	2
 hook	agent/assets.php	mitAlignAssetBadge	2
@@ -123,28 +118,21 @@ hook	agent/dispatch.php	mitDispatchViewerHours	2
 hook	agent/dispatch.php	mit_dispatch	2
 hook	agent/dispatch.php	mit_dispatch_extras	1
 hook	agent/files.php	mitDiagramFileMenu	2
-hook	agent/files.php	mitDiagramNewMenuItem	2
+hook	agent/files.php	mitDiagramNewButton	2
 hook	agent/includes/get_side_nav_counts.php	mitBoardVisibleSql	2
-hook	agent/includes/get_side_nav_counts.php	mitNavCachedCount	2
-hook	agent/includes/get_side_nav_counts.php	mitToBillPartsCount	2
-hook	agent/includes/get_side_nav_counts.php	mit_to_bill	1
 hook	agent/includes/inc_all_client.php	mitBoardVisibleSql	2
 hook	agent/includes/inc_client_top_head.php	mitAlignClientButton	2
 hook	agent/includes/inc_client_top_head.php	mitClientHeadMeta	2
 hook	agent/includes/side_nav.php	data-mit-nav-dispatch	1
 hook	agent/includes/side_nav.php	data-mit-nav-time	1
 hook	agent/includes/side_nav.php	mitAgentNavGroups	1
-hook	agent/includes/side_nav.php	mitBrandLogoAttrs	2
-hook	agent/includes/side_nav.php	mitBrandLogoOnly	2
-hook	agent/includes/side_nav.php	mitBrandScreenLogo	2
 hook	agent/includes/side_nav.php	mit_billing_nav	1
 hook	agent/includes/side_nav.php	mit_dispatch_count	3
-hook	agent/includes/side_nav.php	mit_logo_only	2
 hook	agent/includes/side_nav.php	mit_nav_dispatch	7
 hook	agent/includes/side_nav.php	mit_to_bill	1
 hook	agent/invoice.php	mit-invoice	1
 hook	agent/invoice.php	mitPaperLineExtras	1
-hook	agent/invoice.php	mitProcInvoiceMenuItem	1
+hook	agent/invoice.php	mitProcInvoiceMenuItem	2
 hook	agent/invoice.php	mitProcInvoiceSummary	1
 hook	agent/invoice.php	mitQboInvoiceBar	2
 hook	agent/invoice.php	mit_quotes	1
@@ -177,18 +165,14 @@ hook	agent/modals/quote/quote_to_invoice.php	mitProcQuoteConvertFields	1
 hook	agent/modals/ticket/ticket_add.php	mitBoardNewTicketField	2
 hook	agent/modals/ticket/ticket_edit_schedule.php	mitScheduleNotifyField	2
 hook	agent/modals/ticket/ticket_helper.php	mitAgentCanWorkTicket	2
+hook	agent/modals/ticket/ticket_part.php	mitPartOrderField	2
 hook	agent/modals/ticket/ticket_quick.php	mitQuickTicketBoardInput	2
 hook	agent/modals/ticket/ticket_reply_edit.php	mitReplyViewZoneHint	2
 hook	agent/modals/ticket/ticket_reply_edit.php	mitReplyWorkToView	2
 hook	agent/modals/trip/trip_form.php	mitReimbTripRateNote	2
-hook	agent/post/billing.php	mitPartLineQtyProblem	2
 hook	agent/post/billing.php	mitQboGuardInvoice	10
 hook	agent/post/billing.php	mitQboInvoiceLock	2
 hook	agent/post/billing.php	mitQboLineCategorySave	2
-hook	agent/post/billing.php	mitToBillAfter	4
-hook	agent/post/billing.php	mitToBillFlash	4
-hook	agent/post/billing.php	mitToBillMerge	2
-hook	agent/post/billing.php	mit_why	2
 hook	agent/post/client.php	mitQboGuardClientDelete	2
 hook	agent/post/expense.php	mitQboGuardInvoice	2
 hook	agent/post/income.php	mitQboInvoiceLock	1
@@ -213,11 +197,13 @@ hook	agent/post/recurring_invoice.php	mitDiscountAccountSave	4
 hook	agent/post/recurring_invoice.php	mitRecurringDraftSave	4
 hook	agent/post/ticket.php	mitBoardAfterCreate	2
 hook	agent/post/ticket.php	mitBoardRoute	2
+hook	agent/post/ticket.php	mitPartAfterSave	2
 hook	agent/post/ticket.php	mitQboGuardInvoice	2
 hook	agent/post/ticket.php	mitReplyWorkFromView	4
 hook	agent/post/ticket.php	mitScheduleNotifyFromPost	2
 hook	agent/post/ticket.php	mitTicketClientMoved	2
 hook	agent/post/ticket.php	mit_board	1
+hook	agent/post/ticket.php	mit_note	2
 hook	agent/post/trip.php	mitQboGuardInvoice	4
 hook	agent/post/trip.php	mitReimbTripLocked	8
 hook	agent/post/trip.php	mitReimbTripWhyLocked	8
@@ -240,16 +226,13 @@ hook	agent/software.php	mitAlignLicenseLine	2
 hook	agent/software.php	mitClientTiles	2
 hook	agent/ticket.php	mitBoardEscalateMenuItem	2
 hook	agent/ticket.php	mitBoardTicketProp	2
+hook	agent/ticket.php	mitPartOrderBadge	2
 hook	agent/ticket.php	mitReimbMenuItem	2
-hook	agent/ticket.php	mitReimbTicketCard	1
+hook	agent/ticket.php	mitReimbTicketCard	2
 hook	agent/ticket.php	mitReplyViewNow	2
 hook	agent/ticket.php	mitReplyViewZoneHint	2
 hook	agent/ticket.php	mitReplyWorkToView	2
-hook	agent/ticket.php	mitTicketLayoutHtml	1
-hook	agent/ticket.php	mitTicketPartsCard	1
-hook	agent/ticket.php	mitTicketPickButton	4
-hook	agent/ticket.php	mit_category	1
-hook	agent/ticket.php	mit_sla	1
+hook	agent/ticket.php	mitTicketLayoutHtml	2
 hook	agent/ticket.php	mit_ticket_layout	1
 hook	agent/ticket_kanban.php	mitBoardListTag	2
 hook	agent/ticket_list.php	mitBoardListTag	2
@@ -262,16 +245,6 @@ hook	agent/tickets.php	mitListViewRestore	2
 hook	agent/timesheet.php	mitTsEntrySet	1
 hook	agent/timesheet.php	mitTsZoneNotice	2
 hook	agent/timesheet.php	mit_ts_entries	2
-hook	agent/unbilled_time.php	mitToBillCard	2
-hook	agent/unbilled_time.php	mitToBillCell	2
-hook	agent/unbilled_time.php	mitToBillHead	2
-hook	agent/unbilled_time.php	mitToBillMerge	2
-hook	agent/unbilled_time.php	mitToBillRowAttrs	2
-hook	agent/unbilled_time.php	mitToBillScript	2
-hook	agent/unbilled_time.php	mitToBillStatNote	2
-hook	agent/unbilled_time.php	mitToBillTotals	2
-hook	agent/unbilled_time.php	mit_part_value	1
-hook	agent/unbilled_time.php	mit_to_bill	9
 hook	agent/user/post/profile.php	mitSessionRestamp	1
 hook	agent/user/post/profile.php	mitThemeSavePreference	1
 hook	agent/user/post/profile.php	mitTsEmploymentSave	2
@@ -376,7 +349,6 @@ hook	functions/billing.php	mitRecurringKeptDraft	2
 hook	functions/billing.php	mitSeatNotTagDescribe	2
 hook	functions/billing.php	mitSeatNotTagFilter	2
 hook	functions/billing.php	mitSeatNotTagSql	4
-hook	functions/billing.php	mitTicketPartsLineGone	2
 hook	functions/billing.php	mitUsageApply	2
 hook	functions/billing.php	mitUsageSeatCount	2
 hook	functions/billing.php	mitUsageSeatDescribe	2
@@ -398,12 +370,10 @@ hook	functions/calendar_sync_microsoft.php	mitMicrosoftTestUrl	1
 hook	functions/calendar_sync_microsoft.php	mitMicrosoftTokenFields	2
 hook	functions/calendar_sync_microsoft.php	mit_m365	1
 hook	functions/client_overview.php	mitBoardVisibleSql	6
-hook	functions/client_overview.php	mitToBillPartsCount	2
 hook	functions/cron_health.php	mitCronExtraProblems	4
 hook	functions/cron_health.php	mit_cron_health	1
 hook	functions/dashboard.php	mitBoardDashAnd	6
 hook	functions/dashboard.php	mitBoardDashQuietSql	2
-hook	functions/dashboard.php	mitToBillPartsCount	2
 hook	functions/dev_mode.php	mitDevRetireOldLines	2
 hook	functions/dispatch.php	mitDispatchBoardSql	4
 hook	functions/dispatch.php	mitDispatchLevel	4
@@ -455,7 +425,6 @@ hook	functions/settings.php	mitSettingsPages	2
 hook	functions/settings.php	mit_settings_index	2
 hook	functions/ticket.php	mitScheduleExtraRecipients	2
 hook	functions/ticket.php	mitScheduleNotify	6
-hook	functions/ticket.php	mitTicketPartsDeleting	2
 hook	functions/ticket.php	mit_contact	4
 hook	functions/ticket.php	mit_extra	3
 hook	functions/ticket.php	mit_notifications	1
@@ -464,6 +433,10 @@ hook	functions/ticket_helpers.php	mitAgentCanWorkTicket	2
 hook	functions/ticket_helpers.php	mitTicketHelperUid	2
 hook	functions/ticket_helpers.php	mit_ticket_techs	2
 hook	functions/ticket_helpers.php	mit_uid	2
+hook	functions/ticket_parts.php	mitPartBillProductId	2
+hook	functions/ticket_parts.php	mitPartDeleteProblem	2
+hook	functions/ticket_parts.php	mitPartWritesOffStock	2
+hook	functions/ticket_parts.php	mitQboInvoiceLock	2
 hook	functions/ticket_reply_recipients.php	mitReplyRecipientsHelperFootnotes	2
 hook	functions/ticket_reply_recipients.php	mitReplyRecipientsHelpers	2
 hook	functions/ticket_reply_recipients.php	mit_ticket_techs	1
@@ -532,10 +505,6 @@ hook	js/app.js	mit_diagrams	2
 hook	js/billing_items.js	mitBillingRefresh	1
 hook	js/billing_items.js	mit_billing_add	1
 hook	js/quick_pick.js	mit_ticket_picks	1
-hook	js/unbilled_time.js	MountaineerIT	1
-hook	js/unbilled_time.js	mitToBillParts	2
-hook	js/unbilled_time.js	mit_to_bill	1
-hook	login.php	mitBrandScreenLogo	2
 hook	login.php	mitLoginHead	2
 hook	login_provider.php	mitPortalEntraCheckAccounts	2
 hook	login_provider.php	mit_entra_refused	2
@@ -628,6 +597,8 @@ ours	admin/database_updates/mountaineerit/M073.php
 ours	admin/database_updates/mountaineerit/M074.php
 ours	admin/database_updates/mountaineerit/M075.php
 ours	admin/database_updates/mountaineerit/M076.php
+ours	admin/database_updates/mountaineerit/M077.php
+ours	admin/database_updates/mountaineerit/M078.php
 ours	admin/database_updates_mountaineerit.php
 ours	admin/includes/mit_calendar_card.php
 ours	admin/includes/mit_changelog_card.php
@@ -668,7 +639,7 @@ ours	agent/js/mit_dispatch.js
 ours	agent/js/mit_feedback.js
 ours	agent/js/mit_ninjaone.js
 ours	agent/js/mit_schedule_notify.js
-ours	agent/js/mit_ticket_layout.js
+ours	agent/js/mit_ticket_read.js
 ours	agent/js/mit_ts_entries.js
 ours	agent/js/mit_ts_zone.js
 ours	agent/mit_ai_ajax.php
@@ -691,8 +662,6 @@ ours	agent/modals/mit_ai/kb_article.php
 ours	agent/modals/mit_board/board_move.php
 ours	agent/modals/mit_diagram/versions.php
 ours	agent/modals/mit_procurement/from_invoice.php
-ours	agent/modals/mit_procurement/part.php
-ours	agent/modals/mit_procurement/parts_bill.php
 ours	agent/modals/mit_procurement/po_project.php
 ours	agent/modals/mit_reimburse/reimburse.php
 ours	agent/post/mit_boards.php
@@ -727,7 +696,6 @@ ours	cron/mit_qbo_sync.php
 ours	cron/mit_timesheets.php
 ours	cron/mit_usage.php
 ours	css/mit_login.css
-ours	css/mit_login_plain.css
 ours	css/mit_theme.css
 ours	functions/mit_ai_ask.php
 ours	functions/mit_ai_diagram.php
@@ -776,6 +744,7 @@ ours	functions/mit_service_users.php
 ours	functions/mit_settings_index.php
 ours	functions/mit_theme.php
 ours	functions/mit_ticket_layout.php
+ours	functions/mit_ticket_parts.php
 ours	functions/mit_ticket_picks.php
 ours	functions/mit_ticket_techs.php
 ours	functions/mit_to_bill.php
@@ -794,7 +763,6 @@ ours	js/mit_quote_pricing.js
 ours	js/mit_repeat_on.js
 ours	js/mit_theme.js
 ours	js/mit_time_inputs.js
-ours	js/mit_to_bill.js
 ours	mit_drawio/js/PostConfig.js
 ours	mit_drawio/js/PreConfig.js
 ours	mit_drawio/js/app.min.js

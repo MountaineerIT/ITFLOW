@@ -298,9 +298,6 @@ break stock ITFlow, and lists what stops working after a move.
 - **Modern look** – pages (and the sign-in screen) go back to ITFlow's own look, without the client count tiles and header contact line; the Look
   choice stays unused in `mit_user_preferences`.
 - **Version number** – the footer and Admin > Update show ITFlow's own release (26.10) again; `MIT_CHANGELOG.md` is ours.
-- **Logo on its own** (Company Details > "The logo shows the company name") – the side menu shows the company name beside the
-  logo again; the setting stays in `mit_settings`. "No light tile behind the logo" goes too, and the logo for ITFlow's screens is
-  no longer used - the company logo shows everywhere (its file stays in `uploads/settings/`).
 - **Cron alerts** – the top-bar warning, the alert emails and `/mit_health.php` go; Maintenance > Cron still shows
   ITFlow's own status. Point your uptime monitor elsewhere (it will report the address as gone).
 - **Remembered Tickets filters** – stock ITFlow opens Tickets with its defaults every time (the saved
@@ -342,8 +339,10 @@ break stock ITFlow, and lists what stops working after a move.
   itself (Trips > To pay back, Expenses > To reimburse). Those already paid with payroll are ITFlow reimbursements
   with a "Payroll - timesheet ..." reference; after a move nothing marks new ones paid on approval - pay them back
   in ITFlow instead, and our guards go (ITFlow can then change or undo a payroll-paid trip, expense or reimbursement).
-- **Ticket parts** – the Parts box is ours (`mit_ticket_parts`); parts already billed are ordinary
-  invoice lines and stay. A product's vendor and cost are ITFlow's own fields (26.11) and stay.
+- **Ticket parts** – the parts are ITFlow's own (`ticket_parts`, since 26.12.12) and stay, billed or not. What ours adds goes:
+  "Comes from" (to order / on hand) and our cost (`mit_ticket_part_extras`, unused) - a part to order no longer follows its
+  order item, and a part to order or on hand that is billed afterwards takes its product off the shelf like any stock part
+  (take the product off such a part before billing it). A product's vendor and cost are ITFlow's own fields (26.11) and stay.
 - **Service boards** – stock ITFlow has no boards: every ticket is in the one Tickets list again
   (filter by category instead), the Board line, Escalate, routing rules and board notifications stop
   (the rows sit unused in `mit_boards` / `mit_ticket_boards` / `mit_board_rules` / `mit_board_members`).
@@ -367,8 +366,9 @@ break stock ITFlow, and lists what stops working after a move.
   stock ITFlow still covers every billable ticket. It shows the number - "99,999 h included each month", "Of 99,999 h" - where
   ours said "Unlimited", lists last months' unused hours as having run out, and the contract window refuses to save such a
   contract until the box is under 1,000 (put 744 for a month of round-the-clock cover).
-- **Ticket page layout** (column widths, three columns, box order, half-width and collapsed boxes, reply box open on Public note) – stock ITFlow shows its own layout;
-  the saved layouts sit unused in `mit_settings` / `mit_user_preferences`.
+- **Read tick and the reply box's Public note** – the request no longer folds away when ticked Read, and the reply box starts shut
+  with nothing picked (ITFlow's way); the Read list sits unused in `mit_user_preferences` (our old Customize layout was retired in
+  26.12.12.1 - its saved layouts sit unused there and in `mit_settings` too).
 ## Updating
 
 **Always take a backup first** (Admin > Backup, and keep a copy off the server). If a
