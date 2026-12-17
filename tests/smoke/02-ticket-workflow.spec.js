@@ -7,7 +7,7 @@
 // own since 26.12 (40-reply-recipients checks our helpers in it).
 
 const { test, expect } = require('@playwright/test');
-const { smokeName, watch, visit, openModal, fillForm, submit, flash, action, fetchText, getJson, expectClean } = require('./helpers');
+const { smokeName, watch, visit, openModal, fillForm, submit, sent, flash, action, fetchText, getJson, expectClean } = require('./helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -75,7 +75,8 @@ test('a running ticket timer stops when the note is sent', async ({ page }) => {
     // Sent without ITFlow's click-then-100ms reset getting its turn (a quick server, Enter, a script)
     const form = page.locator('form:has(#replyComposer)');
     await fillForm(form, { ticket_reply: 'Smoke test timed note' });
-    await Promise.all([page.waitForNavigation(), form.evaluate((f) => {
+    const wait = await sent(page);
+    await Promise.all([wait.done, form.evaluate((f) => {
         window.tinymce && window.tinymce.triggerSave();
         f.requestSubmit(f.querySelector('#ticket_add_reply'));
     })]);

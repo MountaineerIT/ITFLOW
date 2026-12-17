@@ -4,7 +4,7 @@
 // (mit_ts_zone_changes), so ITFlow's timesheets date ticket time with the zone in force then (scenario-ts-zone-history proves the dating).
 // The admin's zone is put back.
 const { test, expect } = require('@playwright/test');
-const { watch, visit, fillForm, submit, openModal, expectClean } = require('./helpers');
+const { watch, visit, fillForm, submit, sent, openModal, expectClean } = require('./helpers');
 const { sql, one, php, makeTicket, deleteTickets } = require('./t2db');
 
 const ZONE = 'Asia/Tokyo';
@@ -73,10 +73,15 @@ test("note times: typed on the agent's own clock, stored on the company's", asyn
         await page.click('label[for=public_reply_type_opt1]');
         await page.locator('#replyComposer.show').waitFor();
         await page.evaluate(() => window.tinymce.get(document.querySelector('#replyComposer textarea').id).setContent('Smoke 95 own clock note'));
+        // ITFlow 26.12.12: the date / start / end show once "When it was worked" is clicked
+        if (!(await page.locator('#work_date').isVisible())) {
+            await page.click('[data-work-when]');
+        }
         await page.fill('#work_date', day);
         await page.fill('#work_start', '09:00');
         await page.fill('#work_end', '10:00');
-        await Promise.all([page.waitForNavigation(), page.click('#ticket_add_reply')]);
+        const wait = await sent(page); // sent without a reload (agent/js/ticket_live.js)
+        await Promise.all([wait.done, page.click('#ticket_add_reply')]);
         const row = JSON.parse(one(`SELECT JSON_OBJECT('s', ticket_reply_work_start, 'e', ticket_reply_work_end) FROM ticket_replies WHERE ticket_reply_ticket_id = ${ticket} ORDER BY ticket_reply_id DESC LIMIT 1`));
         const want = (t) => php(`echo (new DateTime('${day} ${t}', new DateTimeZone('${ZONE}')))->setTimezone(new DateTimeZone(date_default_timezone_get()))->format('Y-m-d H:i:s');`).trim();
         expect([row.s, row.e], 'kept on the company clock').toEqual([want('09:00:00'), want('10:00:00')]);

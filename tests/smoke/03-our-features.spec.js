@@ -128,7 +128,7 @@ test('reply box starts open on Public note', async ({ page }) => {
     await expect(page.locator('#public_reply_type_opt1')).toBeChecked();
     await expect(page.locator('#replyComposer')).toHaveClass(/\bshow\b/);
     await expect(page.locator('#replyAudience [data-audience="1"]')).toBeVisible();
-    await expect(page.locator('#replySubmitLabel')).toHaveText('Post note');
+    await expect(page.locator('#replySubmitLabel')).toHaveText(/^Post note$/i); // ITFlow's wording (26.12.12: "Post Note")
     // The editor is sized for an open box, not squashed to nothing
     const editor = page.locator('#replyComposer .tox-tinymce');
     await editor.waitFor();

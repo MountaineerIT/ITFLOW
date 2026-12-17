@@ -69,11 +69,18 @@ $client = function ($id, $name) use ($q, $has) {
     }
 };
 $client(1, 'Fixture Client One');
-$client(30, 'Acme Fixture Corp');
-$client(31, 'Beta Fixture LLC');
+// Contact 3 before the other clients - made after them, it was taken by client 31's primary contact. One left there by a fixture before becomes
+// Casey (its links are Casey's already), and its client gets a primary contact of its own again
+$taken = mysqli_fetch_row(mysqli_query($mysqli, "SELECT contact_client_id FROM contacts WHERE contact_id = 3 AND contact_client_id <> 1"));
+if ($taken) {
+    $q("UPDATE contacts SET contact_name = 'Casey Contact', contact_email = 'casey@example.invalid', contact_primary = 0, contact_client_id = 1 WHERE contact_id = 3");
+    $q("INSERT INTO contacts SET contact_name = 'Fixture Primary', contact_email = 'primary-" . intval($taken[0]) . "@example.invalid', contact_primary = 1, contact_client_id = " . intval($taken[0]));
+}
 if (!$has("SELECT 1 FROM contacts WHERE contact_id = 3")) {
     $q("INSERT INTO contacts SET contact_id = 3, contact_name = 'Casey Contact', contact_email = 'casey@example.invalid', contact_client_id = 1");
 }
+$client(30, 'Acme Fixture Corp');
+$client(31, 'Beta Fixture LLC');
 foreach ([8 => ['ACME-PC1', 'Desktop', 'Dell', 3], 9 => ['ACME-PC2', 'Desktop', 'Dell', 3], 10 => ['Front Desk - Printer', 'Printer', 'HP', 0]] as $id => [$name, $type, $make, $contact]) {
     if (!$has("SELECT 1 FROM assets WHERE asset_id = $id")) {
         $q("INSERT INTO assets SET asset_id = $id, asset_name = '$name', asset_type = '$type', asset_make = '$make', asset_client_id = 1");

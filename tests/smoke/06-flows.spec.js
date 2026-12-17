@@ -117,9 +117,11 @@ test('an additional agent on the ticket, then taken off', async ({ page, browser
     expect(techName).toBeTruthy();
 
     await visit(page, ticketUrl());
-    const prop = page.locator('.ticket-prop', { has: page.locator('dt', { hasText: 'Additional agents' }) });
+    // ITFlow 26.12.12: helpers are faces beside Assigned to, named in their title
+    const prop = page.locator('.ticket-prop', { has: page.locator('dt', { hasText: 'Assigned to' }) });
     await expect(prop).toHaveCount(1);
-    await expect(prop).not.toContainText(techName);
+    const face = prop.locator(`.ticket-helper-face[title^="${techName} is helping"]`);
+    await expect(face).toHaveCount(0);
 
     const modal = await openModal(page, `modals/ticket/ticket_helper.php?ticket_id=${made.ticketId}`);
     const techId = await modal.locator('select[name=user_id] option').evaluateAll((options, name) =>
@@ -128,7 +130,7 @@ test('an additional agent on the ticket, then taken off', async ({ page, browser
     await fillForm(modal, { user_id: techId, helper_mode: 'none' }); // not booked - no invite email
     await submit(modal, 'save_ticket_helper');
     expect(await flash(page)).not.toMatch(/error|cannot|not on/i);
-    await expect(prop).toContainText(techName);
+    await expect(face).toHaveCount(1);
 
     // Their own window has Remove
     const edit = await openModal(page, `modals/ticket/ticket_helper.php?ticket_id=${made.ticketId}&user_id=${techId}`);
@@ -137,7 +139,7 @@ test('an additional agent on the ticket, then taken off', async ({ page, browser
     await expectClean(page);
     expect(await flash(page)).not.toMatch(/error|cannot/i);
     await visit(page, ticketUrl());
-    await expect(prop).not.toContainText(techName);
+    await expect(face).toHaveCount(0);
 });
 
 test('a ticket in a project leaves the Tickets board and comes back when taken out', async ({ page }) => {

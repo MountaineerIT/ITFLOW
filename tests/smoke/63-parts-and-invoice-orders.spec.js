@@ -1,6 +1,6 @@
 // Ticket parts and invoice lines ordered, through the real windows and handlers, with the stock ledger checked underneath:
-//  - a Technician adds a part from stock in ITFlow's Parts window (26.12.12 - the shelf is taken when billed, so still 5) with our cost
-//    from the product, and a part to order (our Comes from) goes on To Order and, removed again, comes off it;
+//  - a Technician adds a part from stock in ITFlow's Parts window (26.12.12 - the shelf is taken when billed, so still 5) - without Sales edit
+//    not asked for our cost, which comes from the product -, and a part to order (our Comes from) goes on To Order and, removed again, comes off it;
 //  - an invoice line that took stock is sent to procurement from the invoice ("Send to procurement" window - onto ITFlow 26.12's
 //    To Order): the quantity is capped at the line, a second send has nothing left; received on ITFlow's Receiving with our
 //    "Fill in each asset's details" (ITFlow's asset window opens for the new asset); the stock goes back exactly once - not again
@@ -63,9 +63,20 @@ test('Technician: part from stock in ITFlow\'s window (shelf taken when billed),
     const errors = watch(page);
     const ssd = product('Smoke 63 SSD', 5);
     await visit(page, `agent/ticket.php?ticket_id=${made.ticket}`, errors);
-    let modal = await openModal(page, `modals/ticket/ticket_part.php?ticket_id=${made.ticket}`, 'lg');
-    await expect(modal.locator('[data-mit-part-source]'), 'our Comes from in ITFlow\'s window').toHaveCount(1);
-    await expect(modal.locator('[data-mit-part-cost]'), 'a Technician (no Sales edit) is not asked for our cost').toHaveCount(0);
+    // ITFlow's Technician role has Sales edit - taken down to Sales view while the window opens, so our cost must stay out of it
+    const sales = `user_role_id = 2 AND module_id = (SELECT module_id FROM modules WHERE module_name = 'module_sales')`;
+    const salesBefore = db.val(`SELECT user_role_permission_level FROM user_role_permissions WHERE ${sales}`);
+    let modal;
+    try {
+        db.exec(`UPDATE user_role_permissions SET user_role_permission_level = 1 WHERE ${sales}`);
+        modal = await openModal(page, `modals/ticket/ticket_part.php?ticket_id=${made.ticket}`, 'lg');
+        await expect(modal.locator('[data-mit-part-source]'), 'our Comes from in ITFlow\'s window').toHaveCount(1);
+        await expect(modal.locator('[data-mit-part-cost]'), 'a Technician without Sales edit is not asked for our cost').toHaveCount(0);
+    } finally {
+        if (salesBefore !== null && salesBefore !== undefined && salesBefore !== '') {
+            db.exec(`UPDATE user_role_permissions SET user_role_permission_level = ${Number(salesBefore)} WHERE ${sales}`);
+        }
+    }
     await fillForm(modal, { product_id: String(ssd), name: 'Smoke 63 SSD', quantity: '2' });
     await submit(modal, 'ticket_part_save');
     const part = db.one(`SELECT p.ticket_part_id, x.source, x.unit_cost FROM ticket_parts p LEFT JOIN mit_ticket_part_extras x ON x.ticket_part_id = p.ticket_part_id
@@ -76,6 +87,9 @@ test('Technician: part from stock in ITFlow\'s window (shelf taken when billed),
 
     // A part to order, then removed with ITFlow's Remove: its item comes off To Order
     modal = await openModal(page, `modals/ticket/ticket_part.php?ticket_id=${made.ticket}`, 'lg');
+    if (Number(salesBefore) >= 2) {
+        await expect(modal.locator('[data-mit-part-cost]'), 'with Sales edit back, our cost is asked for').toHaveCount(1);
+    }
     await fillForm(modal, { product_id: '0', name: 'Smoke 63 dock', quantity: '1' });
     await modal.locator('label[for="mitPartSourceOrder"]').click();
     await submit(modal, 'ticket_part_save');

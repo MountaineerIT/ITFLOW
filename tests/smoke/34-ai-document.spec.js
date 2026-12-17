@@ -115,7 +115,8 @@ for (const how of ['publish', 'draft']) {
         await expect(form.locator('[name=title]')).toHaveValue('Mock article');
         await expect(form.locator('[name=summary]')).toHaveValue('Mock summary of the fix.');
         const before = Number(db.val('SELECT COALESCE(MAX(kb_article_id), 0) FROM kb_articles'));
-        await form.locator(`[data-mit-ai-kb-save=${how}]`).click();
+        // Saved from the ticket page: ITFlow's live page (agent/js/ticket_live.js) sends it in the background, then goes to the article
+        await Promise.all([page.waitForURL(/kb_article_id=\d+/, { timeout: 30000 }), form.locator(`[data-mit-ai-kb-save=${how}]`).click()]);
         await page.waitForLoadState('load');
         const kept = db.one(`SELECT kb_article_id, kb_article_published_at, REPLACE(kb_article_content, CHAR(10), ' ') AS content FROM kb_articles
             WHERE kb_article_id > ${before} AND kb_article_title = 'Mock article' ORDER BY kb_article_id DESC LIMIT 1`);

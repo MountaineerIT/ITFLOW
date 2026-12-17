@@ -85,7 +85,7 @@ const doors = [
     ['a ticket onto it (invoice page)', (inv) => { inv.ticket = ticket(inv.client); },
         (inv) => ['POST', 'post.php', { add_ticket_to_invoice: '1', invoice_id: inv.id, 'ticket_ids[]': [String(inv.ticket)], bill_time: '1' }]],
     ['a ticket onto it (ticket page)', (inv) => { inv.ticket = ticket(inv.client); },
-        (inv) => ['POST', 'post.php', { add_invoice_from_ticket: '1', ticket_id: inv.ticket, invoice_id: inv.id, qty: '1.5', date: today, item_name: 'Smoke 66 support' }]],
+        (inv) => ['POST', 'post.php', { add_invoice_from_ticket: '1', ticket_id: inv.ticket, invoice_id: inv.id, bill_time: '1', qty: '1.5', date: today, item_name: 'Smoke 66 support' }]],
     ['expenses onto it', (inv) => { inv.expense = expense(inv.client); },
         (inv) => ['POST', 'post.php', { invoice_add_expenses: '1', invoice_id: inv.id, 'expense_ids[]': [String(inv.expense)], [`expense_price[${inv.expense}]`]: '35' }]],
     ['an expense taken off', (inv) => { inv.expense = expense(inv.client); db.php(`expenseBillInvoice(${inv.client}, [${inv.expense} => '35'], ['invoice_id' => ${inv.id}], $e); billingRecalc('invoice', ${inv.id});`); },
