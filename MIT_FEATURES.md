@@ -7,8 +7,8 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 
 | Feature | Our files | Tests | ITFlow functions | Tables | Columns | ITFlow files hooked |
 |---|---|---|---|---|---|---|
-| [Shared base (helpers, database updates, version, menus, module switches)](#platform) | 86 | 15 | 12 | 51 | 251 | 47 |
-| [Our checks (hooks, consistency, portability, AI wall, verify, feature map)](#checks) | 199 | 2 | 3 | 19 | 54 | 7 |
+| [Shared base (helpers, database updates, version, menus, module switches)](#platform) | 87 | 15 | 12 | 51 | 251 | 47 |
+| [Our checks (hooks, consistency, portability, AI wall, verify, feature map)](#checks) | 200 | 2 | 3 | 19 | 54 | 7 |
 | [Development mode (a production copy on a test server)](#dev_mode) | 1 | 2 | 2 | 0 | 0 | 6 |
 | [Restore from Admin > Backup](#backup_restore) | 1 | 1 | 2 | 0 | 0 | 4 |
 | [Cron health (warning, emails, /mit_health.php)](#cron_health) | 3 | 2 | 2 | 0 | 0 | 8 |
@@ -783,7 +783,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `functions/agent_nav.php`: mitAgentNavGroups, mit_to_bill
 - `functions/billing.php`: mitProcQuoteConvertGroups
 - `functions/purchase_orders.php`: mitPoMayApproveOwn, mitPoSeenTotalProblem, mitPoTellSwitches, mitProcAfterReceive, mitProcReceiveNoShelf, mitProcUndoReceiptExtras, mit_po_receipt_extras, mit_bell, mit_own
-- `functions/ticket_parts.php`: mitPartBillProductId, mitPartDeleteProblem, mitPartWritesOffStock
+- `functions/ticket_parts.php`: mitPartBillProductId, mitPartDeleteProblem, mitPartEditProblem, mitPartWritesOffStock
 - `includes/cron_jobs.php`: mit_procurement_parts, mit_procurement_tidy
 
 **ITFlow functions it calls**

@@ -238,7 +238,7 @@ curl -X POST https://itflow.example.com/api/v1/mit_ticket_parts/create.php \
 ### Change a part - `POST /api/v1/mit_ticket_parts/update.php`
 
 Send `part_id` and the fields to change (the same fields as create; a field left out keeps its value). Refused when the part is billed
-or left off the bill. A part already on a purchase order stays to order.
+or left off the bill. A part already on a purchase order stays to order, and its quantity and product can't change (change them on the PO).
 
 ### Remove a part - `POST /api/v1/mit_ticket_parts/remove.php`
 

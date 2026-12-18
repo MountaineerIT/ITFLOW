@@ -68,6 +68,11 @@ try {
     scenarioCheck('an ordered part can\'t be removed', [ticketPartDelete($order, $error), strpos($error, 'ordered') !== false], [false, true]);
     $save($ticket, ['product_id' => $p, 'quantity' => 2], 'stock', '', $order);
     scenarioCheck('... nor changed to stock - it stays to order', [mitPartExtra($order)['source'], $order_status($order)], ['order', 'ordered']);
+    // ... and its quantity follows the PO line (mitPartEditProblem in ITFlow's ticketPartSave)
+    $error = '';
+    scenarioCheck('an ordered part\'s quantity can\'t change', [ticketPartSave($ticket, ['product_id' => $p, 'quantity' => 5], $order, $error), strpos($error, 'purchase order') !== false, (float) ticketPartRow($order)['ticket_part_quantity']], [0, true, 2.0]);
+    $error = '';
+    scenarioCheck('... its description still can', ticketPartSave($ticket, ['product_id' => $p, 'quantity' => 2, 'description' => 'ZZ for the front desk'], $order, $error) === $order, true);
     // A waiting one removed -> off the list
     [$waiting] = $save($ticket, ['name' => 'ZZ cable to order', 'quantity' => 1, 'price' => '5'], 'order');
     $waiting_item = intval(mitPartExtra($waiting)['order_item_id']);

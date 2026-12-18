@@ -435,6 +435,7 @@ hook	functions/ticket_helpers.php	mit_ticket_techs	2
 hook	functions/ticket_helpers.php	mit_uid	2
 hook	functions/ticket_parts.php	mitPartBillProductId	2
 hook	functions/ticket_parts.php	mitPartDeleteProblem	2
+hook	functions/ticket_parts.php	mitPartEditProblem	2
 hook	functions/ticket_parts.php	mitPartWritesOffStock	2
 hook	functions/ticket_parts.php	mitQboInvoiceLock	2
 hook	functions/ticket_reply_recipients.php	mitReplyRecipientsHelperFootnotes	2
@@ -599,6 +600,7 @@ ours	admin/database_updates/mountaineerit/M075.php
 ours	admin/database_updates/mountaineerit/M076.php
 ours	admin/database_updates/mountaineerit/M077.php
 ours	admin/database_updates/mountaineerit/M078.php
+ours	admin/database_updates/mountaineerit/M079.php
 ours	admin/database_updates_mountaineerit.php
 ours	admin/includes/mit_calendar_card.php
 ours	admin/includes/mit_changelog_card.php
@@ -786,6 +788,7 @@ ours	scripts/mit_consistency_check.php
 ours	scripts/mit_feature_lib.php
 ours	scripts/mit_feature_map.php
 ours	scripts/mit_features.php
+ours	scripts/mit_function_check.php
 ours	scripts/mit_hook_check.php
 ours	scripts/mit_hook_proof.php
 ours	scripts/mit_portability_check.php

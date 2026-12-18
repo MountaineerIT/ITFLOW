@@ -2090,7 +2090,13 @@ model: see DEPLOYMENT.md.
     ITFlow's `ticket_part_stock_taken` (its line has no product - `mitPartBillProductId` / `mitPartWritesOffStock` then never take it again), treats a
     part "billed" on a line that no longer exists as to bill, and never copies a part twice (`mit_settings` ticket_parts_moved_through). `mitProcTidy`
     clears `mit_order_item_links` ticket ids of deleted tickets. A payroll purchase put on Parts by someone without Sales edit is billed at its cost
-    (ticketPartSave drops their typed price). Beta ran the first M077 before these fixes.
+    (ticketPartSave drops their typed price) - the user's choice. Beta ran the first M077 before these fixes: M079 takes off what it put back beyond
+    what the old ledger shows taken ('adjusted' move "Ticket <ref> - M079: put back in M077 but never taken") and fills ticket_part_stock_taken for
+    migrated billed stock parts still at 0 (nothing to do where the fixed M077 ran; scenario `scenario-m079.php`). The user's choices after the pass
+    (Dec 17): a part on a purchase order keeps its quantity and product - `mitPartEditProblem` (one guarded line in ITFlow's ticketPartSave after the
+    quantity is read; the window makes them read-only); someone changed to Salaried comes off the California rules (`mitTsEmploymentSet` - our old
+    rule, switched on again in Timesheets > People; ITFlow's timesheetCaOn looks only at contractors); work done before a zone change stays dated by
+    the zone in force then (the Nov 23 rule).
   - Ticket layout retired (agent/js/mit_ticket_layout.js gone); kept in `agent/js/mit_ticket_read.js` (from mitTicketLayoutHtml): the Read tick in
     `.ticket-msg-request .ticket-msg-head` (`[data-mit-ticket-read]`, `#mitTicketRead`, mit_user_preferences ticket.read "t<id>"), and the reply box
     opening on Public note / Internal note for an Internal ticket (`internal` in window.mitTicketRead; clicked on `load`, after ITFlow's script -

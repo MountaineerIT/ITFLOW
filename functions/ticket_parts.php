@@ -166,6 +166,7 @@ function ticketPartSave($ticket_id, array $in, $part_id = 0, &$error = '') {
         return 0;
     }
     $quantity = round($quantity, 2);
+    if ($old && function_exists('mitPartEditProblem') && ($error = mitPartEditProblem($old, $quantity, $product_id)) !== '') { return 0; } // Mountaineer IT: ordered - the PO line holds the quantity
 
     // The price - typed by someone who may set it, else the product's, else what it had
     $price = $old ? $old['ticket_part_price'] : null;

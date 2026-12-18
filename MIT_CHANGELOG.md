@@ -15,6 +15,8 @@ CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to
 - After a note or any change on the ticket page, the Read tick, the reply box's Public note and the NinjaOne buttons stay (ITFlow's page now redraws in place).
 - A purchase added to a ticket's parts by a tech who can't set prices is billed at what it cost (it came out with no price).
 - The daily purchasing tidy-up clears order links to deleted tickets.
+- A part already on a purchase order keeps its quantity and product - change them on the purchase order.
+- Changing someone to Salaried takes them off the California rules, as before 26.12.9 (switch them on again in Timesheets > People if needed).
 - Our separate To Bill parts list and the ticket's Parts box are gone - ITFlow's Unbilled Time and Parts tab do the same now. The old Unbilled Parts address still opens Unbilled Time.
 - Customize layout is retired - ITFlow's rebuilt ticket page has its own layout (the user's choice). Kept: the Read tick, now in the request's header, and the reply box opening on Public note (Internal note on an Internal ticket).
 - SLA and Category use ITFlow's own in-place pickers now; our Board picker and Escalate stay.

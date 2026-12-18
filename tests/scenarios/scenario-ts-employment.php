@@ -27,8 +27,13 @@ try {
     $said = mitTsEmploymentSave($user, ['mit_ts_employment_present' => '1', 'mit_pay_type' => 'salary', 'mit_ts_keeps' => '1']);
     scenarioCheck('saved salaried: ITFlow\'s row says so', scenarioValue("SELECT timesheet_person_pay_type FROM timesheet_people WHERE timesheet_person_user_id = $user"), 'salary');
     scenarioCheck('... timesheetPerson reads it', timesheetPerson($user)['pay_type'], 'salary');
-    scenarioCheck('... words for the audit line', $said, 'employment Salaried');
-    scenarioCheck('... California rules kept (only a contractor loses them)', scenarioValue("SELECT timesheet_person_california_from FROM timesheet_people WHERE timesheet_person_user_id = $user"), '2026-01-01');
+    scenarioCheck('... words for the audit line', $said, 'employment Salaried, California rules off');
+    scenarioCheck('... California rules off - changed to salaried (our rule; switched on again in Timesheets > People)', scenarioValue("SELECT timesheet_person_california_from FROM timesheet_people WHERE timesheet_person_user_id = $user"), null);
+    // Switched on by hand for a salaried person: a later save that keeps them salaried leaves it
+    mysqli_query($mysqli, "UPDATE timesheet_people SET timesheet_person_california_from = '2026-01-01' WHERE timesheet_person_user_id = $user");
+    timesheetPeople(true);
+    mitTsEmploymentSave($user, ['mit_ts_employment_present' => '1', 'mit_pay_type' => 'salary', 'mit_ts_keeps' => '1']);
+    scenarioCheck('... switched on by hand, still salaried: kept', scenarioValue("SELECT timesheet_person_california_from FROM timesheet_people WHERE timesheet_person_user_id = $user"), '2026-01-01');
 
     mitTsEmploymentSave($user, ['mit_ts_employment_present' => '1', 'mit_pay_type' => 'contractor', 'mit_ts_keeps' => '0']);
     scenarioCheck('contractor: California rules off', scenarioValue("SELECT timesheet_person_california_from FROM timesheet_people WHERE timesheet_person_user_id = $user"), null);
@@ -51,7 +56,7 @@ try {
     scenarioCheck('... from the start of the pay period, not today', mitTsCaDefaultFrom(), timesheetPeriodFor()['start']);
     scenarioCheck('... said in the audit line', strpos($said, 'California rules from') !== false, true);
     mitTsEmploymentSave($user, ['mit_ts_employment_present' => '1', 'mit_pay_type' => 'salary', 'mit_ts_keeps' => '1']);
-    scenarioCheck('salaried: the rules stay as they were', timesheetPerson($user)['california_from'], mitTsCaDefaultFrom());
+    scenarioCheck('hourly to salaried: the rules come off (our rule - switched on again in Timesheets > People)', timesheetPerson($user)['california_from'], '');
     mitTsEmploymentSave($user, ['mit_ts_employment_present' => '1', 'mit_pay_type' => 'contractor', 'mit_ts_keeps' => '1']);
     mitTsEmploymentSave($user, ['mit_ts_employment_present' => '1', 'mit_pay_type' => 'hourly', 'mit_ts_keeps' => '1']);
     scenarioCheck('contractor, then hourly again: the rules come back on', timesheetPerson($user)['california_from'], mitTsCaDefaultFrom());

@@ -76,6 +76,9 @@ function mitPartOrderField($part) {
     if ($locked) {
         $html .= '<div class="form-control-plaintext py-0"><i class="fas fa-fw fa-shopping-cart me-1"></i>Ordered' . ($x['po_number'] ? ' on ' . escapeHtml($x['po_number']) : '')
             . ' - change it there</div><input type="hidden" name="mit_part_source" value="order">';
+        // The quantity and product follow the PO line (mitPartEditProblem refuses a change) - shown so in ITFlow's window
+        $html .= '<script>(function (f) { if (!f) { return; } var q = f.querySelector("[data-part-qty]"); if (q) { q.readOnly = true; q.title = "Ordered - change it on the purchase order"; }'
+            . ' var p = f.querySelector("[data-part-product]"); if (p) { p.disabled = true; var h = document.createElement("input"); h.type = "hidden"; h.name = p.name; h.value = p.value; p.after(h); } })(document.currentScript.closest("form"));</script>';
     } else {
         $html .= '<div class="btn-group w-100 flex-wrap" role="group">';
         foreach (MIT_PART_SOURCES as $key => $label) {
@@ -162,6 +165,24 @@ function mitPartBillProductId(array $part, $product_id) {
         return 0;
     }
     return mitPartExtra($part['ticket_part_id'])['source'] === 'stock' ? $product_id : 0;
+}
+
+/**
+ * ITFlow's ticketPartSave (one line, after the quantity is read): '' to go on, or why not. A part to order that is on a purchase order (ordered
+ * or received) keeps its quantity and product - the PO line holds them; change it there (or take it off the PO) first.
+ */
+function mitPartEditProblem(array $old, $quantity, $product_id) {
+    if (!mitPartExtrasReady()) {
+        return '';
+    }
+    $x = mitPartExtra($old['ticket_part_id']);
+    if ($x['source'] !== 'order' || in_array($x['order_status'], [null, 'waiting', 'cancelled'], true)) {
+        return '';
+    }
+    if (round((float) $quantity, 2) != round((float) $old['ticket_part_quantity'], 2) || intval($product_id) !== intval($old['ticket_part_product_id'])) {
+        return 'It is ordered' . ($x['po_number'] ? ' on ' . $x['po_number'] : '') . ' - its quantity and product follow the purchase order. Change them there first.';
+    }
+    return '';
 }
 
 /** ITFlow's ticketPartWriteOff (one line): only a part from stock is written off the shelf - and not one that took its stock already (above). */

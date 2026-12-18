@@ -85,7 +85,10 @@ function mitTsEmploymentSet($user_id, array $choice) {
     $keeps = intval($choice['keeps'] ?? 1) ? 1 : 0;
     $set = "timesheet_person_pay_type = '$pay_type', timesheet_person_keeps = $keeps";
     $ca_from = '';
-    if ($pay_type === 'contractor') {
+    // A contractor is never on the California rules; someone changed to salaried comes off them too (our build's rule - salaried is off unless
+    // switched on, which Timesheets > People still does; ITFlow's timesheetCaOn looks only at contractors)
+    $ca_off = $pay_type === 'contractor' || ($pay_type === 'salary' && $had_row && $before['pay_type'] !== 'salary');
+    if ($ca_off) {
         $set .= ', timesheet_person_california_from = NULL';
     } elseif ($pay_type === 'hourly' && $before['california_from'] === '' && (!$had_row || $before['pay_type'] !== 'hourly')) {
         // Hourly people are on the California rules, as in our build - from the start of the pay period they are in now
@@ -103,7 +106,7 @@ function mitTsEmploymentSet($user_id, array $choice) {
     }
     if ($ca_from !== '') {
         $said[] = "California rules from $ca_from";
-    } elseif ($pay_type === 'contractor' && $before['california_from'] !== '') {
+    } elseif ($ca_off && $before['california_from'] !== '') {
         $said[] = 'California rules off';
     }
     return implode(', ', $said);
