@@ -51,8 +51,7 @@ function mitThemeHead() {
 
 /** The sign-in screens' backdrop and card (login.php, client/login_reset.php) - for everyone, before anyone is signed in. */
 function mitLoginHead() {
-    return '<link rel="stylesheet" href="' . mitAsset('/css/mit_login.css') . '">'
-        . (mitBrandLogoPlain() ? '<link rel="stylesheet" href="' . mitAsset('/css/mit_login_plain.css') . '">' : '');
+    return '<link rel="stylesheet" href="' . mitAsset('/css/mit_login.css') . '">';
 }
 
 /** The Look choice on Account > Preferences. */
@@ -73,130 +72,6 @@ function mitThemeSavePreference($user_id, array $post) {
     }
 }
 
-/*
- * The company's mark in the side menu (agent/includes/side_nav.php): ITFlow puts the company name beside the logo. When the
- * logo already has the name in it, Admin > Settings > Company Details > "The logo shows the company name" (mit_settings
- * brand_logo_only) shows the logo on its own, across the width the name took. For every look.
- */
-function mitBrandLogoOnly() {
-    return (string) mitSetting('brand_logo_only', '0') === '1';
-}
-
-/*
- * A second logo for ITFlow's own screens - the side menu and the sign-in page (both dark) - when the
- * company logo (ITFlow's, kept for quotes, invoices, PDFs, the guest pages and the light portal / MFA set-up) is drawn for paper. mit_settings brand_app_logo =
- * a file in uploads/settings/ (a random name, like ITFlow's), uploaded / removed under Company Details (mitBrandLogoField / Save).
- */
-function mitBrandAppLogo() {
-    $file = basename((string) mitSetting('brand_app_logo', ''));
-    return $file !== '' && is_file(__DIR__ . "/../uploads/settings/$file") ? $file : '';
-}
-
-/** The logo for a screen: the app logo when there is one, else the company logo given. Hooks in side_nav and login. */
-function mitBrandScreenLogo($company_logo) {
-    return mitBrandAppLogo() ?: $company_logo;
-}
-
-/** No light tile behind the logo in the side menu (Company Details switch, mit_settings brand_logo_plain) - for a logo drawn for a dark background. */
-function mitBrandLogoPlain() {
-    return (string) mitSetting('brand_logo_plain', '0') === '1';
-}
-
-/** agent/includes/side_nav.php: attributes for the logo tile - wider for a logo on its own, no tile for a plain one. Inline, so every look gets them. */
-function mitBrandLogoAttrs() {
-    $style = [];
-    $attrs = '';
-    if (mitBrandLogoOnly()) {
-        $attrs .= ' data-mit-logo-only';
-        $style[] = 'max-width: none; flex: 1 1 auto; justify-content: flex-start';
-    }
-    if (mitBrandLogoPlain()) {
-        $attrs .= ' data-mit-logo-plain';
-        $style[] = 'background: transparent; box-shadow: none; padding: 0; border-radius: 0';
-    }
-    return $attrs . ($style ? ' style="' . implode('; ', $style) . '"' : '');
-}
-
-/** The switches under the logo on Company Details (inside ITFlow's form, saved by mitBrandLogoSave). */
-function mitBrandLogoField() {
-    $app = mitBrandAppLogo();
-    $url = $app !== '' ? '../uploads/settings/' . rawurlencode($app) : '';
-    // Built with ITFlow's settings page pieces (functions/settings.php): two sections under its Logo section
-    $html = settingsSectionStart('mit-app-logo', 'Logo on ITFlow\'s screens', 'The side menu and the sign-in page show this one, on the dark menu. '
-        . 'The company logo above stays on quotes, invoices, purchase orders, their PDFs and the client portal. Leave it empty to use the company logo everywhere.');
-    $html .= '<div class="row g-3 align-items-center" data-mit-brand-app-logo>'
-        . '<div class="col-sm-4"><div class="itflow-settings-picture" style="background: #1e293b">'
-        . '<img id="mitAppLogoPreview" alt="Logo on ITFlow\'s screens"' . ($url !== '' ? ' src="' . escapeHtml($url) . '"' : ' hidden') . '>'
-        . ($url === '' ? '<span class="small text-white-50" data-settings-preview-empty>Same as the company logo</span>' : '')
-        . '</div></div><div class="col-sm-8">'
-        . settingsInput('mit_app_logo', '', ['icon' => 'fa-image', 'type' => 'file', 'label' => $app !== '' ? 'Replace it' : 'Add one', 'accept' => 'image/png,image/jpeg',
-            'data' => ['settings-preview' => 'mitAppLogoPreview'], 'help' => 'A PNG or JPG drawn for a dark background.'])
-        . ($app !== '' ? '<div class="form-check mt-2"><input class="form-check-input" type="checkbox" name="mit_app_logo_remove" value="1" id="mitAppLogoRemove">'
-            . '<label class="form-check-label" for="mitAppLogoRemove">Take it off - use the company logo</label></div>' : '')
-        . '</div></div>';
-    $html .= settingsSectionEnd();
-    $html .= settingsSectionStart('mit-side-menu-logo', 'In the side menu', 'How the logo sits at the top of the side menu (and on the sign-in page).');
-    $html .= '<input type="hidden" name="mit_brand_logo_present" value="1">'
-        . '<div data-mit-brand-logo-only>' . settingsSwitch('mit_brand_logo_only', mitBrandLogoOnly(), ['id' => 'mitBrandLogoOnly', 'label' => 'The logo shows the company name',
-            'help' => 'The side menu then shows the logo on its own, without the name beside it.']) . '</div>'
-        . '<div data-mit-brand-logo-plain>' . settingsSwitch('mit_brand_logo_plain', mitBrandLogoPlain(), ['id' => 'mitBrandLogoPlain', 'label' => 'No light tile behind the logo',
-            'help' => 'For a logo drawn for a dark background.']) . '</div>';
-    $html .= settingsSectionEnd();
-    return $html;
-}
-
-/** Hook in edit_company (admin/post/settings_company.php): save the switch when the form had it. */
-function mitBrandLogoSave(array $post) {
-    $lines = []; // what changed, in words - for ITFlow's settingsSaid
-    if (!empty($post['mit_brand_logo_present'])) {
-        foreach (['brand_logo_only' => ['mit_brand_logo_only', 'Logo on its own in the side menu'], 'brand_logo_plain' => ['mit_brand_logo_plain', 'No light tile behind the logo']] as $key => [$field, $label]) {
-            $on = empty($post[$field]) ? '0' : '1';
-            if ((string) mitSetting($key, '0') !== $on) {
-                $lines[] = "$label " . ($on === '1' ? 'on' : 'off');
-            }
-            mitSetSetting($key, $on);
-        }
-        $before = mitBrandAppLogo();
-        if (mitBrandAppLogoSave(!empty($post['mit_app_logo_remove']), $_FILES['mit_app_logo'] ?? null) !== '') {
-            // Said after ITFlow's own message (flashAlert keeps one) - mitBrandLogoProblem(), one line after settingsSaid in admin/post/settings_company.php
-            $GLOBALS['mit_brand_logo_problem'] = 'The logo for ITFlow\'s screens was not saved - pick a JPG or PNG image.' . ($lines ? ' Your other changes were saved.' : '');
-        }
-        if (mitBrandAppLogo() !== $before) {
-            $lines[] = mitBrandAppLogo() !== '' ? 'Logo for ITFlow\'s screens uploaded' : 'Logo for ITFlow\'s screens removed';
-        }
-    }
-    return $lines;
-}
-
-/** Show a refused screen-logo upload (kept by mitBrandLogoSave) in place of ITFlow's "saved" message. */
-function mitBrandLogoProblem() {
-    if (!empty($GLOBALS['mit_brand_logo_problem'])) {
-        flashAlert(escapeHtml($GLOBALS['mit_brand_logo_problem']), 'error');
-    }
-}
-
-/** Store a new app logo (JPG / PNG that really is an image) or remove it; the old file goes. Returns a problem or ''. */
-function mitBrandAppLogoSave($remove, $file) {
-    $dir = __DIR__ . '/../uploads/settings/';
-    $old = mitBrandAppLogo();
-    $new = '';
-    if (is_array($file) && ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
-        $name = checkFileUpload($file, ['jpg', 'jpeg', 'png']);
-        $info = $name ? @getimagesize($file['tmp_name']) : false;
-        if (!$name || !$info || !in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG], true) || !move_uploaded_file($file['tmp_name'], $dir . $name)) {
-            return 'not an image';
-        }
-        $new = $name;
-    } elseif (!$remove) {
-        return '';
-    }
-    mitSetSetting('brand_app_logo', $new);
-    if ($old !== '' && $old !== $new) {
-        @unlink($dir . $old);
-    }
-    global $session_name;
-    logAudit('Settings', 'Edit', escapeSql((stripslashes($session_name ?? 'Someone')) . ($new !== '' ? ' uploaded' : ' removed') . ' the logo for ITFlow\'s screens'));
-    return '';
-}
+/* Logos: ITFlow's own since 26.12.12 (dark / square logos, the side menu's logo alone) - our logo options were retired (M078). */
 
 require_once __DIR__ . '/mit_client_tiles.php';

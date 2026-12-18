@@ -57,7 +57,7 @@ if ($waiting && $connected && function_exists('mitQboBatchItemPlan')) {
             <span class="badge <?= $status_class ?> ms-2" data-mit-batch-status><?= $status_label ?></span></h3>
         <a href="/agent/mit_qbo_batches.php" class="btn btn-light btn-sm"><i class="fas fa-arrow-left me-2"></i>Batches</a>
         <?php if ($can && $waiting && $connected) { ?>
-            <form action="post.php" method="post" class="d-inline">
+            <form action="post.php" method="post" class="d-inline" data-mit-qbo-send="<?= intval($waiting) ?>">
                 <input type="hidden" name="csrf_token" value="<?= $csrf ?>">
                 <input type="hidden" name="batch_id" value="<?= $batch_id ?>">
                 <button type="submit" name="mit_qbo_batch_send" class="btn btn-success btn-sm confirm-link"><i class="fas fa-paper-plane me-2"></i>Send <?= $waiting ?> to QuickBooks</button>
@@ -198,5 +198,8 @@ if ($waiting && $connected && function_exists('mitQboBatchItemPlan')) {
     </div>
 </div>
 
+<?php
+?>
+<script src="<?= mitAsset('/agent/js/mit_qbo_batch.js') ?>"></script>
 <?php
 require_once "../includes/footer.php";

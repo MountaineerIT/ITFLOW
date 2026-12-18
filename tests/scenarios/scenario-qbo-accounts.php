@@ -107,8 +107,7 @@ try {
     // A ticket part: the line has no product, its part row does
     $ticket = $made['tickets'][] = scenarioMakeTicket($client_id, $contact_id, ['ticket_billable' => 1]);
     $l_part = $line($invoice, ['name' => "ZZ scen cable $stamp", 'price' => '5']);
-    mysqli_query($mysqli, "INSERT INTO mit_ticket_parts SET ticket_id = $ticket, client_id = $client_id, product_id = $cable, name = 'ZZ scen cable', quantity = 1,
-        unit_price = 5, source = 'stock', invoice_id = $invoice, invoice_item_id = $l_part, billed_at = NOW(), created_by = " . intval($session_user_id));
+    scenarioBilledPart($ticket, $invoice, $l_part, 1, null, $cable, 'stock', 'ZZ scen cable');
     // Ticket time through ITFlow's own billing
     $error = '';
     $time = billingTimeInvoice($client_id, [$ticket => '2'], ['invoice_id' => $invoice, 'include_open' => true, 'price' => '100', 'item_name' => "ZZ scen support $stamp", 'by' => 'Scenario'], $error);
@@ -292,7 +291,7 @@ try {
     foreach ($made['invoices'] as $id) {
         mysqli_query($mysqli, "DELETE FROM mit_qbo_batch_invoices WHERE invoice_id = " . intval($id));
         mysqli_query($mysqli, "DELETE FROM mit_invoice_approvals WHERE invoice_id = " . intval($id));
-        mysqli_query($mysqli, "DELETE FROM mit_ticket_parts WHERE invoice_id = " . intval($id));
+        mysqli_query($mysqli, "DELETE FROM ticket_parts WHERE ticket_part_invoice_id = " . intval($id));
         mysqli_query($mysqli, "UPDATE tickets SET ticket_invoice_id = 0 WHERE ticket_invoice_id = " . intval($id));
         mysqli_query($mysqli, "DELETE FROM invoice_items WHERE item_invoice_id = " . intval($id));
         mysqli_query($mysqli, "DELETE FROM history WHERE history_invoice_id = " . intval($id));

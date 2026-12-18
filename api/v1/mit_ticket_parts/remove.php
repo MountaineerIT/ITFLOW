@@ -1,7 +1,7 @@
 <?php
 
 /*
- * API - Ticket parts - Remove (Mountaineer IT, functions/mit_procurement_parts.php mitTicketPartRemove - the Parts box's Remove)
+ * API - Ticket parts - Remove (Mountaineer IT, ITFlow's ticketPartDelete)
  * POST /api/v1/mit_ticket_parts/remove.php
  *
  * Takes a part not billed yet off a ticket: a part from stock goes back on the shelf, one still waiting to order comes off To Order;
@@ -18,9 +18,8 @@ require_once '../validate_api_key.php';
 require_once '../require_post_method.php';
 
 $part = mitApiPartRow($_POST['part_id'] ?? 0);
-$ticket = mitApiPartsTicket($part['ticket_id']);
-[$ok, $message] = mitTicketPartRemove($ticket, intval($part['part_id']));
-if (!$ok) {
-    mitApiFail(409, $message);
+$ticket = mitApiPartsTicket($part['ticket_part_ticket_id']);
+if (!ticketPartDelete(intval($part['ticket_part_id']), $error)) {
+    mitApiFail(409, $error);
 }
-mitApiDone($message, ['part_id' => intval($part['part_id']), 'ticket_id' => intval($ticket['ticket_id'])]);
+mitApiDone('Part removed.', ['part_id' => intval($part['ticket_part_id']), 'ticket_id' => intval($ticket['ticket_id'])]);

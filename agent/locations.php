@@ -106,7 +106,7 @@ $locations_counts = locationCounts(array_keys($locations));
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-map-marker-alt me-2"></i>Locations</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-map-marker-alt me-2"></i>Locations</h3>
         <div class="card-tools">
             <?php if ($can_edit) { ?>
             <div class="btn-group">
@@ -118,14 +118,14 @@ $locations_counts = locationCounts(array_keys($locations));
                     <?php if ($client_url) { ?>
                     <a class="dropdown-item ajax-modal" href="#"
                         data-modal-size="lg" data-modal-url="modals/import/import.php?<?= $client_url ?>kind=locations">
-                        <i class="fas fa-fw fa-upload me-2"></i>Import
+                        <i class="fas fa-fw fa-upload text-secondary me-2"></i>Import
                     </a>
                     <?php } ?>
                     <?php if ($num_rows[0] > 0) { ?>
                         <?php if ($client_url) { ?><div class="dropdown-divider"></div><?php } ?>
                         <a class="dropdown-item ajax-modal" href="#"
                             data-modal-url="<?= buildExportModalUrl('modals/location/location_export.php', ['client_id', 'client', 'tags', 'archived', 'q']) ?>">
-                            <i class="fas fa-fw fa-download me-2"></i>Export
+                            <i class="fas fa-fw fa-download text-secondary me-2"></i>Export
                         </a>
                     <?php } ?>
                 </div>
@@ -199,7 +199,7 @@ $locations_counts = locationCounts(array_keys($locations));
                             </button>
                             <div class="dropdown-menu dropdown-menu-end">
                                 <a class="dropdown-item" href="#" data-tag-picker data-tag-entity="location" data-tag-bulk data-csrf="<?= $_SESSION['csrf_token'] ?>">
-                                    <i class="fas fa-fw fa-tags me-2"></i>Tags
+                                    <i class="fas fa-fw fa-tags text-secondary me-2"></i>Tags
                                 </a>
                                 <div class="dropdown-divider"></div>
                                 <?php if ($archived) { ?>
@@ -207,7 +207,7 @@ $locations_counts = locationCounts(array_keys($locations));
                                         <i class="fas fa-fw fa-redo me-2"></i>Restore
                                     </button>
                                     <?php if ($can_delete) { ?>
-                                        <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_locations"
+                                        <button class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete the ticked locations?" type="submit" form="bulkActions" name="bulk_delete_locations"
                                             data-confirm-text="The locations go for good. Their people, assets, networks, racks and tickets stay, with no location.">
                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                                         </button>
@@ -279,7 +279,7 @@ $locations_counts = locationCounts(array_keys($locations));
                     $location_archived_at = escapeHtml($row['location_archived_at']);
                     $location_tags = $locations_tags[$location_id] ?? [];
                     $counts = $locations_counts[$location_id];
-                    $location_url = "location.php?client_id=$client_id&location_id=$location_id";
+                    $location_url = "location.php?client_id=$client_id&location_id=$location_id" . navFromQuery('locations');
 
                     ?>
                     <tr>
@@ -360,7 +360,7 @@ $locations_counts = locationCounts(array_keys($locations));
                             <div class="dropdown dropstart">
                                 <button class="btn btn-sm btn-light" title="More actions" type="button" data-bs-toggle="dropdown"><i class="fas fa-fw fa-ellipsis-v"></i></button>
                                 <div class="dropdown-menu">
-                                    <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/location/location.php?id=<?= $location_id ?>">
+                                    <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/location/location.php?id=<?= $location_id . navFromQuery('locations') ?>">
                                         <i class="fas fa-fw fa-eye text-secondary me-2"></i>Quick Look
                                     </a>
                                     <?php if ($can_edit) { ?>
@@ -380,7 +380,7 @@ $locations_counts = locationCounts(array_keys($locations));
                                                     <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                                 </a>
                                                 <?php if ($can_delete) { ?>
-                                                    <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_location=<?= $location_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                                    <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this location?" href="post.php?delete_location=<?= $location_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                                         data-confirm-text="<?= $location_name ?> goes for good. Its people, assets, networks, racks and tickets stay, with no location.">
                                                         <i class="fas fa-fw fa-trash me-2"></i>Delete
                                                     </a>

@@ -53,6 +53,11 @@ function ticket(client, hours = '01:30:00') {
     db.exec(`INSERT INTO ticket_replies SET ticket_reply = 'Smoke 66 work', ticket_reply_type = 'Internal', ticket_reply_time_worked = '${hours}', ticket_reply_by = 1, ticket_reply_ticket_id = ${id}`);
     return id;
 }
+/** A part on a resolved ticket of the client, to bill (ITFlow's ticket_parts - goes with the ticket). */
+function part(client) {
+    return db.insert(`INSERT INTO ticket_parts SET ticket_part_ticket_id = ${ticket(client)}, ticket_part_name = 'Smoke 66 cable', ticket_part_quantity = 1, ticket_part_price = 12,
+        ticket_part_created_by = 1`);
+}
 function expense(client) {
     return db.insert(`INSERT INTO expenses SET expense_description = 'Smoke 66 cable', expense_amount = 30, expense_currency_code = 'USD', expense_date = CURDATE(),
         expense_client_id = ${client}, expense_billable = 1, expense_vendor_id = ${VENDOR}, expense_category_id = 0, expense_account_id = 0`);
@@ -85,7 +90,13 @@ const doors = [
     ['a ticket onto it (invoice page)', (inv) => { inv.ticket = ticket(inv.client); },
         (inv) => ['POST', 'post.php', { add_ticket_to_invoice: '1', invoice_id: inv.id, 'ticket_ids[]': [String(inv.ticket)], bill_time: '1' }]],
     ['a ticket onto it (ticket page)', (inv) => { inv.ticket = ticket(inv.client); },
-        (inv) => ['POST', 'post.php', { add_invoice_from_ticket: '1', ticket_id: inv.ticket, invoice_id: inv.id, qty: '1.5', date: today, item_name: 'Smoke 66 support' }]],
+        (inv) => ['POST', 'post.php', { add_invoice_from_ticket: '1', ticket_id: inv.ticket, invoice_id: inv.id, bill_time: '1', qty: '1.5', date: today, item_name: 'Smoke 66 support' }]],
+    // ITFlow 26.12.12's parts on tickets: billed from the invoice's Add Unbilled Work (invoice_add_parts) and from the ticket's Invoice window
+    ['parts from tickets onto it (invoice page)', (inv) => { inv.part = part(inv.client); },
+        (inv) => ['POST', 'post.php', { invoice_add_parts: '1', invoice_id: inv.id, 'part_ids[]': [String(inv.part)], tax_id: '0' }]],
+    ['a part onto it (ticket page, no time)', (inv) => { inv.part = part(inv.client); },
+        (inv) => ['POST', 'post.php', { add_invoice_from_ticket: '1', ticket_id: db.val(`SELECT ticket_part_ticket_id FROM ticket_parts WHERE ticket_part_id = ${inv.part}`), invoice_id: inv.id,
+            'part_ids[]': [String(inv.part)], date: today }]],
     ['expenses onto it', (inv) => { inv.expense = expense(inv.client); },
         (inv) => ['POST', 'post.php', { invoice_add_expenses: '1', invoice_id: inv.id, 'expense_ids[]': [String(inv.expense)], [`expense_price[${inv.expense}]`]: '35' }]],
     ['an expense taken off', (inv) => { inv.expense = expense(inv.client); db.php(`expenseBillInvoice(${inv.client}, [${inv.expense} => '35'], ['invoice_id' => ${inv.id}], $e); billingRecalc('invoice', ${inv.id});`); },

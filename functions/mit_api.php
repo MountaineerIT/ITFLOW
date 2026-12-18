@@ -3,7 +3,7 @@
 /*
  * Mountaineer IT - our features through ITFlow's REST API (Nov 23, 26.12.1.1 - the user's request). Endpoints in api/v1/mit_*:
  * service boards (mit_boards read / move), timesheets and payroll (mit_timesheets, mit_payroll, mit_charge_codes, mit_leave,
- * mit_reimbursements - read only), ticket parts (mit_ticket_parts read / create / delete) and the usage counts (mit_usage). Plus
+ * mit_reimbursements - read only), ticket parts (mit_ticket_parts read / create / update / remove - on ITFlow's parts since 26.12.12) and the usage counts (mit_usage). Plus
  * our fields on ITFlow's own reads (mitApiExtras - one line in api/v1/read_output.php): a ticket's service board; an invoice's,
  * quote's or recurring invoice's percentage discount and minimum-commit lines; an invoice's QuickBooks state; a contract's
  * unlimited hours.
@@ -321,14 +321,14 @@ function mitApiTsPerson($user_id, array $user) {
  * ---------- ticket parts ----------
  */
 
-/** Stop unless ticket parts can be used: Purchasing on (ITFlow's module switch) and our tables there. */
+/** Stop unless ticket parts can be used: ITFlow's parts (26.12.12) and our add-ons' table (M077). */
 function mitApiPartsRequire() {
-    if (!function_exists('mitTicketPartsReady') || !mitProcReady() || !mitTicketPartsReady() || !mitModuleOn('procurement')) {
-        mitApiFail(503, 'Ticket parts need Purchasing switched on (Admin > Settings > Modules) and the database update.');
+    if (!function_exists('mitPartExtrasReady') || !mitPartExtrasReady()) {
+        mitApiFail(503, 'Ticket parts need ITFlow 26.12.12\'s database update and ours (M077).');
     }
 }
 
-/** The ticket a part write acts on: reachable, and not closed (as the Parts box). */
+/** The ticket a part write acts on: reachable, and not closed. */
 function mitApiPartsTicket($ticket_id) {
     mitApiPartsRequire();
     $ticket = mitApiTicket($ticket_id);
@@ -341,30 +341,49 @@ function mitApiPartsTicket($ticket_id) {
 /** A part by id (its ticket's client reachable), or a 404. */
 function mitApiPartRow($part_id) {
     mitApiPartsRequire();
-    $part_id = intval($part_id);
-    $part = $part_id ? (mitTicketPartsWhere("parts.part_id = $part_id")[$part_id] ?? null) : null;
-    if (!$part || !apiUserCanAccessClient(intval($part['client_id']))) {
+    $part = ticketPartRow(intval($part_id));
+    if (!$part || !apiUserCanAccessClient(intval($part['ticket_client_id']))) {
         mitApiFail(404, 'No part with that part_id (on a ticket of a client this key can reach).');
     }
     return $part;
 }
 
-/** A part as the API shows it - never our cost. */
+/** Saves a part from the API's fields (ITFlow's ticketPartSave, then our source / cost). [part_id, message] or a 400. */
+function mitApiPartSave(array $ticket, array $in, $part_id = 0) {
+    $old = $part_id ? ticketPartRow($part_id) : null;
+    $fields = [
+        'product_id' => intval($in['product_id'] ?? ($old['ticket_part_product_id'] ?? 0)),
+        'name' => (string) ($in['name'] ?? ($old['ticket_part_name'] ?? '')),
+        'description' => (string) ($in['description'] ?? ($old['ticket_part_description'] ?? '')),
+        'quantity' => (string) ($in['quantity'] ?? ($old['ticket_part_quantity'] ?? '')),
+        'price' => isset($in['unit_price']) ? (string) $in['unit_price'] : ($old && $old['ticket_part_price'] !== null ? (string) $old['ticket_part_price'] : ''),
+        'asset_id' => intval($in['asset_id'] ?? ($old['ticket_part_asset_id'] ?? 0)),
+    ];
+    $saved = ticketPartSave(intval($ticket['ticket_id']), $fields, intval($part_id), $error);
+    if (!$saved) {
+        mitApiFail(400, $error);
+    }
+    $x = mitPartExtra($saved);
+    $note = mitPartAfterSave($saved, ['mit_part_present' => 1, 'mit_part_source' => (string) ($in['source'] ?? $x['source'])]
+        + (isset($in['unit_cost']) ? ['mit_part_cost' => (string) $in['unit_cost']] : []));
+    return [$saved, ($part_id ? 'Part saved' : 'Part added') . $note . '.'];
+}
+
+/** A part as the API shows it (ITFlow's row + ours) - never our cost. */
 function mitApiPart(array $p) {
-    $status = ($p['source'] ?? '') === 'other' ? 'on hand' : 'from stock';
-    if (($p['source'] ?? '') === 'order') {
-        $status = $p['proc_status'] === 'cancelled' ? 'not ordered' : (!$p['po_id'] ? 'waiting to order'
-            : ($p['proc_status'] === 'received' ? 'received' : ((float) $p['received_qty'] > 0 ? 'partly received' : 'ordered')));
+    $x = mitPartExtra($p['ticket_part_id']);
+    $status = $x['source'] === 'other' ? 'on hand' : 'from stock';
+    if ($x['source'] === 'order') {
+        $status = ['waiting' => 'waiting to order', 'ordered' => 'ordered', 'cancelled' => 'not ordered'][(string) $x['order_status']] ?? (string) $x['order_status'];
     }
     return [
-        'part_id' => intval($p['part_id']), 'ticket_id' => intval($p['ticket_id'] ?? 0), 'client_id' => intval($p['client_id'] ?? 0),
-        'name' => $p['name'] ?? null, 'description' => $p['description'] ?? null, 'quantity' => isset($p['quantity']) ? (float) $p['quantity'] : null,
-        'unit_price' => isset($p['unit_price']) ? (float) $p['unit_price'] : null, 'tax_id' => intval($p['tax_id'] ?? 0) ?: null,
-        'product_id' => intval($p['product_id'] ?? 0) ?: null, 'asset_id' => intval($p['asset_id'] ?? 0) ?: null, 'source' => $p['source'] ?? null,
-        'status' => $status, 'order_item_id' => intval($p['proc_item_id'] ?? 0) ?: null,
-        'po_id' => intval($p['po_id'] ?? 0) ?: null, 'po_number' => !empty($p['po_id']) ? $p['po_prefix'] . $p['po_number'] : null,
-        'received_quantity' => isset($p['received_qty']) ? (float) $p['received_qty'] : null,
-        'invoice_id' => intval($p['invoice_id'] ?? 0) ?: null, 'invoice_number' => !empty($p['invoice_id']) && isset($p['invoice_number']) ? $p['invoice_prefix'] . $p['invoice_number'] : null,
-        'billed_at' => $p['billed_at'] ?? null, 'created_by' => intval($p['created_by'] ?? 0) ?: null, 'created_at' => $p['created_at'] ?? null,
+        'part_id' => intval($p['ticket_part_id']), 'ticket_id' => intval($p['ticket_part_ticket_id']), 'client_id' => intval($p['ticket_client_id'] ?? 0),
+        'name' => $p['ticket_part_name'], 'description' => $p['ticket_part_description'], 'quantity' => (float) $p['ticket_part_quantity'],
+        'unit_price' => $p['ticket_part_price'] === null ? null : (float) $p['ticket_part_price'],
+        'product_id' => intval($p['ticket_part_product_id']) ?: null, 'asset_id' => intval($p['ticket_part_asset_id']) ?: null, 'source' => $x['source'],
+        'status' => $status, 'billable' => intval($p['ticket_part_billable']) === 1, 'order_item_id' => intval($x['order_item_id']) ?: null,
+        'po_id' => intval($x['po_id'] ?? 0) ?: null, 'po_number' => $x['po_number'] ?? null,
+        'invoice_id' => intval($p['ticket_part_invoice_id']) ?: null, 'invoice_number' => intval($p['ticket_part_invoice_id']) ? $p['invoice_prefix'] . $p['invoice_number'] : null,
+        'created_by' => intval($p['ticket_part_created_by']) ?: null, 'created_at' => $p['ticket_part_created_at'],
     ];
 }

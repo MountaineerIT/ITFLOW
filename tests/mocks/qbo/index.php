@@ -14,6 +14,7 @@
  *   /_reset                                 back to the starting company (below)
  *   /_state                                 everything it holds (invoices, items, terms, customers, accounts, tax_codes, sends ...)
  *   /_pay?doc=<DocNumber>|id=<Id>[&amount=] a payment there on the newest such invoice: amount off the balance (none = all)
+ *   /_slow?ms=<n>                           every API answer (/v3/...) waits n milliseconds, as the real one takes about a second (0 = off)
  * Starting company "Sandbox Company_US_1": items 1 Widget, 2 Services, 3 Old router (inactive); income accounts 79 Sales of
  * Product Income, 80 Hardware Sales, 81 Labor Income, 82 Interest Earned (other income), expense / COGS accounts 83-85, bank 90
  * Checking, A/R 91; terms 1 Due on receipt, 2 Net 15, 3 Net 30, 4 Due on the 1st (date driven), 5 Net 45 (inactive); tax codes
@@ -93,6 +94,12 @@ function qboFault($status, $message, $detail = '', $code = '6000') {
         'time' => date('c')], $status);
 }
 
+/* A slow QuickBooks (/_slow): API calls wait first, before taking the lock, so they don't queue behind each other's wait */
+$slow_file = mockStateFile(QBO_MOCK) . '.slow';
+if (strpos(mockPath(), '/v3/') === 0 && is_file($slow_file)) {
+    usleep(min(30000, intval(file_get_contents($slow_file))) * 1000);
+}
+
 /** Every request in turn (the state is one file). */
 $lock = fopen(mockStateFile(QBO_MOCK) . '.lock', 'c');
 @chmod(mockStateFile(QBO_MOCK) . '.lock', 0666);
@@ -114,6 +121,16 @@ if ($path === '/_reset') {
     $state = qboStart();
     $save();
     mockJson(['ok' => true]);
+}
+if ($path === '/_slow') {
+    $ms = max(0, intval($_GET['ms'] ?? 0));
+    if ($ms) {
+        file_put_contents($slow_file, (string) $ms);
+        @chmod($slow_file, 0666);
+    } else {
+        @unlink($slow_file);
+    }
+    mockJson(['ok' => true, 'ms' => $ms]);
 }
 if ($path === '/_state') {
     mockJson($state);

@@ -21,15 +21,16 @@ test.beforeAll(() => {
     // A line billed from ticket parts: no product on it
     made.item = db.insert(`INSERT INTO invoice_items SET item_name = 'Smoke profit switch', item_description = '', item_quantity = 3, item_price = 100, item_subtotal = 300, item_tax = 0,
         item_total = 300, item_order = 1, item_tax_id = 0, item_product_id = 0, item_invoice_id = ${made.invoice}`);
-    db.exec(`INSERT INTO mit_ticket_parts SET ticket_id = ${made.ticket}, client_id = ${made.client}, name = 'Smoke profit switch', quantity = 3, unit_cost = 70, unit_price = 100,
-        source = 'stock', invoice_id = ${made.invoice}, invoice_item_id = ${made.item}, billed_at = NOW(), created_by = ${ADMIN}`);
+    const part = db.insert(`INSERT INTO ticket_parts SET ticket_part_ticket_id = ${made.ticket}, ticket_part_name = 'Smoke profit switch', ticket_part_quantity = 3, ticket_part_price = 100,
+        ticket_part_invoice_id = ${made.invoice}, ticket_part_invoice_item_id = ${made.item}, ticket_part_created_by = ${ADMIN}`);
+    db.exec(`INSERT INTO mit_ticket_part_extras SET ticket_part_id = ${part}, source = 'stock', unit_cost = 70`);
 });
 
 test.afterAll(() => {
     if (!made.client) {
         return;
     }
-    db.exec(`DELETE FROM mit_ticket_parts WHERE ticket_id = ${made.ticket}; DELETE FROM invoice_items WHERE item_invoice_id = ${made.invoice};
+    db.exec(`DELETE FROM ticket_parts WHERE ticket_part_ticket_id = ${made.ticket}; DELETE FROM invoice_items WHERE item_invoice_id = ${made.invoice};
         DELETE FROM history WHERE history_invoice_id = ${made.invoice}; DELETE FROM invoices WHERE invoice_id = ${made.invoice};
         DELETE FROM ticket_history WHERE ticket_history_ticket_id = ${made.ticket}; DELETE FROM tickets WHERE ticket_id = ${made.ticket};
         DELETE FROM logs WHERE log_client_id = ${made.client}; DELETE FROM clients WHERE client_id = ${made.client}`);

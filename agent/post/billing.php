@@ -23,13 +23,13 @@ function billingPostDocument($type, $id) {
     $t = billingType($type);
     $row = $t ? billingRow($type, $id) : null;
     if (!$row) {
-        flashAlert('That document no longer exists, or is not one you can open.', 'error');
+        flashAlert('That document no longer exists, or is not one you can open', 'error');
         redirect();
     }
     $client_id = intval($row['client_id']);
     enforceClientAccess();
     if (!billingCanEditItems($type, $row)) {
-        flashAlert(billingNumber($type, $row) . " can't be changed now - " . ($type === 'quote' ? 'it has been answered or invoiced.' : 'it is paid, cancelled or non-billable.'), 'error');
+        flashAlert(billingNumber($type, $row) . " can't be changed now - " . ($type === 'quote' ? 'it has been answered or invoiced' : 'it is paid, cancelled or non-billable'), 'error');
         redirect();
     }
     return $row;
@@ -56,7 +56,7 @@ function unbilledResultText(array $result) {
     return $text;
 }
 
-/** What billing tickets, expenses and trips together did, for the flash - the time's text, then the expenses', then the trips'. */
+/** What billing tickets, expenses, trips and parts together did, for the flash - the time's text, then the expenses', the trips' and the parts'. */
 function unbilledBothText(array $result, $currency) {
     $parts = [];
     if ($result['time']) {
@@ -71,6 +71,11 @@ function unbilledBothText(array $result, $currency) {
         $t = $result['trips'];
         $parts[] = ($result['time'] || $result['expenses'] ? '' : '<strong>' . escapeHtml($t['number']) . '</strong>: ') . '<strong>' . $t['trips'] . ' trip' . ($t['trips'] === 1 ? '' : 's') . '</strong> billed - '
             . escapeHtml(billingMoney($t['amount'], $currency)) . ' for ' . escapeHtml(tripDistanceText($t['miles']));
+    }
+    if (!empty($result['parts'])) {
+        $p = $result['parts'];
+        $parts[] = ($result['time'] || $result['expenses'] || !empty($result['trips']) ? '' : '<strong>' . escapeHtml($p['number']) . '</strong>: ') . '<strong>' . $p['parts'] . ' part' . ($p['parts'] === 1 ? '' : 's') . '</strong> billed - '
+            . escapeHtml(billingMoney($p['amount'], $currency));
     }
     $text = implode('. ', $parts);
     if ($result['error'] !== '') {
@@ -103,6 +108,15 @@ function unbilledPostTripPrices() {
     return $prices;
 }
 
+/** The ticked parts used on tickets and their prices from Unbilled Time - part id => price each (functions/ticket_parts.php). */
+function unbilledPostPartPrices() {
+    $prices = [];
+    foreach (array_unique(array_filter(array_map('intval', (array) ($_POST['part_ids'] ?? [])))) as $part_id) {
+        $prices[$part_id] = $_POST['part_price'][$part_id] ?? null;
+    }
+    return $prices;
+}
+
 /** The audit log's name for each kind. */
 function billingAuditType($type) {
     return ['invoice' => 'Invoice', 'quote' => 'Quote', 'recurring' => 'Recurring Invoice'][$type] ?? 'Invoice';
@@ -119,7 +133,6 @@ if (isset($_POST['billing_item_save'])) {
     $item_id = intval($_POST['item_id'] ?? 0);
     $row = billingPostDocument($type, $doc_id);
     if ($type === 'invoice' && function_exists('mitQboGuardInvoice')) { mitQboGuardInvoice($doc_id); } // Mountaineer IT: locked while in a QuickBooks batch
-    if (function_exists('mitPartLineQtyProblem') && ($mit_why = mitPartLineQtyProblem($type, $item_id, $_POST['qty'] ?? 1)) !== '') { flashAlert(escapeHtml($mit_why), 'error'); redirect(); } // Mountaineer IT: a ticket part's line keeps the part's quantity
     $number = billingNumber($type, $row);
 
     $saved = billingItemSave($type, $doc_id, $_POST, $item_id, $error);
@@ -162,7 +175,7 @@ if (isset($_POST['billing_ai_lines'])) {
     $type = (string) ($_POST['type'] ?? '');
     $doc_id = intval($_POST['doc_id'] ?? 0);
     if (!in_array($type, ['quote', 'invoice'], true)) {
-        flashAlert('That document no longer exists, or is not one you can open.', 'error');
+        flashAlert('That document no longer exists, or is not one you can open', 'error');
         redirect();
     }
     $row = billingPostDocument($type, $doc_id);
@@ -223,7 +236,7 @@ if (isset($_POST['billing_ai_lines'])) {
 
     $not_added = $failed ? '<br>Not added: ' . escapeHtml(implode('; ', $failed)) . '.' : '';
     if (!$added && !$kept) {
-        flashAlert('Nothing was added to <strong>' . escapeHtml($number) . '</strong> - ' . ($failed ? 'none of the lines could go on.' . $not_added : 'tick the lines to add.'), 'error');
+        flashAlert('Nothing was added to <strong>' . escapeHtml($number) . '</strong> - ' . ($failed ? 'none of the lines could go on.' . $not_added : 'tick the lines to add'), 'error');
         billingPostBack($type, $doc_id);
     }
 
@@ -251,7 +264,7 @@ if (isset($_GET['billing_item_delete'])) {
 
     $item = billingItemDelete($type, $doc_id, $item_id);
     if (!$item) {
-        flashAlert('That line was already gone.', 'error');
+        flashAlert('That line was already gone', 'error');
         billingPostBack($type, $doc_id);
     }
 
@@ -300,7 +313,7 @@ if (isset($_GET['recurring_invoice_set_status'])) {
     $status = intval($_GET['status'] ?? 0) ? 1 : 0;
     $row = billingRow('recurring', $recurring_invoice_id);
     if (!$row) {
-        flashAlert('That recurring invoice no longer exists.', 'error');
+        flashAlert('That recurring invoice no longer exists', 'error');
         redirect();
     }
     $client_id = intval($row['client_id']);
@@ -313,7 +326,7 @@ if (isset($_GET['recurring_invoice_set_status'])) {
     logAudit('Recurring Invoice', 'Edit', escapeSql("$session_name " . ($status ? 'resumed' : 'paused') . " recurring invoice $number"), $client_id, $recurring_invoice_id);
 
     if ($status && $row['recurring_invoice_next_date'] < date('Y-m-d')) {
-        flashAlert("<strong>" . escapeHtml($number) . "</strong> resumed - its next date has passed, so move it on before it will run again.", 'warning');
+        flashAlert("<strong>" . escapeHtml($number) . "</strong> resumed - its next date has passed, so move it on before it will run again", 'warning');
     } else {
         flashAlert("<strong>" . escapeHtml($number) . "</strong> " . ($status ? 'resumed' : 'paused'));
     }
@@ -336,7 +349,7 @@ if (isset($_POST['bulk_recurring_invoices'])) {
 
     $action = (string) ($_POST['bulk_action'] ?? '');
     if (!in_array($action, ['pause', 'resume', 'edit'], true)) {
-        flashAlert('Pick what to do with them.', 'error');
+        flashAlert('Pick what to do with them', 'error');
         redirect();
     }
 
@@ -349,7 +362,7 @@ if (isset($_POST['bulk_recurring_invoices'])) {
         if ($until !== '') {
             $until_date = DateTime::createFromFormat('!Y-m-d', $until);
             if (!$until_date || $until_date->format('Y-m-d') !== $until || $until <= date('Y-m-d')) {
-                flashAlert('Pause until a day after today, or leave the day empty to pause until resumed.', 'error');
+                flashAlert('Pause until a day after today, or leave the day empty to pause until resumed', 'error');
                 redirect();
             }
             if (!recurringPauseReady()) {
@@ -361,16 +374,16 @@ if (isset($_POST['bulk_recurring_invoices'])) {
         $next_date = trim((string) ($_POST['next_date'] ?? ''));
         $next_date_check = $next_date !== '' ? DateTime::createFromFormat('!Y-m-d', $next_date) : null;
         if ($next_date !== '' && (!$next_date_check || $next_date_check->format('Y-m-d') !== $next_date)) {
-            flashAlert('Pick the next date.', 'error');
+            flashAlert('Pick the next date', 'error');
             redirect();
         }
         $frequency = bulkEditPicked('frequency') ? (string) $_POST['frequency'] : '';
         if ($frequency !== '' && !isset(recurringInvoiceFrequencies()[$frequency])) {
-            flashAlert('Pick how often they run.', 'error');
+            flashAlert('Pick how often they run', 'error');
             redirect();
         }
         if ($next_date === '' && $frequency === '') {
-            flashAlert('Nothing picked to change.', 'warning');
+            flashAlert('Nothing picked to change', 'warning');
             redirect();
         }
     }
@@ -422,7 +435,7 @@ if (isset($_POST['bulk_recurring_invoices'])) {
     }
 
     if (!$done) {
-        flashAlert('Nothing to change - they are like that already.');
+        flashAlert('Nothing to change - they are like that already');
         redirect();
     }
     $words = ['pause' => $until !== '' ? "paused until $until" : 'paused', 'resume' => 'resumed',
@@ -446,7 +459,7 @@ if (isset($_GET['recurring_invoice_catch_up'])) {
     $recurring_invoice_id = intval($_GET['recurring_invoice_catch_up']);
     $row = billingRow('recurring', $recurring_invoice_id);
     if (!$row) {
-        flashAlert('That recurring invoice no longer exists.', 'error');
+        flashAlert('That recurring invoice no longer exists', 'error');
         redirect();
     }
     $client_id = intval($row['client_id']);
@@ -455,7 +468,7 @@ if (isset($_GET['recurring_invoice_catch_up'])) {
     $next = recurringInvoiceCatchUp($row);
     $number = billingNumber('recurring', $row);
     if ($next === $row['recurring_invoice_next_date']) {
-        flashAlert("<strong>" . escapeHtml($number) . "</strong> is not behind.");
+        flashAlert("<strong>" . escapeHtml($number) . "</strong> is not behind");
         redirect();
     }
     mysqli_query($mysqli, "UPDATE recurring_invoices SET recurring_invoice_next_date = '" . escapeSql($next) . "' WHERE recurring_invoice_id = $recurring_invoice_id");
@@ -481,7 +494,7 @@ if (isset($_GET['recurring_invoice_sync'])) {
     $recurring_invoice_id = intval($_GET['recurring_invoice_sync']);
     $row = billingRow('recurring', $recurring_invoice_id);
     if (!$row) {
-        flashAlert('That recurring invoice no longer exists.', 'error');
+        flashAlert('That recurring invoice no longer exists', 'error');
         redirect();
     }
     $client_id = intval($row['client_id']);
@@ -493,7 +506,7 @@ if (isset($_GET['recurring_invoice_sync'])) {
         logAudit('Recurring Invoice', 'Edit', escapeSql("$session_name updated the seats on recurring invoice $number: " . implode('; ', $changes)), $client_id, $recurring_invoice_id);
         flashAlert('<strong>' . escapeHtml($number) . '</strong> seats updated - ' . escapeHtml(implode('; ', $changes)));
     } else {
-        flashAlert('<strong>' . escapeHtml($number) . '</strong> already bills what the client has.');
+        flashAlert('<strong>' . escapeHtml($number) . '</strong> already bills what the client has');
     }
 
     redirect();
@@ -521,6 +534,7 @@ if (isset($_POST['unbilled_invoice'])) {
     }
     $prices = unbilledPostPrices();
     $trip_prices = unbilledPostTripPrices();
+    $part_prices = unbilledPostPartPrices();
     $result = expenseBillWithTime($client_id, $hours, $prices, [
         'invoice_id' => intval($_POST['invoice_id'] ?? 0),
         'date' => (string) ($_POST['date'] ?? ''),
@@ -531,15 +545,13 @@ if (isset($_POST['unbilled_invoice'])) {
         'tax_id' => intval($_POST['tax_id'] ?? 0),
         'combine' => ($_POST['lines'] ?? '') === 'one',
         'by' => stripslashes($session_name),
-    ], $error, $trip_prices);
-    if (function_exists('mitToBillAfter')) { $result = mitToBillAfter($client_id, $result, $error, $hours || $prices || $trip_prices); } // Mountaineer IT: the ticked parts on it too
+    ], $error, $trip_prices, $part_prices);
     if (!$result) {
         flashAlert(escapeHtml($error), 'error');
         redirect();
     }
 
     flashAlert(unbilledBothText($result, $session_company_currency), $result['error'] !== '' ? 'warning' : 'success');
-    if (function_exists('mitToBillFlash')) { mitToBillFlash(); } // Mountaineer IT: and what the parts came to
     redirect("invoice.php?invoice_id={$result['invoice_id']}");
 
 }
@@ -547,9 +559,10 @@ if (isset($_POST['unbilled_invoice'])) {
 /*
  * Unbilled Time, every client: bill each ticked client's unbilled tickets at
  * the hours their time comes to, their expenses to bill at cost with the
- * markup and their trips to bill at the trip charge and rate - on a new
- * draft each, or each one's newest draft when it has one. Expenses and
- * trips only for agents who can bill them.
+ * markup, their trips to bill at the trip charge and rate and the parts used
+ * on their tickets at their prices - on a new draft each, or each one's
+ * newest draft when it has one. Expenses and trips only for agents who can
+ * bill them; a part with no price yet waits, to be priced on the client's own.
  */
 if (isset($_POST['unbilled_invoice_clients'])) {
 
@@ -561,14 +574,19 @@ if (isset($_POST['unbilled_invoice_clients'])) {
     $with_expenses = lookupUserPermission('module_financial') >= 2;
     $by_client = intval($config_module_enable_ticketing) === 1 ? billingUnbilledByClient() : [];
     $by_client = $with_expenses ? tripUnbilledMerge(expenseUnbilledMerge($by_client)) : $by_client;
-    $by_client = function_exists('mitToBillMerge') ? mitToBillMerge($by_client) : $by_client; // Mountaineer IT: their parts too
+    $by_client = intval($config_module_enable_ticketing) === 1 && ticketPartsReady() ? ticketPartsUnbilledMerge($by_client) : $by_client;
     $made = [];
     $failed = [];
+    $unpriced = 0;
     foreach (array_unique(array_map('intval', (array) ($_POST['client_ids'] ?? []))) as $bill_client_id) {
         if (!isset($by_client[$bill_client_id]) || !hasClientAccess($bill_client_id)) {
             continue;
         }
         $c = $by_client[$bill_client_id];
+        $priced_parts = array_filter($c['parts'] ?? [], function ($part) {
+            return $part['ticket_part_price'] !== null;
+        });
+        $unpriced += count($c['parts'] ?? []) - count($priced_parts);
         $result = expenseBillWithTime($bill_client_id, array_fill_keys(array_keys($c['tickets']), null), array_fill_keys(array_keys($c['expenses'] ?? []), null), [
             'invoice_id' => $use_draft && $c['drafts'] && !(function_exists('mitQboInvoiceLock') && mitQboInvoiceLock(intval(array_key_first($c['drafts'])))) ? intval(array_key_first($c['drafts'])) : 0, // Mountaineer IT: a draft in a QuickBooks batch gets a new one instead
             'date' => (string) ($_POST['date'] ?? ''),
@@ -578,8 +596,7 @@ if (isset($_POST['unbilled_invoice_clients'])) {
             'tax_id' => intval($_POST['tax_id'] ?? 0),
             'combine' => ($_POST['lines'] ?? '') === 'one',
             'by' => stripslashes($session_name),
-        ], $error, array_fill_keys(array_keys($c['trips'] ?? []), null));
-        if (function_exists('mitToBillAfter')) { $result = mitToBillAfter($bill_client_id, $result, $error, $c['tickets'] || !empty($c['expenses']) || !empty($c['trips']), $c); } // Mountaineer IT: their parts on it too
+        ], $error, array_fill_keys(array_keys($c['trips'] ?? []), null), array_fill_keys(array_keys($priced_parts), null));
         if ($result) {
             $made[] = $result;
             if ($result['error'] !== '') {
@@ -591,7 +608,7 @@ if (isset($_POST['unbilled_invoice_clients'])) {
     }
 
     if (!$made) {
-        flashAlert($failed ? escapeHtml(implode(' ', $failed)) : 'Nothing billed - tick at least one client.', 'error');
+        flashAlert($failed ? escapeHtml(implode(' ', $failed)) : 'Nothing billed - tick at least one client', 'error');
         redirect('unbilled_time.php');
     }
 
@@ -599,6 +616,7 @@ if (isset($_POST['unbilled_invoice_clients'])) {
     $hours = array_sum(array_map(function ($r) { return $r['time'] ? $r['time']['hours'] : 0; }, $made));
     $expenses = array_sum(array_map(function ($r) { return $r['expenses'] ? $r['expenses']['expenses'] : 0; }, $made));
     $trips = array_sum(array_map(function ($r) { return !empty($r['trips']) ? $r['trips']['trips'] : 0; }, $made));
+    $billed_parts = array_sum(array_map(function ($r) { return !empty($r['parts']) ? $r['parts']['parts'] : 0; }, $made));
     $numbers = array_column($made, 'number');
     $what = [];
     if ($tickets) {
@@ -610,15 +628,18 @@ if (isset($_POST['unbilled_invoice_clients'])) {
     if ($trips) {
         $what[] = $trips . ' trip' . ($trips === 1 ? '' : 's');
     }
+    if ($billed_parts) {
+        $what[] = $billed_parts . ' part' . ($billed_parts === 1 ? '' : 's');
+    }
     flashAlert('<strong>' . count($made) . ' invoice' . (count($made) === 1 ? '' : 's') . '</strong> ' . (array_filter(array_column($made, 'new')) ? 'made or added to' : 'added to') . ' - '
-        . implode(' and ', $what) . ': ' . escapeHtml(implode(', ', array_slice($numbers, 0, 12)) . (count($numbers) > 12 ? ' and more' : ''))
-        . ($failed ? '. Not billed: ' . escapeHtml(implode(' ', $failed)) : ''), $failed ? 'warning' : 'success');
-    if (function_exists('mitToBillFlash')) { mitToBillFlash(); } // Mountaineer IT: and what the parts came to
+        . (count($what) > 1 ? implode(', ', array_slice($what, 0, -1)) . ' and ' . end($what) : implode('', $what)) . ': ' . escapeHtml(implode(', ', array_slice($numbers, 0, 12)) . (count($numbers) > 12 ? ' and more' : ''))
+        . ($unpriced ? '. ' . $unpriced . ' part' . ($unpriced === 1 ? ' has' : 's have') . ' no price yet, so ' . ($unpriced === 1 ? 'it waits' : 'they wait') . ' - price ' . ($unpriced === 1 ? 'it' : 'them') . ' on the client\'s Unbilled Time' : '')
+        . ($failed ? '. Not billed: ' . escapeHtml(implode(' ', $failed)) : ''), $failed || $unpriced ? 'warning' : 'success');
     redirect('invoices.php?status=Draft');
 
 }
 
-/* Unbilled Time: the ticked tickets, expenses and trips aren't billable after all - written off. */
+/* Unbilled Time: the ticked tickets, expenses, trips and parts aren't billable after all - written off. */
 if (isset($_POST['unbilled_write_off'])) {
 
     validateCSRFToken();
@@ -633,8 +654,10 @@ if (isset($_POST['unbilled_write_off'])) {
     $done_expenses = $expense_ids ? expenseWriteOff($client_id, $expense_ids, stripslashes($session_name)) : [];
     $trip_ids = array_keys(unbilledPostTripPrices());
     $done_trips = $trip_ids ? tripWriteOff($client_id, $trip_ids, stripslashes($session_name)) : [];
-    if (!$done && !$done_expenses && !$done_trips) {
-        flashAlert('Nothing changed - tick the tickets, expenses or trips that are not billable.', 'error');
+    $part_ids = array_keys(unbilledPostPartPrices());
+    $done_parts = $part_ids ? ticketPartWriteOff($client_id, $part_ids, stripslashes($session_name)) : [];
+    if (!$done && !$done_expenses && !$done_trips && !$done_parts) {
+        flashAlert('Nothing changed - tick the tickets, expenses, trips or parts that are not billable', 'error');
         redirect();
     }
     if ($done) {
@@ -651,7 +674,10 @@ if (isset($_POST['unbilled_write_off'])) {
     if ($done_trips) {
         $what[] = count($done_trips) === 1 ? 'the trip <strong>' . escapeHtml($done_trips[0]) . '</strong>' : '<strong>' . count($done_trips) . ' trips</strong>';
     }
-    flashAlert(ucfirst(implode(' and ', $what)) . (count($done) + count($done_expenses) + count($done_trips) === 1 ? ' is' : ' are') . ' not billable now');
+    if ($done_parts) {
+        $what[] = count($done_parts) === 1 ? 'the part <strong>' . escapeHtml($done_parts[0]) . '</strong>' : '<strong>' . count($done_parts) . ' parts</strong>';
+    }
+    flashAlert(ucfirst(implode(' and ', $what)) . (count($done) + count($done_expenses) + count($done_trips) + count($done_parts) === 1 ? ' is' : ' are') . ' not billable now');
     redirect();
 
 }

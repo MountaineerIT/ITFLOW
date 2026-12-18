@@ -136,7 +136,7 @@ test('client pages without a client', async ({ page }) => {
         const res = await page.goto(path);
         const body = await page.locator('body').innerText();
         expect(body, `${path}: no PHP error`).not.toMatch(PHP_ERROR);
-        expect(body, `${path}: says there is nothing to see`).toMatch(/Nothing to see here|That client isn't here/);
+        expect(body, `${path}: says there is nothing to see`).toMatch(/Nothing to see here|That client isn't here|That page needs a client/);
         expect(res.status(), path).toBeLessThan(500);
     }
 });

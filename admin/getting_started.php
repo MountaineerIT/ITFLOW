@@ -64,7 +64,7 @@ if (!empty($_SESSION['alert_message'])) {
     unset($_SESSION['alert_message'], $_SESSION['alert_type']);
 }
 
-$gs_company = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT company_name, company_logo FROM companies WHERE company_id = 1")) ?: [];
+$gs_company = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT company_name FROM companies WHERE company_id = 1")) ?: [];
 $gs_title = $gs_step === 'done' ? 'Where it stands' : $gs_info['title'];
 define('FROM_GETTING_STARTED', true);
 
@@ -78,9 +78,7 @@ define('FROM_GETTING_STARTED', true);
     <meta name="color-scheme" content="<?= $user_config_theme_dark ? 'dark' : 'light' ?>">
     <meta name="robots" content="noindex">
     <title><?= escapeHtml($gs_title) ?> - Get started - <?= escapeHtml($gs_company['company_name'] ?? 'ITFlow') ?></title>
-    <?php if (file_exists($_SERVER['DOCUMENT_ROOT'] . '/uploads/favicon.ico')) { ?>
-        <link rel="icon" type="image/x-icon" href="/uploads/favicon.ico">
-    <?php } ?>
+    <?= faviconHtml() ?>
     <link rel="stylesheet" href="<?= staticFileUrl('/libs/fontawesome-free/css/all.min.css') ?>">
     <link rel="stylesheet" href="<?= staticFileUrl('/libs/adminlte/css/adminlte.min.css') ?>">
     <link rel="stylesheet" href="<?= staticFileUrl('/libs/sweetalert2/css/sweetalert2.min.css') ?>">
@@ -95,11 +93,7 @@ define('FROM_GETTING_STARTED', true);
 
     <header class="itflow-gs-top">
         <a href="<?= gettingStartedUrl() ?>" class="itflow-gs-brand text-reset text-decoration-none">
-            <?php if (!empty($gs_company['company_logo']) && file_exists($_SERVER['DOCUMENT_ROOT'] . '/uploads/settings/' . $gs_company['company_logo'])) { ?>
-                <img src="/uploads/settings/<?= escapeHtml($gs_company['company_logo']) ?>" alt="" class="itflow-gs-logo">
-            <?php } else { ?>
-                <span><span class="text-primary fw-bold"><i class="fas fa-paper-plane me-2"></i>IT</span>Flow</span>
-            <?php } ?>
+            <?= companyLogoImg('itflow-gs-logo', '', true) ?>
             <span class="itflow-setup-brand-sub">Get started</span>
         </a>
         <?php if ($gs_progress['finished']) { ?>
@@ -110,9 +104,9 @@ define('FROM_GETTING_STARTED', true);
                 <form action="post.php" method="post" class="m-0">
                     <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
                     <button type="submit" name="getting_started_skip_all" value="1" class="btn btn-sm btn-link text-body-secondary text-decoration-none confirm-link" data-gs-skip-all
-                        data-confirm-title="Skip all of Get started?" data-confirm-text="Every step still to do is skipped, and the dashboard stops showing Finish setting up. Each one is in Admin > Get started whenever you want it." data-confirm-button="Skip all">Skip all</button>
+                        data-confirm-title="Skip all of Get started?" data-confirm-text="Every step still to do is skipped, and the dashboard stops showing Finish setting up. Each one is in Admin > Get started whenever you want it." data-confirm-button="Skip All">Skip All</button>
                 </form>
-                <a href="/agent/dashboard.php" class="btn btn-sm btn-outline-secondary" data-gs-later title="The dashboard shows what is left, to carry on from">Do it later<i class="fas fa-arrow-right ms-2"></i></a>
+                <a href="/agent/dashboard.php" class="btn btn-sm btn-outline-secondary" data-gs-later title="The dashboard shows what is left, to carry on from">Do It Later<i class="fas fa-arrow-right ms-2"></i></a>
             </div>
         <?php } ?>
     </header>
@@ -173,7 +167,7 @@ define('FROM_GETTING_STARTED', true);
                     <?php } else { ?>
                         <form action="post.php" method="post" class="m-0">
                             <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
-                            <button type="submit" name="getting_started_skip" value="<?= escapeHtml($gs_step) ?>" class="btn btn-outline-secondary" data-gs-skip><?= $gs_step === 'team' ? "It's just me" : 'Skip for now' ?></button>
+                            <button type="submit" name="getting_started_skip" value="<?= escapeHtml($gs_step) ?>" class="btn btn-outline-secondary" data-gs-skip><?= $gs_step === 'team' ? "It's Just Me" : 'Skip for Now' ?></button>
                         </form>
                     <?php } ?>
                 </div>

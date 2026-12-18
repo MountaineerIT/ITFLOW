@@ -63,7 +63,7 @@ test.afterAll(async () => {
         db.exec(`DELETE FROM mit_qbo_batches WHERE batch_id = ${id}`);
     }
     if (made.ticket) {
-        db.exec(`DELETE FROM mit_ticket_parts WHERE ticket_id = ${made.ticket}; DELETE FROM ticket_replies WHERE ticket_reply_ticket_id = ${made.ticket}; DELETE FROM tickets WHERE ticket_id = ${made.ticket}`);
+        db.exec(`DELETE FROM ticket_parts WHERE ticket_part_ticket_id = ${made.ticket}; DELETE FROM ticket_replies WHERE ticket_reply_ticket_id = ${made.ticket}; DELETE FROM tickets WHERE ticket_id = ${made.ticket}`);
     }
     if (made.client) {
         db.exec(`DELETE FROM mit_qbo_customers WHERE client_id = ${made.client}; DELETE FROM contacts WHERE contact_client_id = ${made.client}; DELETE FROM clients WHERE client_id = ${made.client}`);
@@ -174,11 +174,12 @@ test('the sync payment follows QuickBooks: no hand edits, no deleting; client an
     const n = Number(db.val('SELECT COALESCE(MAX(ticket_number), 0) + 1 FROM tickets'));
     made.ticket = db.insert(`INSERT INTO tickets SET ticket_prefix = 'TCK-', ticket_number = ${n}, ticket_subject = 'Smoke 61 parts', ticket_details = 'x', ticket_priority = 'Low',
         ticket_status = 1, ticket_client_id = ${made.client}, ticket_created_by = 1`);
-    const part = db.insert(`INSERT INTO mit_ticket_parts SET ticket_id = ${made.ticket}, client_id = ${made.client}, name = 'Smoke 61 cable', quantity = 1, unit_price = 12, source = 'other'`);
+    // (ITFlow's parts since 26.12.12 - billed from the ticket's Invoice window, add_invoice_from_ticket)
+    const part = db.insert(`INSERT INTO ticket_parts SET ticket_part_ticket_id = ${made.ticket}, ticket_part_name = 'Smoke 61 cable', ticket_part_quantity = 1, ticket_part_price = 12, ticket_part_created_by = 1`);
     const before = state(made.queued);
-    await db.pagePost(page, 'post.php', { csrf_token: token, mit_parts_bill: '1', ticket_id: String(made.ticket), 'part_ids[]': [String(part)], invoice_id: String(made.queued), date: '', category: '0' });
+    await db.pagePost(page, 'post.php', { csrf_token: token, add_invoice_from_ticket: '1', ticket_id: String(made.ticket), 'part_ids[]': [String(part)], invoice_id: String(made.queued), date: '', category: '0' });
     expect(state(made.queued), 'queued draft unchanged').toEqual(before);
-    expect(Number(db.val(`SELECT invoice_id FROM mit_ticket_parts WHERE part_id = ${part}`)), 'part not billed').toBe(0);
+    expect(Number(db.val(`SELECT ticket_part_invoice_id FROM ticket_parts WHERE ticket_part_id = ${part}`)), 'part not billed').toBe(0);
 });
 
 test('card payments refuse an invoice in QuickBooks: agent saved card and refund, the guest link, the client portal', async ({ page, browser }) => {

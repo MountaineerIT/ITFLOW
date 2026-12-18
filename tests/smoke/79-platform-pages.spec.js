@@ -39,11 +39,14 @@ test('Billing menu: Invoice Approvals and QuickBooks Batches with Purchasing off
     }
 });
 
-test('Billing menu: To Bill (ITFlow\'s Unbilled Time with parts), no separate Unbilled Parts', async ({ page }) => {
+test('Billing menu: To Bill (ITFlow\'s Unbilled Time, parts in it), no separate Unbilled Parts', async ({ page }) => {
     const errors = watch(page);
     await visit(page, 'agent/invoices.php', errors);
     await expect(page.locator('nav.itflow-asset-tabs a[href^="unbilled_time.php"]'), 'Invoices > To Bill tab (ITFlow 26.12.8)').toContainText('To Bill');
     await expect(page.locator('.app-sidebar a[href="/agent/mit_unbilled_parts.php"]'), 'the old entry is gone').toHaveCount(0);
+    // Parts are ITFlow's since 26.12.12 (its Unbilled Time lists them itself) - the old Unbilled Parts address still opens it
+    await page.goto('agent/mit_unbilled_parts.php?client=1');
+    await expect(page).toHaveURL(/unbilled_time\.php\?client_id=1$/);
 });
 
 test('Admin > Update and the admin footer: our version, ITFlow\'s under it, our release notes', async ({ page }) => {

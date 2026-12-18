@@ -63,11 +63,9 @@ try {
 
     echo "assets for a ticket\n";
     $ticket = scenarioMakeTicket($client_id, $contact_id);
-    $proc = $made['items'][] = mitProcAddItem(['source' => 'ticket', 'ticket_id' => $ticket, 'client_id' => $client_id, 'name' => "ZZ undo laptop $stamp", 'quantity' => 2, 'unit_cost' => 700]);
-    if (mitTicketPartsReady()) {
-        mysqli_query($mysqli, "INSERT INTO mit_ticket_parts SET ticket_id = $ticket, client_id = $client_id, product_id = 0, asset_id = 0, name = 'ZZ undo laptop', description = '',
-            quantity = 2, unit_cost = 700, unit_price = 900, tax_id = 0, source = 'order', proc_item_id = $proc, created_by = 1");
-    }
+    // A part to order on the ticket (ITFlow's part, ours: to order) - its order item is what the PO buys
+    $part = scenarioMakePart($ticket, ['name' => "ZZ undo laptop $stamp", 'quantity' => 2, 'price' => 900], 'order', 700);
+    $proc = $made['items'][] = intval(mitPartExtra($part)['order_item_id']);
     [$po_id, $line_id] = $po($proc);
     poReceive([$line_id => ['qty' => 2, 'serials' => "SN1\nSN2", 'asset_type' => 'Laptop']]);
     $r = $receipt($po_id);
@@ -75,15 +73,11 @@ try {
     $made['assets'] = array_merge($made['assets'], $asset_ids);
     scenarioCheck('received: 2 assets, linked to the ticket, a note', [count($asset_ids), intval(scenarioValue("SELECT COUNT(*) FROM ticket_assets WHERE ticket_id = $ticket")),
         intval(scenarioValue("SELECT COUNT(*) FROM ticket_replies WHERE ticket_reply_ticket_id = $ticket AND ticket_reply LIKE 'Received 2%'"))], [2, 2, 1]);
-    if (mitTicketPartsReady()) {
-        scenarioCheck('... the ticket part points at its first asset', intval(scenarioValue("SELECT asset_id FROM mit_ticket_parts WHERE proc_item_id = $proc")), intval(reset($asset_ids)));
-    }
+    scenarioCheck('... the ticket part points at its first asset', intval(ticketPartRow($part)['ticket_part_asset_id']), intval(reset($asset_ids)));
     [$ok, $message] = $undo($r);
     scenarioCheck("undone ($message)", $ok, true);
     scenarioCheck('... the assets and their ticket links are gone', [intval(scenarioValue("SELECT COUNT(*) FROM assets WHERE asset_id IN (" . implode(',', $asset_ids ?: [0]) . ")")), intval(scenarioValue("SELECT COUNT(*) FROM ticket_assets WHERE ticket_id = $ticket"))], [0, 0]);
-    if (mitTicketPartsReady()) {
-        scenarioCheck('... the ticket part no longer points at one', intval(scenarioValue("SELECT asset_id FROM mit_ticket_parts WHERE proc_item_id = $proc")), 0);
-    }
+    scenarioCheck('... the ticket part no longer points at one', intval(ticketPartRow($part)['ticket_part_asset_id']), 0);
     scenarioCheck('... the ticket gets a note', intval(scenarioValue("SELECT COUNT(*) FROM ticket_replies WHERE ticket_reply_ticket_id = $ticket AND ticket_reply LIKE '%undone%'")), 1);
 
     echo "an invoice line's stock\n";
@@ -124,7 +118,6 @@ try {
         mysqli_query($mysqli, "DELETE FROM purchase_orders WHERE po_id = " . intval($id)); // lines, receipts, tracking go with it
     }
     foreach ($made['items'] as $id) {
-        mysqli_query($mysqli, "DELETE FROM mit_ticket_parts WHERE proc_item_id = " . intval($id));
         mysqli_query($mysqli, "DELETE FROM order_items WHERE order_item_id = " . intval($id));
     }
     foreach ($made['invoices'] as $id) {

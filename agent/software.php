@@ -190,7 +190,7 @@ while ($license_type_row = mysqli_fetch_row($sql_license_types)) {
 <?= $client_url && function_exists('mitClientTiles') ? mitClientTiles('licenses', $client_id) : '' // Mountaineer IT: count tiles ?>
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-cube me-2"></i>Licenses</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-cube me-2"></i>Licenses</h3>
         <div class="card-tools">
             <?php if ($can_edit) {
                 // More ways to add - importing into a client's, and exporting what's listed
@@ -204,14 +204,14 @@ while ($license_type_row = mysqli_fetch_row($sql_license_types)) {
                 <div class="dropdown-menu dropdown-menu-end">
                     <?php if ($client_url) { ?>
                         <a class="dropdown-item ajax-modal" href="#" data-modal-size="lg" data-modal-url="modals/import/import.php?<?= $client_url ?>kind=licenses">
-                            <i class="fas fa-fw fa-upload me-2"></i>Import
+                            <i class="fas fa-fw fa-upload text-secondary me-2"></i>Import
                         </a>
                     <?php } ?>
                     <?php if ($num_rows[0] > 0) { ?>
                         <?php if ($client_url) { ?><div class="dropdown-divider"></div><?php } ?>
                         <a class="dropdown-item ajax-modal" href="#"
                             data-modal-url="<?= buildExportModalUrl('modals/software/software_export.php', ['client_id', 'client', 'status', 'software_type', 'license_type', 'tags', 'expire_days', 'archived', 'q']) ?>">
-                            <i class="fas fa-fw fa-download me-2"></i>Export
+                            <i class="fas fa-fw fa-download text-secondary me-2"></i>Export
                         </a>
                     <?php } ?>
                 </div>
@@ -231,7 +231,7 @@ while ($license_type_row = mysqli_fetch_row($sql_license_types)) {
                         <i class="fas fa-plus me-1 text-secondary"></i><?= escapeHtml($missing_name) ?>
                     </button>
                 <?php } else { ?>
-                    <span class="badge rounded-pill text-bg-light border fw-normal" data-missing-template-id="<?= $missing_id ?>"><?= escapeHtml($missing_name) ?></span>
+                    <span class="badge rounded-pill bg-body-tertiary text-body border fw-normal" data-missing-template-id="<?= $missing_id ?>"><?= escapeHtml($missing_name) ?></span>
                 <?php } ?>
             <?php } ?>
         </div>
@@ -306,10 +306,10 @@ while ($license_type_row = mysqli_fetch_row($sql_license_types)) {
                             <div class="dropdown-menu dropdown-menu-end">
                                 <?php if (!$archived) { ?>
                                     <a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/software/software_renew.php" data-modal-size="lg" data-bulk="true">
-                                        <i class="fas fa-fw fa-redo-alt me-2"></i>Renew
+                                        <i class="fas fa-fw fa-redo-alt text-secondary me-2"></i>Renew
                                     </a>
                                     <a class="dropdown-item" href="#" data-tag-picker data-tag-entity="license" data-tag-bulk data-csrf="<?= $_SESSION['csrf_token'] ?>">
-                                        <i class="fas fa-fw fa-tags me-2"></i>Tags
+                                        <i class="fas fa-fw fa-tags text-secondary me-2"></i>Tags
                                     </a>
                                     <div class="dropdown-divider"></div>
                                     <button class="dropdown-item text-danger" type="submit" form="bulkActions" name="bulk_archive_software">
@@ -320,7 +320,7 @@ while ($license_type_row = mysqli_fetch_row($sql_license_types)) {
                                         <i class="fas fa-fw fa-redo me-2"></i>Restore
                                     </button>
                                     <?php if ($can_delete) { ?>
-                                        <button class="dropdown-item text-danger fw-bold confirm-link" type="submit" form="bulkActions" name="bulk_delete_software"
+                                        <button class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete the ticked licenses?" type="submit" form="bulkActions" name="bulk_delete_software"
                                             data-confirm-text="The licenses go for good, with their seats and keys.">
                                             <i class="fas fa-fw fa-trash me-2"></i>Delete
                                         </button>
@@ -359,23 +359,19 @@ while ($license_type_row = mysqli_fetch_row($sql_license_types)) {
             </div>
         </form>
 
-        <!-- What needs a look -->
-        <?php if ($tab_counts['']) { ?>
-            <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
-                <a class="nav-link text-nowrap <?= $status === '' ? 'active' : '' ?>" href="?<?= $url_query_strings_sort ?>&status=">
-                    All <span class="badge rounded-pill ms-1"><?= number_format(intval($tab_counts[''])) ?></span>
+        <!-- What needs a look - every view, with how many, as the other lists have them -->
+        <nav class="nav nav-pills itflow-asset-tabs mt-2 flex-nowrap overflow-auto">
+            <a class="nav-link text-nowrap <?= $status === '' ? 'active' : '' ?>" href="?<?= $url_query_strings_sort ?>&status=">
+                All <span class="badge rounded-pill ms-1"><?= number_format(intval($tab_counts[''])) ?></span>
+            </a>
+            <?php foreach ($status_filters as $status_key => $status_filter) {
+                $tab_tone = ['expired' => 'danger', 'over' => 'danger', 'renewing' => 'warning'][$status_key] ?? ''; ?>
+                <a class="nav-link text-nowrap <?= $status === $status_key ? 'active' : '' ?>" href="?<?= $url_query_strings_sort ?>&status=<?= $status_key ?>" title="<?= $status_filter['title'] ?>">
+                    <i class="fas fa-fw <?= $status_filter['icon'] ?> me-1"></i><?= $status_filter['label'] ?>
+                    <span class="badge rounded-pill ms-1 <?= $tab_tone && $tab_counts[$status_key] ? "text-bg-$tab_tone" : '' ?>"><?= number_format(intval($tab_counts[$status_key])) ?></span>
                 </a>
-                <?php foreach ($status_filters as $status_key => $status_filter) {
-                    if (!$tab_counts[$status_key] && $status !== $status_key) {
-                        continue;
-                    }
-                    $tab_tone = ['expired' => 'danger', 'over' => 'danger', 'renewing' => 'warning'][$status_key] ?? ''; ?>
-                    <a class="nav-link text-nowrap <?= $status === $status_key ? 'active' : '' ?>" href="?<?= $url_query_strings_sort ?>&status=<?= $status_key ?>" title="<?= $status_filter['title'] ?>">
-                        <i class="fas fa-fw <?= $status_filter['icon'] ?> me-1 <?= $tab_tone && $status !== $status_key ? "text-$tab_tone" : '' ?>"></i><?= $status_filter['label'] ?> <span class="badge rounded-pill ms-1"><?= number_format(intval($tab_counts[$status_key])) ?></span>
-                    </a>
-                <?php } ?>
-            </nav>
-        <?php } ?>
+            <?php } ?>
+        </nav>
     </div>
     <form id="bulkActions" action="post.php" method="post">
         <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
@@ -448,7 +444,7 @@ while ($license_type_row = mysqli_fetch_row($sql_license_types)) {
                     $key_count = intval($row['key_count']);
                     $seats = softwareSeats($row['seats_used'], $row['software_seats']);
                     $renewal = softwareRenewal($row['software_expire']);
-                    $license_url = "license.php?client_id=$client_id&software_id=$software_id";
+                    $license_url = "license.php?client_id=$client_id&software_id=$software_id" . navFromQuery('software');
                     $license_tags = $licenses_tags[$software_id] ?? [];
 
                     ?>
@@ -558,7 +554,7 @@ while ($license_type_row = mysqli_fetch_row($sql_license_types)) {
                                             <i class="fas fa-fw fa-redo text-secondary me-2"></i>Restore
                                         </a>
                                         <?php if ($can_delete) { ?>
-                                            <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_software=<?= $software_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                            <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this license?" href="post.php?delete_software=<?= $software_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                                 data-confirm-text="<?= $software_name ?> goes for good, with its seats and keys.">
                                                 <i class="fas fa-fw fa-trash me-2"></i>Delete
                                             </a>

@@ -16,7 +16,7 @@ chmod 0777 "$dir"
 chmod 0666 "$dir/state.json" "$dir/state.json.lock" 2>/dev/null
 
 if ! curl -s -o /dev/null --max-time 3 --noproxy '*' http://127.0.0.1:8765/_known; then
-    mkdir -p /var/tmp/itflow_mocks
+    mkdir -p /var/tmp/itflow_mocks && chmod 1777 /var/tmp/itflow_mocks
     PHP_CLI_SERVER_WORKERS=4 nohup php -S 127.0.0.1:8765 -t "$dir" "$dir/router.php" >> /var/tmp/itflow_mocks/ms-server.log 2>&1 &
     i=0
     while [ $i -lt 50 ] && ! curl -s -o /dev/null --max-time 1 --noproxy '*' http://127.0.0.1:8765/_known; do

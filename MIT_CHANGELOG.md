@@ -4,6 +4,32 @@ Version = ITFlow's release + our iteration (26.10.1, 26.10.2 ...). It goes up wi
 again at .1 when an ITFlow release is merged. Newest first. Shown under Admin > Update. (ITFlow's own release notes are
 CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to develop since 15 October 2026.
 
+## 26.12.12.1 - 2026-12-17
+- ITFlow 26.12.11 and 26.12.12 merged (database 4.7.2 -> 4.8.6). ITFlow's own changes include:
+  - A rebuilt ticket page: the conversation as a thread with tabs (All / Public / Internal / Parts / Trips / History), changes saved in place without the page loading again, and SLA and Category picked right in the Details box.
+  - Parts on tickets: what was used on a ticket, billed with it (Unbilled Time lists them) - a product that tracks stock comes off the shelf when it is billed.
+  - CCs at the ticket's vendor and "waiting on the vendor", the people on a ticket, quotes signed online.
+  - Logos: a square logo and a version of each logo for a dark background; Company Details in tabs.
+- Our ticket parts moved onto ITFlow's (the user's choice). Every part already on a ticket comes over with its price, quantity, asset and invoice. What ours adds stays, in ITFlow's Parts window: "Comes from" - from stock, to order (it goes on Purchasing's To Order list and shows where its order is) or on hand - and our cost for Client Profitability. A part to order or on hand is billed without taking stock off the shelf. Stock that our parts took when they were added but not yet billed is put back, because ITFlow takes it when the part is billed.
+- Only stock that a part really took off the shelf is put back when parts move over (a part added before its product counted stock took none), and a part already billed is never taken off the shelf a second time if its invoice line is deleted and it is billed again.
+- After a note or any change on the ticket page, the Read tick, the reply box's Public note and the NinjaOne buttons stay (ITFlow's page now redraws in place).
+- A purchase added to a ticket's parts by a tech who can't set prices is billed at what it cost (it came out with no price).
+- The daily purchasing tidy-up clears order links to deleted tickets.
+- A part already on a purchase order keeps its quantity and product - change them on the purchase order.
+- Changing someone to Salaried takes them off the California rules, as before 26.12.9 (switch them on again in Timesheets > People if needed).
+- Our separate To Bill parts list and the ticket's Parts box are gone - ITFlow's Unbilled Time and Parts tab do the same now. The old Unbilled Parts address still opens Unbilled Time.
+- Customize layout is retired - ITFlow's rebuilt ticket page has its own layout (the user's choice). Kept: the Read tick, now in the request's header, and the reply box opening on Public note (Internal note on an Internal ticket).
+- SLA and Category use ITFlow's own in-place pickers now; our Board picker and Escalate stay.
+- Logos are ITFlow's (the user's choice): our second "Logo on ITFlow's screens" became ITFlow's dark logo where none was set; our logo options are gone from Company Details.
+- New Diagram is a button beside Upload on the Files page (ITFlow took away the menu it was in).
+- An invoice in a QuickBooks batch can't have ticket parts billed onto it from any of ITFlow's places (the ticket's Invoice window, Add Unbilled Work, Unbilled Time).
+
+- The ticket page's Linked box shows only the tabs with something in them (Assets, Documents, Tickets ...) instead of all eight; everything is still linked from its + menu, and the kind you pick opens.
+- The ticket's ⋮ menu is grouped under headings (Ticket, Add, AI, Move & copy, Billing) with Print / Copy number / Copy link / Shortcuts as a row of icons, and a "Find an action" box at the top - type part of a name and press Enter.
+- Fixed: the client bar at the top of a client's pages (tickets, assets ...) showed the client's tags twice - a line left over from the 26.12.10 update.
+- Fixed: a client's emailed reply showed only its "Email from" line, with what they wrote hidden behind the ••• button - now only the earlier email they quoted is put away there.
+- Pictures in a client's email (a logo, a screenshot linked from another site) show straight away on the ticket - no more "Show Pictures" bar.
+- QuickBooks batches: sending a big batch no longer times out - the page sends the invoices a few at a time with a progress bar, and your other ITFlow tabs keep working while it runs.
 ## 26.12.10.4 - 2026-12-15
 - Employment is back on the user's account: Admin > Users > New / Edit has Hourly / Salaried / Contractor and "Keeps a timesheet" again (since 26.12.9 they were only in Admin > Timesheets > People). An admin sets their own in Account > Preferences. Both edit the same details as Timesheets > People.
 - California rules put back as before 26.12.9: hourly techs had come over with them off (or, switched on again in Timesheets > People, from that day only - so earlier days had no Work times). They start again from the day they first went in; people set off, salaried people not set on and contractors are left alone. Timesheets > People now starts the "from" date at the pay period's first day instead of today, and a new hourly user (or one changed to Hourly) goes on the rules as before.

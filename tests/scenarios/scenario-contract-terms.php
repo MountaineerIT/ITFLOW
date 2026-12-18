@@ -1,8 +1,8 @@
 <?php
 /*
  * ITFlow 3.5.0's contract terms against ours: a client's hourly rate and net terms come from its contract in force, else the defaults
- * (functions/contract_billing.php). Parts billed onto a new invoice (mitPartsBill - the To Bill page and the ticket's Bill parts) are due on
- * the contract's net terms; To Bill (mitToBillMerge) prices the client's time at the contract's rate and adds the parts beside it. A client
+ * (functions/contract_billing.php). Parts billed onto a new invoice (ITFlow's ticketPartsBillInvoice since 26.12.12 - the To Bill page) are due on
+ * the contract's net terms; To Bill (ticketPartsUnbilledMerge) prices the client's time at the contract's rate and adds the parts beside it. A client
  * with no contract gets the defaults.
  */
 require __DIR__ . '/bootstrap.php';
@@ -29,40 +29,34 @@ try {
     mysqli_query($mysqli, "INSERT INTO ticket_replies SET ticket_reply = 'Done', ticket_reply_type = 'Internal', ticket_reply_time_worked = '01:00:00', ticket_reply_by = 1,
         ticket_reply_ticket_id = $ticket_id, ticket_reply_created_at = NOW() - INTERVAL 1 DAY");
     foreach ([['ZZ scenario cable', 2, 50]] as [$name, $qty, $price]) {
-        mysqli_query($mysqli, "INSERT INTO mit_ticket_parts SET ticket_id = $ticket_id, client_id = $client_id, product_id = 0, asset_id = 0, name = '$name', description = '',
-            quantity = $qty, unit_cost = 0, unit_price = $price, tax_id = 0, source = 'other', proc_item_id = 0, invoice_id = 0, invoice_item_id = 0, created_by = 1");
-        $made['parts'][] = mysqli_insert_id($mysqli);
+        $made['parts'][] = scenarioMakePart($ticket_id, ['name' => $name, 'quantity' => $qty, 'price' => $price], 'other');
     }
 
     // To Bill: the time at the contract's rate, the parts beside it
-    $rows = mitToBillMerge(billingUnbilledByClient($client_id), $client_id);
+    $rows = ticketPartsUnbilledMerge(billingUnbilledByClient($client_id), $client_id);
     $row = $rows[$client_id] ?? null;
     scenarioCheck('To Bill lists the client', $row !== null, true);
     if ($row) {
-        scenarioCheck('with its parts', intval($row['mit_parts'] ?? 0), 1);
-        scenarioCheck("the parts' value", floatval($row['mit_part_value'] ?? 0), 100.0);
+        scenarioCheck('with its parts', count($row['parts'] ?? []), 1);
+        scenarioCheck("the parts' value", floatval($row['part_value'] ?? 0), 100.0);
     }
     scenarioCheck("the ticket's hour at the contract's rate", floatval(contractTicketRate(ticketRow($ticket_id))['rate']), 150.0);
 
     // Billing the parts onto a new invoice: due on the contract's terms
-    $parts = mitTicketPartsWhere('parts.part_id IN (' . implode(',', $made['parts']) . ')');
-    $billed = mitPartsBill($client_id, $parts, [], 0, ['date' => date('Y-m-d'), 'by' => 'Scenario', 'scope' => 'scenario']);
-    scenarioCheck('billed onto a new invoice', intval($billed['invoice_id']) > 0, true);
-    if (intval($billed['invoice_id'])) {
-        $made['invoices'][] = intval($billed['invoice_id']);
-        $invoice = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT invoice_date, invoice_due, invoice_amount FROM invoices WHERE invoice_id = " . intval($billed['invoice_id'])));
+    $error = '';
+    $billed_id = intval(ticketPartsBillInvoice($client_id, array_fill_keys($made['parts'], ''), ['date' => date('Y-m-d'), 'by' => 'Scenario', 'scope' => 'scenario', 'tax_id' => 0], $error)['invoice_id'] ?? 0);
+    scenarioCheck('billed onto a new invoice', $billed_id > 0, true);
+    if ($billed_id) {
+        $made['invoices'][] = $billed_id;
+        $invoice = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT invoice_date, invoice_due, invoice_amount FROM invoices WHERE invoice_id = $billed_id"));
         scenarioCheck('due on the contract\'s 15 days', intval(round((strtotime($invoice['invoice_due']) - strtotime($invoice['invoice_date'])) / 86400)), 15);
         scenarioCheck('the amount is the parts', floatval($invoice['invoice_amount']), 100.0);
     }
 } finally {
     foreach ($made['invoices'] as $id) {
-        mysqli_query($mysqli, "UPDATE mit_ticket_parts SET invoice_id = 0, invoice_item_id = 0 WHERE invoice_id = " . intval($id));
         mysqli_query($mysqli, "DELETE FROM invoice_items WHERE item_invoice_id = " . intval($id));
         mysqli_query($mysqli, "DELETE FROM history WHERE history_invoice_id = " . intval($id));
         mysqli_query($mysqli, "DELETE FROM invoices WHERE invoice_id = " . intval($id));
-    }
-    foreach ($made['parts'] as $id) {
-        mysqli_query($mysqli, "DELETE FROM mit_ticket_parts WHERE part_id = " . intval($id));
     }
     foreach ($made['contracts'] as $id) {
         mysqli_query($mysqli, "DELETE FROM contracts WHERE contract_id = " . intval($id));

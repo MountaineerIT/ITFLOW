@@ -333,17 +333,7 @@ function moduleRefuse($module, $path = '') {
 
     // A window (agent/modals/, admin/modals/) - its own window says so
     if (str_contains($path, '/modals/')) {
-        while (ob_get_level()) {
-            ob_end_clean();
-        }
-        if (!headers_sent()) {
-            header('Content-Type: application/json');
-        }
-        echo json_encode(['content' => '<div class="modal-header bg-dark"><h5 class="modal-title"><i class="fas fa-fw fa-power-off me-2"></i>Switched off</h5>'
-            . '<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button></div>'
-            . '<div class="modal-body"><p class="mb-0">' . escapeHtml($message) . '</p></div>'
-            . '<div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal"><i class="fas fa-times me-2"></i>Close</button></div>']);
-        exit;
+        modalRefuse($message, 'Switched Off', 'fa-power-off');
     }
 
     // Someone with a link - an invoice, quote or ticket sent to a client - no settings talk
@@ -357,7 +347,7 @@ function moduleRefuse($module, $path = '') {
 
     // A client's contact in the portal - its home
     if (str_starts_with($path, 'client/')) {
-        flashAlert('That part of the portal isn\'t available.', 'error');
+        flashAlert('That part of the portal isn\'t available', 'error');
         redirect('/client/index.php');
     }
 
@@ -447,7 +437,7 @@ function adminNavGroups() {
             $ticketing ? ['file' => 'canned_responses.php', 'icon' => 'fa-comment-dots', 'label' => 'Canned Responses'] : null,
             $accounting ? ['file' => 'contract_templates.php', 'icon' => 'fa-file-contract', 'label' => 'Contracts'] : null,
             $itdoc ? ['file' => 'vendor_templates.php', 'icon' => 'fa-building', 'label' => 'Vendors', 'also' => ['vendor_template.php']] : null,
-            $itdoc ? ['file' => 'software_templates.php', 'icon' => 'fa-box-open', 'label' => 'Licenses', 'also' => ['software_template.php']] : null,
+            $itdoc ? ['file' => 'software_templates.php', 'icon' => 'fa-cube', 'label' => 'Licenses', 'also' => ['software_template.php']] : null,
             $itdoc ? ['file' => 'document_templates.php', 'icon' => 'fa-file-alt', 'label' => 'Documents', 'also' => ['document_template.php']] : null,
         ]))],
         'integrations' => ['label' => 'Integrations', 'icon' => 'fa-plug', 'pages' => array_values(array_filter(array_merge([
@@ -624,12 +614,16 @@ function settingsFields() {
         'company_email' => ['page' => 'company', 'section' => 'Contact', 'label' => 'Email', 'words' => 'email address contact'],
         'company_website' => ['page' => 'company', 'section' => 'Contact', 'label' => 'Website', 'words' => 'web site url domain'],
         'offices' => ['page' => 'company', 'section' => 'Offices', 'label' => 'Offices', 'words' => 'office branch location site other offices second office where agents work'],
-        'company_logo' => ['page' => 'company', 'section' => 'Logo and branding', 'label' => 'Logo', 'kind' => 'file', 'words' => 'logo image picture branding invoice'],
+        'company_logo' => ['page' => 'company', 'section' => 'Logo and branding', 'label' => 'Wide logo', 'kind' => 'file', 'words' => 'logo image picture branding invoice email portal sign in sidebar'],
+        'company_logo_dark' => ['page' => 'company', 'section' => 'Logo and branding', 'label' => 'Wide logo for dark backgrounds', 'kind' => 'file',
+            'words' => 'logo dark mode dark theme white logo inverted branding portal sidebar'],
+        'company_logo_square' => ['page' => 'company', 'section' => 'Logo and branding', 'label' => 'Square logo', 'kind' => 'file', 'words' => 'logo icon mark branding favicon browser tab icon bookmark'],
+        'company_logo_square_dark' => ['page' => 'company', 'section' => 'Logo and branding', 'label' => 'Square logo for dark backgrounds', 'kind' => 'file',
+            'words' => 'logo icon mark favicon browser tab dark mode dark theme white logo'],
 
         // Company details - branding, and language, currency and timezone (Theme and Localization until 26.12)
         'config_theme' => ['page' => 'company', 'section' => 'Logo and branding', 'label' => 'Theme color', 'kind' => 'select', 'options' => 'themes',
             'words' => 'theme color colour accent top bar branding'],
-        'favicon' => ['page' => 'company', 'section' => 'Logo and branding', 'label' => 'Browser tab icon', 'kind' => 'file', 'words' => 'favicon ico icon tab'],
         'company_locale' => ['page' => 'company', 'section' => 'Language, currency and timezone', 'label' => 'Language', 'kind' => 'select', 'options' => 'locales',
             'words' => 'locale localization language number date format week start first day calendar sunday monday'],
         'company_currency' => ['page' => 'company', 'section' => 'Language, currency and timezone', 'label' => 'Currency', 'kind' => 'select', 'options' => 'currencies',
@@ -1129,7 +1123,7 @@ function settingsSaveBar($button_name, $label = 'Save', $extra_html = '') {
     <div class="itflow-settings-savebar" data-settings-savebar>
         <span class="itflow-settings-savebar-note text-body-secondary small me-auto" data-settings-dirty-note><i class="fas fa-circle text-warning me-2"></i>Unsaved changes</span>
         <?= $extra_html ?>
-        <button type="reset" class="btn btn-link text-decoration-none" data-settings-undo>Undo changes</button>
+        <button type="reset" class="btn btn-link text-decoration-none" data-settings-undo>Undo Changes</button>
         <button type="submit" name="<?= escapeHtml($button_name) ?>" class="btn btn-primary"><i class="fas fa-check me-2"></i><?= escapeHtml($label) ?></button>
     </div>
     <?php return ob_get_clean();
@@ -1337,9 +1331,8 @@ function settingsRefuse($page_key, array $errors, $url = null) {
 }
 
 /*
- * A picture sent as the logo or favicon - '' when it is all right or nothing
- * was sent, else what is wrong. $types are IMAGETYPE_* constants; an ICO is
- * known by its first four bytes, as getimagesize() reads it but not reliably.
+ * A picture sent as a logo - '' when it is all right or nothing was sent, else
+ * what is wrong. $types are IMAGETYPE_* constants.
  */
 function settingsImageProblem($file, array $extensions, array $types, $kinds, $max_bytes = 5242880) {
     if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE || empty($file['name'])) {
@@ -1350,10 +1343,6 @@ function settingsImageProblem($file, array $extensions, array $types, $kinds, $m
     }
     if (!checkFileUpload($file, $extensions)) {
         return "That isn't a $kinds file.";
-    }
-    if ($types === ['ico']) {
-        $head = (string) @file_get_contents($file['tmp_name'], false, null, 0, 4);
-        return $head === "\x00\x00\x01\x00" ? '' : "That isn't a $kinds file.";
     }
     $image = @getimagesize($file['tmp_name']);
     return $image && in_array($image[2], $types, true) ? '' : "That isn't a $kinds picture.";

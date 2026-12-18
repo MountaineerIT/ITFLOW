@@ -113,7 +113,27 @@ try {
 
     // 5. A new certificate goes on the sign-in app too, the old one comes off, and signing in still works
     $old_key = (string) mitSetting('m365_signin_cert_key_id', '');
+    $old_main = ['id' => (string) mitSetting('m365_cert_key_id', ''), 'pem' => (string) mitSetting('m365_cert_pem', '')];
     mitM365RenewCertificate();
+    // The stand-in is shared by the test install and its copies (made from it, so the same certificate): put the main app's old key back on
+    // the stand-in, or every other install signing with it is refused from here on (renewal took it off - as it should on a real tenant)
+    if ($old_main['id'] !== '' && $old_main['pem'] !== '') {
+        $lock = fopen('/srv/mockms/state.json.lock', 'c');
+        flock($lock, LOCK_EX);
+        $shared = json_decode((string) file_get_contents('/srv/mockms/state.json'), true);
+        $der = base64_encode((string) base64_decode(preg_replace('/-----[^-]+-----|\\s/', '', $old_main['pem'])));
+        foreach ($shared['apps'] ?? [] as $i => $shared_app) {
+            if (($shared_app['appId'] ?? '') === (string) ($main['client_id'] ?? '') && !in_array($der, array_column($shared_app['keyCredentials'] ?? [], 'key'), true)) {
+                $shared['apps'][$i]['keyCredentials'][] = ['keyId' => $old_main['id'], 'key' => $der, 'displayName' => 'kept for other installs (scenario)'];
+            }
+        }
+        file_put_contents('/srv/mockms/state.json.tmp', json_encode($shared));
+        @chmod('/srv/mockms/state.json.tmp', 0666);
+        rename('/srv/mockms/state.json.tmp', '/srv/mockms/state.json');
+        flock($lock, LOCK_UN);
+        ['app' => $main_remote] = $mock_app((string) $main['client_id']);
+        scenarioCheck('the old certificate stays on the shared stand-in for the other test installs', in_array($der, array_column($main_remote['keyCredentials'] ?? [], 'key'), true), true);
+    }
     ['app' => $remote] = $mock_app($app['client_id']);
     $new_key = (string) mitSetting('m365_signin_cert_key_id', '');
     scenarioCheck('renewal gave the sign-in app the new certificate', $new_key !== '' && $new_key !== $old_key, true);

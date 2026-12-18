@@ -99,9 +99,7 @@ $title = $state === 'pending' ? ($signup ? 'Finish signing up' : 'Join ' . $invi
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <link rel="stylesheet" href="<?= staticFileUrl('/libs/fontawesome-free/css/all.min.css') ?>">
-    <?php if (file_exists(__DIR__ . '/../uploads/favicon.ico')) { ?>
-        <link rel="icon" type="image/x-icon" href="/uploads/favicon.ico">
-    <?php } ?>
+    <?= faviconHtml() ?>
     <link rel="stylesheet" href="<?= staticFileUrl('/libs/adminlte/css/adminlte.min.css') ?>">
     <link rel="stylesheet" href="<?= staticFileUrl('/css/itflow_custom.css') ?>">
 </head>
@@ -166,7 +164,7 @@ $title = $state === 'pending' ? ($signup ? 'Finish signing up' : 'Join ' . $invi
                     <?php if ($password_use === 'provider') { ?>
                         <!-- A provider is required on their domain - no password here -->
                         <p class="small text-body-secondary mb-3" data-join-password-use="provider"><i class="fas fa-fw fa-id-badge me-1"></i>Accounts on <?= escapeHtml(identityProviderEmailDomain($invite['invite_email'])) ?> sign in with <?= escapeHtml(identityProviderContactsWording($invite['invite_email'])) ?> here, so there is no password to choose.</p>
-                        <button type="submit" class="btn btn-primary w-100 mb-3" name="method" value="azure" data-join-microsoft><i class="fas fa-check me-2"></i><?= $signup ? 'Create my account' : 'Join' ?></button>
+                        <button type="submit" class="btn btn-primary w-100 mb-3" name="method" value="azure" data-join-microsoft><i class="fas fa-check me-2"></i><?= $signup ? 'Create My Account' : 'Join' ?></button>
                     <?php } else { ?>
                         <?php if ($password_use === 'mail') { ?>
                             <!-- Their mail server checks the password typed on the sign-in page -->
@@ -183,7 +181,7 @@ $title = $state === 'pending' ? ($signup ? 'Finish signing up' : 'Join ' . $invi
                             </div>
                         <?php } ?>
 
-                        <button type="submit" class="btn btn-primary w-100 mb-2"><i class="fas fa-check me-2"></i><?= $signup ? 'Create my account' : 'Join' ?></button>
+                        <button type="submit" class="btn btn-primary w-100 mb-2"><i class="fas fa-check me-2"></i><?= $signup ? 'Create My Account' : 'Join' ?></button>
                         <?php if (isset($methods['azure'])) { ?>
                             <div class="text-center small text-body-secondary my-2">or, with no password here</div>
                             <button type="submit" class="btn btn-outline-secondary w-100 mb-3" name="method" value="azure" formnovalidate data-join-microsoft><i class="fas fa-id-badge me-2"></i>Use My <?= escapeHtml(identityProviderContactsWording($invite['invite_email'])) ?> Account</button>

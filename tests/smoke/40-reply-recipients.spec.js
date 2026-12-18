@@ -44,6 +44,7 @@ test('reply recipients: the helper is offered in To, not ticked, and emailed whe
     expect(await page.locator(`#replyToSelect option[value="${cara}"]`).evaluate((o) => o.selected), 'the contact starts in To').toBe(true);
 
     await page.click('label[for=public_reply_type_opt2]');
+    await page.locator('#replyComposer.show').waitFor(); // ITFlow refuses a send while the box is still opening
     await page.locator('#replyToSelect').evaluate((el, pick) => {
         for (const o of el.options) {
             o.selected = pick.includes(o.value);

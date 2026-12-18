@@ -107,11 +107,36 @@ async function fillForm(scope, values) {
     }, values);
 }
 
-// Submit with the named button and wait for the redirect back
+// What to wait for once a form is sent: on ITFlow's live ticket page (agent/js/ticket_live.js) the page drawn
+// again in place (or the page it went to instead), elsewhere the next page. Await it before sending, then await .done:
+//   const wait = await sent(page); <send>; await wait.done;
+async function sent(page) {
+    // ticket_live.js fires ticket:refreshed once the page is drawn again, its message shown
+    const live = await page.evaluate(() => {
+        if (!window.itflowLive) {
+            return false;
+        }
+        window.smokeLiveDrawn = false;
+        document.addEventListener('ticket:refreshed', () => { window.smokeLiveDrawn = true; }, { once: true });
+        return true;
+    });
+    const done = live
+        ? Promise.race([
+            page.waitForNavigation(),
+            // Never rejects - a page that goes elsewhere instead takes its context with it
+            page.waitForFunction(() => window.smokeLiveDrawn === true, null, { timeout: 0 }).catch(() => new Promise(() => {})),
+        ])
+        : page.waitForNavigation();
+    return { done };
+}
+
+// Submit with the named button and wait for the redirect back - or, on ITFlow 26.12.12's ticket page, which sends its forms without
+// leaving it (agent/js/ticket_live.js), for the page drawn again (sent())
 async function submit(scope, buttonName) {
     const page = scope.page();
+    const { done } = await sent(page);
     await Promise.all([
-        page.waitForNavigation(),
+        done,
         scope.evaluate((root, name) => {
             if (window.tinymce) {
                 window.tinymce.triggerSave();
@@ -180,4 +205,4 @@ function featureOn(fn) {
     return require('./mitdb').php(`echo function_exists('${fn}') && ${fn}() ? 1 : 0;`).trim().endsWith('1');
 }
 
-module.exports = { featureOn, PHP_ERROR, clearTime, smokeName, watch, expectClean, visit, csrf, openModal, fillForm, submit, flash, action, fetchText, getJson };
+module.exports = { featureOn, PHP_ERROR, clearTime, smokeName, watch, expectClean, visit, csrf, openModal, fillForm, submit, sent, flash, action, fetchText, getJson };

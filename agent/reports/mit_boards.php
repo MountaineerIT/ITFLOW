@@ -90,7 +90,7 @@ while ($t = mysqli_fetch_assoc($sql)) {
 }
 
 // Open now (whenever raised)
-$sql = mysqli_query($mysqli, "SELECT $board_sql AS b, COUNT(*) AS n, SUM(ticket_assigned_to = 0) AS unassigned, SUM(" . dashboardSlaBreachedSql() . ") AS breached,
+$sql = mysqli_query($mysqli, "SELECT $board_sql AS b, COUNT(*) AS n, SUM(ticket_assigned_to = 0) AS unassigned, SUM(" . ticketSlaBreachedSql() . ") AS breached,
     AVG(TIMESTAMPDIFF(SECOND, ticket_created_at, NOW())) AS age FROM tickets WHERE $scope AND " . TICKET_OPEN_SQL
     . (function_exists('mitServiceTicketsAnd') ? mitServiceTicketsAnd() : '') . " GROUP BY b");
 while ($t = mysqli_fetch_assoc($sql)) {

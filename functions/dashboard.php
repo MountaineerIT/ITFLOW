@@ -201,12 +201,6 @@ function dashboardSum($sql) {
     return floatval(mysqli_fetch_row(mysqli_query($mysqli, $sql))[0]);
 }
 
-/** A ticket that has missed its response or resolution target - the rule tickets.php?sla=breached uses. */
-function dashboardSlaBreachedSql() {
-    return "(ticket_sla_id > 0 AND (ticket_response_sla_alert_stage = 2 OR ticket_resolution_sla_alert_stage = 2
-        OR ticket_response_sla_met = 0 OR ticket_resolution_sla_met = 0))";
-}
-
 /** "Today", "Tomorrow", or "Monday, Oct 12" for a date or datetime. */
 function dashboardDayLabel($datetime) {
     $day = substr($datetime, 0, 10);
@@ -244,7 +238,7 @@ function dashboardCountsText(array $counts) {
     foreach ($counts as $noun => $n) {
         $n = intval($n);
         if ($n > 0) {
-            $parts[] = $n . ' ' . ($n === 1 ? $noun : ($plurals[$noun] ?? $noun . 's'));
+            $parts[] = number_format($n) . ' ' . ($n === 1 ? $noun : ($plurals[$noun] ?? $noun . 's'));
         }
     }
     return $parts ? implode(', ', $parts) : null;
@@ -262,7 +256,7 @@ function dashboardAttention($access) {
         // Same rule as tickets.php?sla=breached, on open tickets
         $items[] = [
             'count' => dashboardCount("SELECT COUNT(ticket_id) FROM tickets WHERE ticket_resolved_at IS NULL
-                AND " . dashboardSlaBreachedSql() . " $ticket_scope"),
+                AND " . ticketSlaBreachedSql() . " $ticket_scope"),
             'label' => 'SLA breached', 'icon' => 'stopwatch', 'tone' => 'danger',
             'url' => '/agent/tickets.php?sla=breached',
         ];
@@ -316,12 +310,12 @@ function dashboardAttention($access) {
             $items[] = [
                 'count' => $hardware['units'],
                 'label' => 'Hardware not on assets', 'icon' => 'laptop', 'tone' => 'info',
-                'detail' => $hardware['units'] ? 'Sold on ' . $hardware['invoices'] . ' invoice' . ($hardware['invoices'] === 1 ? '' : 's') . ' in 90 days' : null,
-                'url' => '/agent/invoices.php?hardware=1&dtf=' . date('Y-m-d', strtotime('-90 days')) . '&dtt=' . date('Y-m-d'),
+                'detail' => $hardware['units'] ? 'Sold on ' . number_format($hardware['invoices']) . ' invoice' . ($hardware['invoices'] === 1 ? '' : 's') . ' in 90 days' : null,
+                'url' => '/agent/invoices.php?hardware=1&canned_date=custom&dtf=' . date('Y-m-d', strtotime('-90 days')) . '&dtt=' . date('Y-m-d'),
             ];
         }
-        // To bill - what Invoices > Unbilled Time invoices: billable tickets done and on no invoice, and the
-        // expenses and trips to bill on to clients (financial access), as many of each as this agent can see
+        // To bill - what Invoices > Unbilled Time invoices: billable tickets done and on no invoice with the parts used
+        // on them, and the expenses and trips to bill on to clients (financial access), as many of each as this agent can see
         $to_bill_parts = [];
         if ($access['tickets']) {
             $to_bill_parts['ticket'] = dashboardCount("SELECT COUNT(ticket_id) FROM tickets WHERE " . billingUnbilledSql() . clientScopeSql('ticket_client_id')); // Mountaineer IT: every ticket, as Unbilled Time lists them
@@ -330,7 +324,9 @@ function dashboardAttention($access) {
             $to_bill_parts['expense'] = intval(expenseUnbilledCount()['count']);
             $to_bill_parts['trip'] = moduleOn('trips') ? intval(tripUnbilledCount()['count']) : 0;
         }
-        if (function_exists('mitToBillPartsCount')) { $to_bill_parts['part'] = intval(mitToBillPartsCount()); } // Mountaineer IT: parts on tickets, as To Bill lists them
+        if ($access['tickets']) {
+            $to_bill_parts['part'] = ticketPartsUnbilledCount()['count'];
+        }
         $items[] = [
             'count' => array_sum($to_bill_parts),
             'label' => 'To bill', 'icon' => 'receipt', 'tone' => 'info',
@@ -417,7 +413,7 @@ function dashboardMyTickets($limit = 8) {
     $sql = mysqli_query($mysqli, "
         SELECT ticket_id, ticket_prefix, ticket_number, ticket_subject, ticket_priority, ticket_client_id, " . ticketInternalColumnSql() . ",
             ticket_created_at, ticket_updated_at, ticket_status_name, ticket_status_color, client_name,
-            " . dashboardSlaBreachedSql() . " AS sla_breached
+            " . ticketSlaBreachedSql() . " AS sla_breached
         FROM tickets
         LEFT JOIN clients ON ticket_client_id = client_id
         LEFT JOIN ticket_statuses ON ticket_status = ticket_status_id
@@ -435,7 +431,7 @@ function dashboardMyTickets($limit = 8) {
     return [
         'tickets' => $tickets,
         'total' => dashboardCount("SELECT COUNT(ticket_id) FROM tickets WHERE $where"),
-        'breached' => dashboardCount("SELECT COUNT(ticket_id) FROM tickets WHERE $where AND " . dashboardSlaBreachedSql()),
+        'breached' => dashboardCount("SELECT COUNT(ticket_id) FROM tickets WHERE $where AND " . ticketSlaBreachedSql()),
     ];
 }
 
@@ -617,7 +613,7 @@ function dashboardTeamWorkload($limit = 8) {
 
     $scope = clientScopeSql('ticket_client_id') . (function_exists('mitBoardDashAnd') ? mitBoardDashAnd('tickets', false) : ''); // Mountaineer IT: the dashboard's board (quiet boards kept - assigned work)
     $sql = mysqli_query($mysqli, "
-        SELECT user_id, user_name, COUNT(ticket_id) AS open, SUM(" . dashboardSlaBreachedSql() . ") AS breached
+        SELECT user_id, user_name, COUNT(ticket_id) AS open, SUM(" . ticketSlaBreachedSql() . ") AS breached
         FROM tickets
         JOIN users ON ticket_assigned_to = user_id
         WHERE ticket_resolved_at IS NULL $scope

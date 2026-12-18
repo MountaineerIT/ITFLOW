@@ -2,8 +2,8 @@
 /*
  * The end of paging is not an error (api/v1/read_output.php, 26.11.8.6). Callers that read a list page by page (MSP Align: limit + offset
  * + api_key, every hour) stop at a short or empty page; ITFlow logged every empty page as "Read query failed" in App Logs (thousands of
- * Errors on production). An empty page past the first is now answered as before (success False) but not logged; an empty first page or a
- * record asked for by id that isn't there is still logged.
+ * Errors on production). An empty page past the first is now answered as before (success False) but not logged. Since ITFlow 26.12.12 its
+ * own rule goes further: only a query that failed is logged, so a record asked for by id that isn't there is not logged either.
  */
 require __DIR__ . '/bootstrap.php';
 $api_host = (string) $GLOBALS['config_base_url'];
@@ -41,7 +41,7 @@ try {
 
     $before = $logged();
     $call("tickets/read.php?api_key=$key&ticket_id=999999999");
-    scenarioCheck('a ticket id that is not there is still logged', $logged() - $before, 1);
+    scenarioCheck('a ticket id that is not there is not logged either (ITFlow 26.12.12)', $logged() - $before, 0);
 } finally {
     mysqli_query($mysqli, "DELETE FROM api_key_usage WHERE api_key_usage_key_id = $key_id");
     mysqli_query($mysqli, "DELETE FROM api_keys WHERE api_key_id = $key_id");

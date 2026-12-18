@@ -1,13 +1,14 @@
-// The ticket page's Board, SLA and Category change in place (functions/mit_ticket_picks.php) - drop-down pickers like
-// Status and Priority, no window. Picks another category, SLA plan and board on a new ticket and checks each is saved and
+// The ticket page's Board, SLA and Category change in place - drop-down pickers like Status and Priority, no window. SLA and Category
+// are ITFlow's own since 26.12.12 (ticketQuickSet); the Board picker is ours (functions/mit_ticket_picks.php). Picks another category, SLA plan and board on a new ticket and checks each is saved and
 // shown. The client and ticket ("Smoke test ...") are removed at the end, even when a step fails.
 
 const { test, expect } = require('@playwright/test');
 const { smokeName, watch, visit, openModal, fillForm, submit, flash, action, expectClean } = require('./helpers');
+const db = require('./mitdb');
 
 test.describe.configure({ mode: 'serial' });
 
-const made = { clientName: smokeName('client'), clientId: 0, ticketId: 0 };
+const made = { clientName: smokeName('client'), clientId: 0, ticketId: 0, categoryId: 0 };
 
 const ticketPage = () => `agent/ticket.php?client_id=${made.clientId}&ticket_id=${made.ticketId}`;
 
@@ -15,6 +16,10 @@ const ticketPage = () => `agent/ticket.php?client_id=${made.clientId}&ticket_id=
 async function pickOther(page, field) {
     const button = page.locator(`button[data-quick-pick="${field}"]`);
     await expect(button, `the ${field} picker (not a window)`).toHaveCount(1);
+    // The reply box opens itself as the page loads (agent/js/mit_ticket_read.js) and its editor takes the focus once ready, which
+    // shuts an open picker (ITFlow's itflow:dismiss) - start once it has
+    await page.locator('#replyComposer.show .tox-tinymce').waitFor();
+    await page.waitForLoadState('networkidle');
     await button.click();
     const option = page.locator('.itflow-select-option:not(.is-selected):not(.is-none)').first();
     await expect(option, `choices for ${field}`).toBeVisible();
@@ -24,6 +29,8 @@ async function pickOther(page, field) {
 }
 
 test('ticket picks: a client and a ticket', async ({ page }) => {
+    // A ticket category to pick (a fresh install has none)
+    made.categoryId = db.insert(`INSERT INTO categories SET category_name = ${db.q(smokeName('category'))}, category_type = 'Ticket', category_color = '#3c8dbc'`);
     await visit(page, 'agent/clients.php');
     let modal = await openModal(page, 'modals/client/client_add.php', 'lg');
     await fillForm(modal, { name: made.clientName, contact: 'Smoke Contact' });
@@ -45,19 +52,15 @@ test('ticket picks: category, SLA and board change in place', async ({ page }) =
     const prop = (name) => page.locator(`.ticket-prop:has(dt:text-is("${name}"))`);
 
     // Category - redrawn where it is, no reload
-    const category = await pickOther(page, 'mit_category');
+    const category = await pickOther(page, 'category');
     await expect(prop('Category'), 'the category shown').toContainText(category);
     await visit(page, ticketPage(), errors);
     await expect(prop('Category'), 'the category saved').toContainText(category);
 
     // SLA - only when the SLA line is there (SLAs in use)
     if (await prop('SLA').count()) {
-        await expect(page.locator('button[data-quick-pick="mit_sla"]'), 'the SLA line changes in place (our picker, not ITFlow\'s window)').toHaveCount(1);
-        // An SLA change reloads the page (the timers start again) - wait for it before going on
-        const reloaded = page.waitForNavigation();
-        const sla = await pickOther(page, 'mit_sla');
-        await reloaded;
-        await expect(prop('SLA'), 'the SLA plan shown').toContainText(sla);
+        const sla = await pickOther(page, 'sla');
+        await page.waitForLoadState('networkidle');
         await visit(page, ticketPage(), errors);
         await expect(prop('SLA'), 'the SLA plan saved').toContainText(sla);
         // An SLA picked by hand stays when the ticket is edited for something else (ITFlow's edit_ticket worked it out again every time)
@@ -85,6 +88,9 @@ test.afterAll(async ({ browser }) => {
     const page = await context.newPage();
     if (made.ticketId) {
         await action(page, `delete_ticket=${made.ticketId}`, ticketPage()).catch(() => {});
+    }
+    if (made.categoryId) {
+        db.exec(`DELETE FROM categories WHERE category_id = ${made.categoryId}`);
     }
     if (made.clientId) {
         await action(page, `delete_client=${made.clientId}`, `agent/client_overview.php?client_id=${made.clientId}`).catch(() => {});

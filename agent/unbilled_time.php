@@ -5,7 +5,9 @@
  * no invoice yet: the time to bill. And, for agents who can see expenses,
  * what we paid for clients to bill on to them (billable expenses on no
  * invoice yet), at cost with its markup, and the trips out to them to bill
- * (billable trips on no invoice yet), at the trip charge and rate.
+ * (billable trips on no invoice yet), at the trip charge and rate. And the
+ * parts used on the done tickets (on no invoice yet), at their price each -
+ * one with none yet is priced here before it goes on.
  *
  * Every client: one row each with what is waiting - tickets, hours, what it
  * comes to at their rate, the expenses, how long the oldest has waited.
@@ -23,8 +25,8 @@
  *
  * functions/billing.php (Billing time) counts and bills the time,
  * functions/expenses.php (Billing expenses on) the expenses and
- * functions/trips.php (Mileage money) the trips; the handlers are in
- * agent/post/billing.php.
+ * functions/trips.php (Mileage money) the trips and functions/ticket_parts.php
+ * the parts; the handlers are in agent/post/billing.php.
  */
 
 if (isset($_GET['client_id'])) {
@@ -46,14 +48,14 @@ $can_bill_expenses = $can_edit && lookupUserPermission('module_financial') >= 2;
 $rules = billingTimeRules();
 $clients = $ready && $with_time ? billingUnbilledByClient($client_view ? $client_id : 0) : [];
 $clients = $ready && $with_expenses ? tripUnbilledMerge(expenseUnbilledMerge($clients, $client_view ? $client_id : 0), $client_view ? $client_id : 0) : $clients;
-$clients = $ready && function_exists('mitToBillMerge') ? mitToBillMerge($clients, $client_view ? $client_id : 0) : $clients; // Mountaineer IT: parts on tickets to bill (functions/mit_to_bill.php)
+$clients = $ready && $with_time && ticketPartsReady() ? ticketPartsUnbilledMerge($clients, $client_view ? $client_id : 0) : $clients;
 $currency = (string) $session_company_currency;
 $money = function ($amount) use ($currency) {
     return escapeHtml(billingMoney($amount, $currency));
 };
 
 $total = ['tickets' => 0, 'seconds' => 0, 'hours' => 0.0, 'prepaid' => 0.0, 'value' => 0.0, 'oldest' => 0, 'no_time' => 0, 'no_rate' => 0,
-    'expenses' => 0, 'expense_value' => 0.0, 'expense_cost' => 0.0, 'trips' => 0, 'trip_value' => 0.0];
+    'expenses' => 0, 'expense_value' => 0.0, 'expense_cost' => 0.0, 'trips' => 0, 'trip_value' => 0.0, 'parts' => 0, 'part_value' => 0.0, 'part_unpriced' => 0];
 foreach ($clients as $c) {
     $total['tickets'] += count($c['tickets']);
     $total['seconds'] += $c['seconds'];
@@ -69,21 +71,25 @@ foreach ($clients as $c) {
     $total['expense_cost'] += $c['expense_cost'] ?? 0;
     $total['trips'] += count($c['trips'] ?? []);
     $total['trip_value'] += $c['trip_value'] ?? 0;
+    $total['parts'] += count($c['parts'] ?? []);
+    $total['part_value'] += $c['part_value'] ?? 0;
+    $total['part_unpriced'] += $c['part_unpriced'] ?? 0;
 }
-// Expenses and trips together, where they share a column
-$total['extras'] = $total['expenses'] + $total['trips'];
-$total['extra_value'] = $total['expense_value'] + $total['trip_value'];
-$mit_to_bill = function_exists('mitToBillTotals') ? mitToBillTotals($clients) : ['parts' => 0, 'value' => 0.0]; // Mountaineer IT: the parts in it
-$extras_text = function ($expenses, $trips) {
-    $parts = [];
-    if ($expenses) {
-        $parts[] = $expenses . ' expense' . ($expenses === 1 ? '' : 's');
+// Expenses, trips and parts - what bills besides the time
+$total['extras'] = $total['expenses'] + $total['trips'] + $total['parts'];
+$total['extra_value'] = $total['expense_value'] + $total['trip_value'] + $total['part_value'];
+$extras_text = function ($expenses, $trips, $parts = 0) {
+    $text = [];
+    foreach (['expense' => $expenses, 'trip' => $trips, 'part' => $parts] as $word => $count) {
+        if ($count) {
+            $text[] = $count . " $word" . ($count === 1 ? '' : 's');
+        }
     }
-    if ($trips) {
-        $parts[] = $trips . ' trip' . ($trips === 1 ? '' : 's');
-    }
-    return implode(', ', $parts);
+    return implode(', ', $text);
 };
+// Which kinds there are - 'expenses and trips', 'expenses, trips and parts'
+$extra_kinds = array_keys(array_filter(['expenses' => $total['expenses'], 'trips' => $total['trips'], 'parts' => $total['parts']]));
+$extras_words = count($extra_kinds) > 1 ? implode(', ', array_slice($extra_kinds, 0, -1)) . ' and ' . end($extra_kinds) : (string) reset($extra_kinds);
 $this_client = $client_view ? ($clients[$client_id] ?? null) : null;
 // One rate for all the client's tickets, or each its own (a contract's after-hours rate, or a change of contract)
 $one_rate = $this_client && count($this_client['rates'] ?? []) <= 1;
@@ -126,10 +132,11 @@ $hours_text = function ($hours) {
     <div class="col-sm-6 col-xl-3">
         <div class="itflow-billing-stat">
             <div class="itflow-billing-stat-label"><i class="fas fa-file-invoice-dollar me-1"></i>To bill</div>
-            <div class="itflow-billing-stat-value <?= $total['value'] + $total['extra_value'] + $mit_to_bill['value'] > 0 ? 'text-info-emphasis' : '' ?>"><?= $money($total['value'] + $total['extra_value'] + $mit_to_bill['value']) ?></div>
+            <div class="itflow-billing-stat-value <?= $total['value'] + $total['extra_value'] > 0 ? 'text-info-emphasis' : '' ?>"><?= $money($total['value'] + $total['extra_value']) ?></div>
             <div class="itflow-billing-stat-note">
-                <?php if ($total['extras'] || $mit_to_bill['parts']) { ?>
-                    <?= implode(' &middot; ', array_filter([$with_time ? $money($total['value']) . ' of time' : '', $total['expenses'] ? $money($total['expense_value']) . ' of expenses' : '', $total['trips'] ? $money($total['trip_value']) . ' of travel' : ''])) ?><?= function_exists('mitToBillStatNote') ? mitToBillStatNote($mit_to_bill, $money) : '' ?>
+                <?php if ($total['extras']) { ?>
+                    <?= implode(' &middot; ', array_filter([$with_time ? $money($total['value']) . ' of time' : '', $total['expenses'] ? $money($total['expense_value']) . ' of expenses' : '', $total['trips'] ? $money($total['trip_value']) . ' of travel' : '', $total['parts'] ? $money($total['part_value']) . ' of parts' : ''])) ?>
+                    <?= $total['part_unpriced'] ? '<div class="text-warning-emphasis">' . $total['part_unpriced'] . ' part' . ($total['part_unpriced'] === 1 ? ' has' : 's have') . ' no price yet</div>' : '' ?>
                 <?php } else { ?>
                     <?= $client_view ? (!$one_rate ? "At each ticket's rate" : 'At ' . ($this_client && ($this_client['rate'] > 0 || !$this_client['default_rate']) ? $money($this_client['rate']) . ' an hour' . (in_array($this_client['rate_source'] ?? '', ['contract', 'after_hours'], true) ? ', ' . escapeHtml($this_client['rate_note']) : '') : 'no rate set')) : 'At each client\'s hourly rate' ?>
                 <?php } ?>
@@ -152,10 +159,10 @@ $hours_text = function ($hours) {
             <div class="itflow-billing-stat-value"><?= $total['extras'] ?></div>
             <div class="itflow-billing-stat-note"><?= count($clients) . ' client' . (count($clients) === 1 ? '' : 's') ?></div>
             <?php } else { ?>
-            <div class="itflow-billing-stat-label"><i class="fas fa-life-ring me-1"></i>Tickets<?= $total['extras'] ? ' &amp; ' . ($total['expenses'] && $total['trips'] ? 'more' : ($total['expenses'] ? 'expenses' : 'trips')) : '' ?></div>
+            <div class="itflow-billing-stat-label"><i class="fas fa-life-ring me-1"></i>Tickets<?= $total['extras'] ? ' &amp; ' . (count($extra_kinds) > 1 ? 'more' : $extras_words) : '' ?></div>
             <div class="itflow-billing-stat-value"><?= $total['tickets'] ?><?= $total['extras'] ? ' <span class="text-body-secondary fw-normal">+</span> ' . $total['extras'] : '' ?></div>
             <div class="itflow-billing-stat-note">
-                <?= $client_view ? ($total['extras'] ? $total['tickets'] . ' ticket' . ($total['tickets'] === 1 ? '' : 's') . ', ' . $extras_text($total['expenses'], $total['trips']) : 'Resolved or closed, not invoiced') : count($clients) . ' client' . (count($clients) === 1 ? '' : 's') ?>
+                <?= $client_view ? ($total['extras'] ? $total['tickets'] . ' ticket' . ($total['tickets'] === 1 ? '' : 's') . ', ' . $extras_text($total['expenses'], $total['trips'], $total['parts']) : 'Resolved or closed, not invoiced') : count($clients) . ' client' . (count($clients) === 1 ? '' : 's') ?>
                 <?= $total['no_time'] ? ' &middot; <span class="text-warning-emphasis">' . $total['no_time'] . ' with no time logged</span>' : '' ?>
             </div>
             <?php } ?>
@@ -164,7 +171,7 @@ $hours_text = function ($hours) {
     <div class="col-sm-6 col-xl-3">
         <div class="itflow-billing-stat">
             <div class="itflow-billing-stat-label"><i class="fas fa-hourglass-half me-1"></i>Waiting longest</div>
-            <div class="itflow-billing-stat-value <?= $total['oldest'] > 30 ? 'text-danger-emphasis' : '' ?>"><?= $total['tickets'] || $total['extras'] || $mit_to_bill['parts'] ? $total['oldest'] . ' day' . ($total['oldest'] === 1 ? '' : 's') : '-' ?></div>
+            <div class="itflow-billing-stat-value <?= $total['oldest'] > 30 ? 'text-danger-emphasis' : '' ?>"><?= $total['tickets'] || $total['extras'] ? $total['oldest'] . ' day' . ($total['oldest'] === 1 ? '' : 's') : '-' ?></div>
             <div class="itflow-billing-stat-note"><?= $with_time ? ($total['extras'] ? 'Since the ticket was done' . ($total['expenses'] ? ', the expense paid' : '') . ($total['trips'] ? ', the trip driven' : '') : 'Since the ticket was done') : 'Since ' . implode(', or ', array_filter([$total['expenses'] || !$total['trips'] ? 'the expense was paid' : '', $total['trips'] ? 'the trip was driven' : ''])) ?></div>
         </div>
     </div>
@@ -180,11 +187,11 @@ $hours_text = function ($hours) {
 <?php } elseif (!$clients) { ?>
     <div class="card">
         <div class="card-header bg-dark py-2">
-            <h3 class="card-title mt-2"><i class="fas fa-fw fa-user-clock me-2"></i>To Bill</h3>
+            <h3 class="card-title my-2"><i class="fas fa-fw fa-user-clock me-2"></i>Unbilled Time</h3>
         </div>
         <div class="itflow-asset-empty py-5">
             <i class="fas fa-check-circle fa-2x mb-2 opacity-50"></i>
-            <div>Nothing waiting to be billed<?= $client_view ? ' for ' . escapeHtml($client_name) : '' ?> - billable tickets that are done<?= $with_expenses ? ', and billable expenses and trips,' : '' ?> are all on an invoice.</div>
+            <div>Nothing waiting to be billed<?= $client_view ? ' for ' . escapeHtml($client_name) : '' ?> - billable tickets that are done<?= $with_time && ticketPartsReady() ? ' and the parts used on them' : '' ?><?= $with_expenses ? ', and billable expenses and trips,' : '' ?> are all on an invoice.</div>
             <div class="small mt-1">A ticket shows here once it is billable and resolved or closed<?= $with_expenses ? ', an expense or a trip once it is marked billable to its client' : '' ?>.</div>
         </div>
     </div>
@@ -201,8 +208,8 @@ $hours_text = function ($hours) {
             <?php if ($client_view && !empty($this_client['expenses'])) { ?>
                 <!-- What we paid for them, to bill on -->
                 <div class="card mb-3">
-                    <div class="card-header d-flex align-items-center">
-                        <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-shopping-cart text-secondary me-2"></i>Expenses to bill <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($this_client['expenses']) ?></span></h3>
+                    <div class="card-header py-2 d-flex align-items-center">
+                        <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-shopping-cart text-secondary me-2"></i>Expenses to bill <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($this_client['expenses']) ?></span></h3>
                         <a class="btn btn-sm btn-outline-secondary" href="expenses.php?client=<?= $client_id ?>&amp;show=to_bill" title="In the expenses list"><i class="fas fa-shopping-cart me-1"></i>Expenses</a>
                     </div>
                     <div class="table-responsive">
@@ -265,13 +272,11 @@ $hours_text = function ($hours) {
                 </div>
             <?php } ?>
 
-            <?= $client_view && function_exists('mitToBillCard') ? mitToBillCard($this_client, $money, $waiting_pill) : '' // Mountaineer IT: parts to bill ?>
-
             <?php if ($client_view && !empty($this_client['trips'])) { ?>
                 <!-- The driving out to them, to bill -->
                 <div class="card mb-3">
-                    <div class="card-header d-flex align-items-center">
-                        <h3 class="card-title mb-0 me-auto"><i class="fas fa-fw fa-route text-secondary me-2"></i>Travel to bill <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($this_client['trips']) ?></span></h3>
+                    <div class="card-header py-2 d-flex align-items-center">
+                        <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-route text-secondary me-2"></i>Travel to bill <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($this_client['trips']) ?></span></h3>
                         <a class="btn btn-sm btn-outline-secondary" href="trips.php?client_id=<?= $client_id ?>&amp;show=to_bill" title="In the trips list"><i class="fas fa-route me-1"></i>Trips</a>
                     </div>
                     <div class="table-responsive">
@@ -334,6 +339,73 @@ $hours_text = function ($hours) {
                 </div>
             <?php } ?>
 
+            <?php if ($client_view && !empty($this_client['parts'])) { ?>
+                <!-- The parts used on their tickets, to bill -->
+                <div class="card mb-3">
+                    <div class="card-header py-2 d-flex align-items-center">
+                        <h3 class="card-title my-2 me-auto"><i class="fas fa-fw fa-box-open text-secondary me-2"></i>Parts to bill <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><?= count($this_client['parts']) ?></span></h3>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 itflow-billing-table itflow-unbilled-table">
+                            <thead class="text-nowrap table-light">
+                            <tr>
+                                <?php if ($can_edit) { ?>
+                                    <th class="checkbox-column border-end">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" checked data-unbilled-part-all title="Tick or untick them all" aria-label="All parts">
+                                        </div>
+                                    </th>
+                                <?php } ?>
+                                <th>Part</th>
+                                <th class="d-none d-md-table-cell">Done</th>
+                                <th class="text-end">How many</th>
+                                <th class="text-end">Each</th>
+                                <th class="text-end d-none d-sm-table-cell">Amount</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <?php foreach ($this_client['parts'] as $part_id => $part) {
+                                $part_ticket_id = intval($part['ticket_part_ticket_id']); ?>
+                                <tr data-unbilled-part-row data-qty="<?= floatval($part['ticket_part_quantity']) ?>">
+                                    <?php if ($can_edit) { ?>
+                                        <td class="checkbox-column border-end">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" name="part_ids[]" value="<?= $part_id ?>" checked data-unbilled-part-pick aria-label="Bill <?= escapeHtml(ticketPartLabel($part)) ?>">
+                                            </div>
+                                        </td>
+                                    <?php } ?>
+                                    <td class="min-w-0">
+                                        <a href="ticket.php?client_id=<?= $client_id ?>&ticket_id=<?= $part_ticket_id ?>#parts"><?= escapeHtml($part['ticket_part_name']) ?></a>
+                                        <div class="small text-body-secondary text-truncate">
+                                            <span class="font-monospace me-1"><?= escapeHtml(ticketReference($part)) ?></span><?= escapeHtml($part['ticket_subject']) ?><?= $part['asset_name'] ? ' &middot; For ' . escapeHtml($part['asset_name']) : '' ?>
+                                        </div>
+                                    </td>
+                                    <td class="text-nowrap d-none d-md-table-cell">
+                                        <div class="small"><?= escapeHtml(date('M j, Y', strtotime((string) ($part['ticket_resolved_at'] ?: $part['ticket_closed_at'])))) ?></div>
+                                        <?= $waiting_pill($part['waiting']) ?>
+                                    </td>
+                                    <td class="text-end text-nowrap"><?= billingQuantity($part['ticket_part_quantity']) ?></td>
+                                    <td class="text-end itflow-unbilled-price">
+                                        <?php if ($can_edit) { ?>
+                                            <input type="text" class="form-control form-control-sm text-end" name="part_price[<?= $part_id ?>]" value="<?= $part['ticket_part_price'] === null ? '' : number_format(floatval($part['ticket_part_price']), 2, '.', '') ?>" inputmode="decimal" placeholder="No price" aria-label="Price each" data-unbilled-part-price>
+                                        <?php } elseif ($part['ticket_part_price'] === null) { ?>
+                                            <span class="small text-warning-emphasis">No price yet</span>
+                                        <?php } else { ?>
+                                            <?= $money($part['ticket_part_price']) ?>
+                                        <?php } ?>
+                                    </td>
+                                    <td class="text-end text-nowrap fw-semibold d-none d-sm-table-cell" data-unbilled-part-amount><?= $part['value'] !== null ? $money($part['value']) : '<span class="text-body-secondary fw-normal">-</span>' ?></td>
+                                </tr>
+                            <?php } ?>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="card-footer small text-body-secondary">
+                        At the price set on the ticket - a part with none yet needs one. Each goes on as a line of its own, and a product that tracks stock comes off the shelf.
+                    </div>
+                </div>
+            <?php } ?>
+
             <?php if ($prepaid) {
                 $first = reset($prepaid); ?>
                 <!-- Their prepaid hours, drawn from before billing -->
@@ -371,10 +443,12 @@ $hours_text = function ($hours) {
             <?php } ?>
 
             <div class="card">
-                <div class="card-header bg-dark py-2 d-flex align-items-center">
-                    <h3 class="card-title mt-2 me-auto"><i class="fas fa-fw fa-user-clock me-2"></i><?= $client_view ? 'Time to bill' : 'To bill by client' ?></h3>
+                <div class="card-header bg-dark py-2">
+                    <h3 class="card-title my-2"><i class="fas fa-fw fa-user-clock me-2"></i>Unbilled Time<?= $client_view ? '' : ' by client' ?></h3>
                     <?php if ($client_view) { ?>
-                        <a class="btn btn-dark btn-sm me-1" href="unbilled_time.php" title="Every client's unbilled time"><i class="fas fa-users me-1"></i>All Clients</a>
+                        <div class="card-tools">
+                            <a class="btn btn-outline-light" href="unbilled_time.php" title="Every client's unbilled time"><i class="fas fa-fw fa-users"></i><span class="d-none d-lg-inline ms-2">All Clients</span></a>
+                        </div>
                     <?php } ?>
                 </div>
                 <?php if ($client_view && !$show_time) { ?>
@@ -407,7 +481,9 @@ $hours_text = function ($hours) {
                                 <?php if ($with_expenses) { ?>
                                     <th class="text-end <?= $with_time ? 'd-none d-md-table-cell' : '' ?>"><?= $total['trips'] ? ($total['expenses'] ? 'Expenses &amp; travel' : 'Travel') : 'Expenses' ?></th>
                                 <?php } ?>
-                                <?= function_exists('mitToBillHead') ? mitToBillHead($mit_to_bill) : '' // Mountaineer IT: parts ?>
+                                <?php if ($total['parts']) { ?>
+                                    <th class="text-end d-none d-md-table-cell">Parts</th>
+                                <?php } ?>
                                 <th class="text-end">Amount</th>
                                 <th class="d-none d-md-table-cell">Oldest</th>
                                 <th class="d-none d-sm-table-cell"></th>
@@ -430,7 +506,7 @@ $hours_text = function ($hours) {
                                         <div class="small text-body-secondary">
                                             <?= $ticket['user_name'] ? escapeHtml($ticket['user_name']) : 'Unassigned' ?>
                                             <?php if (intval($ticket['ticket_onsite'])) { ?>
-                                                <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1"><i class="fas fa-car-side me-1"></i>Onsite</span>
+                                                <span class="badge rounded-pill text-bg-secondary fw-normal ms-1"><i class="fas fa-car-side me-1"></i>Onsite</span>
                                             <?php } ?>
                                             <?php if (in_array($ticket['rate_source'] ?? '', ['after_hours', 'default_after_hours'], true)) { ?>
                                                 <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal ms-1" title="<?= escapeHtml(ucfirst($ticket['rate_note'])) ?>" data-unbilled-after-hours><i class="fas fa-moon me-1"></i>After hours <?= $money($ticket['rate']) ?></span>
@@ -462,7 +538,7 @@ $hours_text = function ($hours) {
                         } else {
                             foreach ($clients as $id => $c) {
                                 $draft = $c['drafts'] ? reset($c['drafts']) : null; ?>
-                                <tr data-unbilled-row data-value="<?= round($c['value'] + ($c['expense_value'] ?? 0) + ($c['trip_value'] ?? 0), 2) ?>" data-hours="<?= round($c['hours'], 2) ?>" data-tickets="<?= count($c['tickets']) ?>" data-expenses="<?= count($c['expenses'] ?? []) ?>" data-trips="<?= count($c['trips'] ?? []) ?>"<?= function_exists('mitToBillRowAttrs') ? mitToBillRowAttrs($c) : '' ?>>
+                                <tr data-unbilled-row data-value="<?= round($c['value'] + ($c['expense_value'] ?? 0) + ($c['trip_value'] ?? 0) + ($c['part_value'] ?? 0), 2) ?>" data-hours="<?= round($c['hours'], 2) ?>" data-tickets="<?= count($c['tickets']) ?>" data-expenses="<?= count($c['expenses'] ?? []) ?>" data-trips="<?= count($c['trips'] ?? []) ?>" data-parts="<?= count($c['parts'] ?? []) - ($c['part_unpriced'] ?? 0) ?>">
                                     <?php if ($can_edit) { ?>
                                         <td class="checkbox-column border-end">
                                             <div class="form-check">
@@ -516,8 +592,20 @@ $hours_text = function ($hours) {
                                             <?php } ?>
                                         </td>
                                     <?php } ?>
-                                    <?= function_exists('mitToBillCell') ? mitToBillCell($c, $mit_to_bill, $money) : '' // Mountaineer IT: parts ?>
-                                    <td class="text-end text-nowrap fw-semibold"><?= $money($c['value'] + ($c['expense_value'] ?? 0) + ($c['trip_value'] ?? 0) + ($c['mit_part_value'] ?? 0)) ?></td>
+                                    <?php if ($total['parts']) { ?>
+                                        <td class="text-end text-nowrap d-none d-md-table-cell">
+                                            <?php if (!empty($c['parts'])) { ?>
+                                                <?= $money($c['part_value']) ?>
+                                                <div class="small text-body-secondary"><?= $extras_text(0, 0, count($c['parts'])) ?></div>
+                                                <?php if ($c['part_unpriced']) { ?>
+                                                    <div class="small text-warning-emphasis" title="Review the client to price them - they wait until then"><?= $c['part_unpriced'] ?> with no price</div>
+                                                <?php } ?>
+                                            <?php } else { ?>
+                                                <span class="text-body-secondary">-</span>
+                                            <?php } ?>
+                                        </td>
+                                    <?php } ?>
+                                    <td class="text-end text-nowrap fw-semibold"><?= $money($c['value'] + ($c['expense_value'] ?? 0) + ($c['trip_value'] ?? 0) + ($c['part_value'] ?? 0)) ?></td>
                                     <td class="text-nowrap d-none d-md-table-cell"><?= $waiting_pill($c['oldest']) ?></td>
                                     <td class="text-end d-none d-sm-table-cell">
                                         <a class="btn btn-sm btn-outline-secondary text-nowrap" href="unbilled_time.php?client_id=<?= $id ?>">Review</a>
@@ -531,7 +619,7 @@ $hours_text = function ($hours) {
                 <?php if ($with_time) { ?>
                     <div class="card-footer small text-body-secondary">
                         Time is rounded <?= escapeHtml(billingTimeRulesText($rules)) ?>, per ticket<?= $session_is_admin ? ' - <a href="/admin/settings_invoice.php#billing-time">change how</a>' : '' ?>.
-                        <?= $client_view ? 'Change the hours before billing - a ticket left at 0 goes on the invoice with no charge.' : 'Review a client to change the hours on its tickets' . ($with_expenses ? ' and the prices of its expenses and trips' : '') . ' first.' ?>
+                        <?= $client_view ? 'Change the hours before billing - a ticket left at 0 goes on the invoice with no charge.' : 'Review a client to change the hours on its tickets' . ($with_expenses || $total['parts'] ? ' and the prices of its ' . ($with_expenses ? ($total['parts'] ? 'expenses, trips and parts' : 'expenses and trips') : 'parts') : '') . ' first.' ?>
                     </div>
                 <?php } ?>
                 <?php } ?>
@@ -553,7 +641,7 @@ $hours_text = function ($hours) {
                                     <label class="form-label">Invoice</label>
                                     <div class="input-group">
                                         <span class="input-group-text"><i class="fas fa-fw fa-file-invoice-dollar"></i></span>
-                                        <select class="form-select" name="invoice_id" data-unbilled-target>
+                                        <select class="form-select select2" name="invoice_id" data-unbilled-target>
                                             <option value="0">A new draft invoice</option>
                                             <?php foreach ($this_client['drafts'] as $draft_id => $draft) { ?>
                                                 <option value="<?= $draft_id ?>">Add to <?= escapeHtml(billingNumber('invoice', $draft)) ?><?= trim((string) $draft['invoice_scope']) !== '' ? ' - ' . escapeHtml($draft['invoice_scope']) : '' ?> (<?= $money($draft['invoice_amount']) ?>)</option>
@@ -566,7 +654,7 @@ $hours_text = function ($hours) {
                                     <label class="form-label">Invoices</label>
                                     <div class="input-group">
                                         <span class="input-group-text"><i class="fas fa-fw fa-file-invoice-dollar"></i></span>
-                                        <select class="form-select" name="target" data-unbilled-target>
+                                        <select class="form-select select2" name="target" data-unbilled-target>
                                             <option value="new">A new draft for each client</option>
                                             <option value="draft">Each client's newest draft, or a new one</option>
                                         </select>
@@ -583,8 +671,8 @@ $hours_text = function ($hours) {
                             <div class="col-sm-6 col-xl-12" data-unbilled-new>
                                 <label class="form-label">Category <strong class="text-danger">*</strong></label>
                                 <div class="input-group">
-                                    <span class="input-group-text"><i class="fas fa-fw fa-tag"></i></span>
-                                    <select class="form-select" name="category" required>
+                                    <span class="input-group-text"><i class="fas fa-fw fa-list-ul"></i></span>
+                                    <select class="form-select select2" name="category" required>
                                         <option value="">- Select a category -</option>
                                         <?= categoryOptionsHtml('Income') ?>
                                     </select>
@@ -605,7 +693,7 @@ $hours_text = function ($hours) {
                             </div>
                             <?php if ($show_time) { ?>
                             <div class="col-12">
-                                <label class="form-label">Line</label>
+                                <label class="form-label">Line <strong class="text-danger">*</strong></label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="fas fa-fw fa-cube"></i></span>
                                     <input type="text" class="form-control" name="item_name" maxlength="200" value="<?= escapeHtml($rules['item_name']) ?>" required>
@@ -626,7 +714,7 @@ $hours_text = function ($hours) {
                                 <label class="form-label">Tax</label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="fas fa-fw fa-percent"></i></span>
-                                    <select class="form-select" name="tax_id" data-unbilled-tax>
+                                    <select class="form-select select2" name="tax_id" data-unbilled-tax>
                                         <?= taxOptionsHtml($taxes, TAX_USUAL, $client_view ? "Each line's usual rate" : "Each client's usual rates", $client_view ? floatval(taxRow(taxDefaultFor($client_id, 'time'))['tax_percent'] ?? 0) : 0) ?>
                                     </select>
                                 </div>
@@ -636,13 +724,13 @@ $hours_text = function ($hours) {
                                 <label class="form-label">Lines</label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="fas fa-fw fa-list"></i></span>
-                                    <select class="form-select" name="lines">
+                                    <select class="form-select select2" name="lines">
                                         <option value="each">A line for each ticket</option>
                                         <option value="one">One line for all of them</option>
                                     </select>
                                 </div>
                                 <?php if ($total['extras']) { ?>
-                                    <div class="form-text"><?= ucfirst($total['expenses'] && $total['trips'] ? 'expenses and trips' : ($total['expenses'] ? 'expenses' : 'trips')) ?> go on with a line each, at their price<?= $client_view ? '' : ($total['expenses'] ? ' - an expense at cost with its markup' : '') ?>.</div>
+                                    <div class="form-text"><?= ucfirst($extras_words) ?> go on with a line each, at their price<?= $client_view ? '' : ($total['expenses'] ? ' - an expense at cost with its markup' : '') ?>.<?= !$client_view && $total['part_unpriced'] ? " A part with no price yet waits - price it on the client's review." : '' ?></div>
                                 <?php } ?>
                             </div>
                             <?php } ?>
@@ -659,7 +747,7 @@ $hours_text = function ($hours) {
                             </button>
                             <?php if ($client_view) { ?>
                                 <button type="submit" name="unbilled_write_off" value="1" class="btn btn-outline-danger confirm-link" formnovalidate
-                                    data-confirm-title="Mark them not billable?" data-confirm-text="The ticked tickets<?= $total['extras'] ? ', ' . ($total['expenses'] && $total['trips'] ? 'expenses and trips' : ($total['expenses'] ? 'expenses' : 'trips')) : '' ?> stop being billable and leave this list. <?= $total['tickets'] ? "Their time stays logged on them, and each one's history says it." : 'They stay as our cost.' ?>" data-confirm-button="Not billable">
+                                    data-confirm-title="Mark them not billable?" data-confirm-text="The ticked tickets<?= $total['extras'] ? ', ' . $extras_words : '' ?> stop being billable and leave this list. <?= $total['tickets'] ? "Their time stays logged on them, and each one's history says it." : 'They stay as our cost.' ?><?= $total['parts'] ? " Parts from stock are written off the shelf." : '' ?>" data-confirm-button="Not Billable">
                                     <i class="fas fa-ban me-2"></i>Not Billable
                                 </button>
                             <?php } ?>
@@ -675,7 +763,6 @@ $hours_text = function ($hours) {
 
 <script src="<?= staticFileUrl('/js/billing_items.js') ?>"></script>
 <script src="<?= staticFileUrl('/js/unbilled_time.js') ?>"></script>
-<?= function_exists('mitToBillScript') ? mitToBillScript() : '' // Mountaineer IT: the parts in the total ?>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     itflowUnbilledTime({

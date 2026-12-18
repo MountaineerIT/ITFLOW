@@ -34,6 +34,9 @@ if (!preg_match('/\.test$/', trim($base_url))) {
     exit(1);
 }
 $here = __DIR__;
+// The stand-ins' state: written by Apache (www-data) and by scenarios run as root - open to both
+@mkdir('/var/tmp/itflow_mocks', 0777, true);
+@chmod('/var/tmp/itflow_mocks', 01777);
 $constants = [];
 $started = [];
 foreach (glob("$here/*", GLOB_ONLYDIR) as $dir) {

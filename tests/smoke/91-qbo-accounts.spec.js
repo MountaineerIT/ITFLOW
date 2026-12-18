@@ -113,7 +113,8 @@ test('a typed line gets the category in its Edit window, the batch lists the ite
     await expect(plan).toContainText('Hardware Sales');
 
     await page.locator('button[name=mit_qbo_batch_send]').click();
-    await page.locator('.swal2-confirm').click();
+    // Sent a step at a time by agent/js/mit_qbo_batch.js, then the page reloads onto the result
+    await Promise.all([page.waitForNavigation({ timeout: 120000 }), page.locator('.swal2-confirm').click()]);
     await page.waitForLoadState('load');
     await expectClean(page, errors);
     expect(await flash(page), 'sent').toContain('1 invoice sent to QuickBooks Online');

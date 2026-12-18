@@ -17,7 +17,6 @@
  *              (js/billing_items.js); a quote line's cost under it
  *   notes_edit the notes save in place (agent pages)
  *   taxes      billingTaxes(), the rates a line's tax is picked from
- *   logo_url   the company logo, relative to the page
  *   client     shown to the client (the client portal) - no agent-only notes
  *   csrf       the agent's token, for the edit controls
  *   ai         Write it with AI under the add field (quotes and
@@ -124,9 +123,7 @@ $paper_bill_lines = array_filter([
     <!-- Who it is from, and what it is -->
     <div class="itflow-paper-head">
         <div class="itflow-paper-from">
-            <?php if (!empty($paper['logo_url']) && !empty($paper_company['logo_url'])) { ?>
-                <img class="itflow-paper-logo" src="<?= escapeHtml($paper['logo_url']) ?>" alt="<?= escapeHtml($paper_company['company_name'] ?? '') ?>">
-            <?php } ?>
+            <?= companyLogoImg('itflow-paper-logo', $paper_company['company_name'] ?? '') ?>
             <div class="fw-semibold fs-5"><?= escapeHtml($paper_company['company_name'] ?? '') ?></div>
             <div class="small text-body-secondary"><?= nl2br(escapeHtml(implode("\n", $paper_company_lines))) ?></div>
         </div>
@@ -280,7 +277,7 @@ $paper_bill_lines = array_filter([
                                             <?php } ?>
                                         <?php } ?>
                                         <div class="dropdown-divider"></div>
-                                        <a class="dropdown-item text-danger confirm-link" href="<?= escapeHtml($paper_post(['billing_item_delete' => $item_id])) ?>"
+                                        <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Take this line off?" href="<?= escapeHtml($paper_post(['billing_item_delete' => $item_id])) ?>"
                                             data-confirm-text="<?= escapeHtml($item['item_name']) ?> comes off <?= escapeHtml(billingNumber($paper_type, $paper_row)) ?><?= $paper_type === 'invoice' && intval($item['item_product_id']) ? ' - anything taken from stock goes back' : '' ?>.">
                                             <i class="fas fa-fw fa-trash me-2"></i>Remove
                                         </a>
@@ -374,6 +371,11 @@ $paper_bill_lines = array_filter([
         </table>
         <?php } ?>
     </div>
+
+    <?php // A quote accepted online carries the client's signature (functions/quote_signature.php)
+    if ($paper_type === 'quote') { ?>
+        <?= quoteSignatureBlockHtml($paper_row) ?>
+    <?php } ?>
 
     <?php if (trim((string) $paper_footer) !== '') { ?>
         <div class="itflow-paper-footer"><?= nl2br(escapeHtml($paper_footer)) ?></div>

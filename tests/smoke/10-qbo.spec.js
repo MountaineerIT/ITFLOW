@@ -7,6 +7,7 @@
 const { test, expect } = require('@playwright/test');
 const { smokeName, watch, visit, openModal, fillForm, submit, flash, action, expectClean, csrf } = require('./helpers');
 const db = require('./db');
+const mitdb = require('./mitdb');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -46,7 +47,8 @@ async function sendBatch(page, beforeSend = null) {
         await visit(page, batchPage);
     }
     await page.locator('button[name=mit_qbo_batch_send]').click();
-    await page.locator('.swal2-confirm').click();
+    // Sent a step at a time by agent/js/mit_qbo_batch.js, then the page reloads onto the result
+    await Promise.all([page.waitForNavigation({ timeout: 120000 }), page.locator('.swal2-confirm').click()]);
     await page.waitForLoadState('load');
     await expectClean(page);
     expect(await flash(page), 'sent').toContain('1 invoice sent to QuickBooks Online');
@@ -179,6 +181,65 @@ test('approve, batch and send an invoice - locked while in QuickBooks', async ({
     db.run(`DELETE FROM ticket_history WHERE ticket_history_ticket_id = ${lockedTicket}; DELETE FROM tickets WHERE ticket_id = ${lockedTicket}`);
     expect(stillOn, 'the ticket stays on the locked invoice').toBe(String(made.invoiceId));
     await expectClean(page, errors);
+});
+
+// A big batch (Dec 17, 26.12.12.1 - the user's report: about 25 invoices at once timed out): the page sends it a step at a time
+// (agent/js/mit_qbo_batch.js -> mit_qbo_batch_send_step, about 20 s each), shows how far it got, and reloads onto the result.
+// The stand-in answers slowly (1.5 s a call, as QuickBooks takes about a second) so it takes more than one step.
+test('a big batch is sent a step at a time, with progress', async ({ page }) => {
+    test.skip(!made.connected, 'not connected');
+    test.setTimeout(240000);
+    const errors = watch(page);
+    const out = mitdb.php(`
+        $ids = [];
+        for ($i = 1; $i <= 12; $i++) {
+            $id = billingInvoiceCreate(${made.clientId}, date('Y-m-d'), 0, 'Smoke big batch ' . $i, 'Smoke');
+            $error = '';
+            billingItemSave('invoice', $id, ['name' => 'Smoke test labour', 'description' => '', 'qty' => '1', 'price' => (string) (20 + $i), 'tax_id' => 0], 0, $error);
+            mysqli_query($mysqli, "UPDATE invoices SET invoice_currency_code = 'USD' WHERE invoice_id = $id");
+            billingRecalc('invoice', $id);
+            $ids[] = $id;
+        }
+        mitInvoiceApprove($ids);
+        $batch = mitQboBatchCreate('Smoke big batch', false);
+        mitQboBatchAdd($batch, $ids);
+        echo json_encode(['batch' => $batch, 'ids' => $ids]);`);
+    const big = JSON.parse(out.trim().split('\n').pop());
+    made.batchIds.push(String(big.batch));
+    made.bigIds = big.ids;
+    await mock(page, '/_slow?ms=1500');
+    try {
+        await visit(page, `agent/mit_qbo_batch.php?batch_id=${big.batch}`, errors);
+        const steps = [];
+        // Each step is a POST to post.php (ITFlow packs the body, so they are told apart by being the only POSTs on this page)
+        page.on('requestfinished', (request) => {
+            if (request.method() === 'POST' && request.url().includes('/agent/post.php')) {
+                steps.push(request.timing().responseEnd);
+            }
+        });
+        await expect(page.locator('button[name=mit_qbo_batch_send]')).toContainText('Send 12');
+        await page.locator('button[name=mit_qbo_batch_send]').click();
+        const reloaded = page.waitForNavigation({ timeout: 200000 });
+        await page.locator('.swal2-confirm').click();
+        await expect(page.locator('[data-mit-qbo-send-progress]'), 'progress shown while it sends').toBeVisible();
+        await expect(page.locator('[data-mit-qbo-send-text]')).toContainText('of 12 done');
+        await reloaded;
+        await page.waitForLoadState('load');
+        await expectClean(page, errors);
+        expect(await flash(page), 'the whole run in one message').toContain('12 invoices sent to QuickBooks Online');
+        expect(steps.length, 'more than one step').toBeGreaterThan(1);
+        const logged = Number(db.value(`SELECT COUNT(*) FROM logs WHERE log_description LIKE '%sent QuickBooks batch Smoke big batch%' AND log_description LIKE '%still to send%'`));
+        expect(logged, 'the audit log says a step left some for the next').toBeGreaterThan(0);
+        for (const ms of steps) {
+            expect(ms, 'every step well under a proxy\'s limit').toBeLessThan(45000);
+        }
+        const state = await mock(page, '/_state');
+        const docs = state.invoices.map((row) => row.DocNumber);
+        expect(new Set(docs).size, 'nothing sent twice').toBe(docs.length);
+        expect(Number(db.value(`SELECT COUNT(*) FROM mit_qbo_batch_invoices WHERE batch_id = ${big.batch} AND entry_status = 'sent'`)), 'all 12 sent').toBe(12);
+    } finally {
+        await mock(page, '/_slow?ms=0');
+    }
 });
 
 test('void it in QuickBooks and take it out, then send it again', async ({ page }) => {

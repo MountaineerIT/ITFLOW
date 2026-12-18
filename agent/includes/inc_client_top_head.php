@@ -53,7 +53,6 @@ if (empty($client_top_head_skip)) {
             <?php } ?>
             <?php // Its tags only - the + to change them is on the client's overview and the clients list ?>
             <?= tagPills('client', $client_id, $client_tags, '', false) ?>
-            <?= tagPills('client', $client_id, $client_tags) ?>
             <?= function_exists('mitAlignClientButton') ? mitAlignClientButton($client_id) : '' // Mountaineer IT: MSP Align ?>
             <?= function_exists('mitClientHeadMeta') ? mitClientHeadMeta() : '' // Mountaineer IT: contact line ?>
 

@@ -78,7 +78,7 @@ return [
     'theme' => [
         'name' => 'Modern look, logo options, sign-in screen, client tiles, time fields, portal tables',
         'files' => ['functions/mit_theme.php', 'css/mit_*.css', 'css/mit_login_nodes.svg', 'css/fonts/inter/*', 'js/mit_theme.js', 'js/mit_time_inputs.js', 'js/mit_nav_sections.js', 'js/mit_portal_tables.js', 'functions/mit_client_tiles.php'],
-        'tests' => ['tests/smoke/21-brand-logo.spec.js', 'tests/smoke/26-portal-phone.spec.js', 'tests/smoke/46-client-tiles.spec.js', 'tests/smoke/80-theme-look.spec.js', 'tests/smoke/87-nav-sections.spec.js', 'tests/smoke/93-credential-copy.spec.js', 'tests/smoke/94-quick-look-fit.spec.js'],
+        'tests' => ['tests/smoke/26-portal-phone.spec.js', 'tests/smoke/46-client-tiles.spec.js', 'tests/smoke/80-theme-look.spec.js', 'tests/smoke/87-nav-sections.spec.js', 'tests/smoke/93-credential-copy.spec.js', 'tests/smoke/94-quick-look-fit.spec.js'],
         'assumes' => [
             'A login\'s copy buttons (functions/credential.php): username .itflow-credential-user + .itflow-copy, password .itflow-credential-pw .itflow-credential-copy, link .itflow-copy[title="Copy link"] - set to 1em.',
             'The side menu: li.nav-header headings with the section\'s li items after them in the same list (folded by js/mit_nav_sections.js).',
@@ -176,18 +176,17 @@ return [
         'overlap' => ['project_ticket'],
     ],
     'ticket_page' => [
-        'name' => 'Ticket page: layout, Read tick, timers, list views, Resolve - no response',
-        'files' => ['functions/mit_ticket_layout.php', 'agent/js/mit_ticket_layout.js', 'includes/mit_timers_nav.php', 'functions/mit_list_views.php', 'admin/post/mit_no_response_settings.php'],
+        'name' => 'Ticket page: Read tick, timers, list views, Resolve - no response (the layout retired in 26.12.12 - ITFlow\'s thread page)',
+        'files' => ['functions/mit_ticket_layout.php', 'agent/js/mit_ticket_read.js', 'agent/js/mit_ticket_linked.js', 'agent/js/mit_ticket_menu.js', 'includes/mit_timers_nav.php', 'functions/mit_list_views.php', 'admin/post/mit_no_response_settings.php'],
         'tests' => ['tests/smoke/43-layout-timers.spec.js', 'tests/smoke/23-bulk-toolbar.spec.js', 'tests/smoke/24-no-response.spec.js', 'tests/smoke/03-our-features.spec.js', 'tests/scenarios/scenario-no-response.php'],
         'assumes' => [
-            'The ticket page\'s boxes are found by their title icons (fa-align-left, fa-sliders-h, fa-user, fa-layer-group, fa-map-marker-alt, fa-tasks, fa-link, fa-history).',
-            'Reply form ids: #replyComposer, public_reply_type_opt1/2, #replyAudience, #replySubmitLabel, #ticket_add_reply.',
+            'ITFlow 26.12.12\'s ticket page shows the request as the first message of a thread: .ticket-msg-request with .ticket-msg-head / .ticket-msg-body / .ticket-msg-files.',
             'Timer keys in localStorage: <id>-startTime / <id>-pausedTime / ticket-timer-running-<id> (agent/js/ticket_time_tracking.js).',
             'ticketResolve sends no mail itself; ticketMailResolved builds the resolved email.',
         ],
-        'watch' => ['replyComposer', 'public_reply_type_opt1', 'replyAudience', 'replySubmitLabel', 'ticket_add_reply', 'return ticketID + "-" + suffix', 'getLocalStorageKey("startTime")', 'getLocalStorageKey("pausedTime")',
-            'ticket-timer-running-', 'fa-sliders-h', 'fa-layer-group', 'fa-map-marker-alt', 'ticket-actions', 'bulkActionButton', 'itflow-ticket-trips'],
-        'overlap' => ['ticket_layout', 'no_response', 'ticket_timer', 'time_tracking', 'list_view', 'saved_view'],
+        'watch' => ['ticket-msg-request', 'ticket-msg-head', 'ticket-msg-body', 'return ticketID + "-" + suffix', 'getLocalStorageKey("startTime")', 'getLocalStorageKey("pausedTime")',
+            'ticket-timer-running-', 'bulkActionButton'],
+        'overlap' => ['no_response', 'ticket_timer', 'time_tracking', 'list_view', 'saved_view', 'ticket_read'],
     ],
     'reply_recipients' => [
         'name' => 'Email reply "To" line (internal notes use ITFlow\'s @mentions)',
@@ -224,18 +223,18 @@ return [
         'overlap' => ['margin', 'markup', 'item_cost', 'product_cost', 'item_image', 'product_image', 'price_method'],
     ],
     'procurement' => [
-        'name' => 'Procurement (to order, POs, receiving, ticket parts, parts on To Bill, vendor bills)',
-        'files' => ['functions/mit_procurement*.php', 'agent/mit_unbilled_parts.php', 'agent/modals/mit_procurement/*.php', 'agent/post/mit_procurement*.php', 'cron/mit_procurement_tidy.php', 'functions/mit_to_bill.php', 'js/mit_to_bill.js'],
-        'tests' => ['tests/smoke/62-procurement-roles.spec.js', 'tests/smoke/63-parts-and-invoice-orders.spec.js', 'tests/smoke/60-quote-pricing.spec.js', 'tests/scenarios/scenario-part-line-qty.php', 'tests/smoke/85-to-bill.spec.js', 'tests/smoke/37-po-project.spec.js', 'tests/scenarios/scenario-procurement-*.php', 'tests/scenarios/scenario-contract-terms.php'],
+        'name' => 'Procurement on ITFlow\'s Purchasing, and our add-ons to ITFlow\'s ticket parts (to order / on hand, our cost)',
+        'files' => ['functions/mit_procurement*.php', 'functions/mit_ticket_parts.php', 'agent/mit_unbilled_parts.php', 'agent/modals/mit_procurement/*.php', 'agent/post/mit_procurement*.php', 'cron/mit_procurement_tidy.php', 'functions/mit_to_bill.php'],
+        'tests' => ['tests/smoke/62-procurement-roles.spec.js', 'tests/smoke/63-parts-and-invoice-orders.spec.js', 'tests/smoke/60-quote-pricing.spec.js', 'tests/smoke/37-po-project.spec.js', 'tests/scenarios/scenario-procurement-*.php', 'tests/scenarios/scenario-ticket-part-extras.php', 'tests/scenarios/scenario-contract-terms.php'],
         'assumes' => [
             'Stock moves through ITFlow\'s productStockMove / product_stock (productStockShortfall, productStockReturnInvoice).',
             'Quotes become invoices by quoteConvert (quoteLineGroups); invoices by billingInvoiceCreate / billingRecalc / billingLineTax.',
             'Expenses by expenseSave; assets carry asset_invoice_id / _item_id / _product_id.',
             'ITFlow 3.5.0: rates and net terms come from the client\'s contract (contractTicketRate / contractClientRate / contractNetTerms) - clients.client_rate / client_net_terms are gone.',
-            'To Bill: ITFlow\'s Unbilled Time page builds its clients with billingUnbilledByClient / expenseUnbilledMerge / tripUnbilledMerge and bills them with expenseBillWithTime (agent/post/billing.php); js/unbilled_time.js\'s update() runs on changes to [data-unbilled-expense-pick] / [data-unbilled-expense-price].',
+            'Parts on tickets are ITFlow\'s (functions/ticket_parts.php, 4.8.5): ticketPartSave / ticketPartDelete / ticketPartsBillInvoice / ticketPartWriteOff - stock comes off the shelf when billed; ours hook in for parts to order / on hand (billed without the product).',
         ],
         'watch' => ['productStockMove', 'quoteConvert', 'quoteLineGroups', 'billingInvoiceCreate', 'expenseSave', 'productStockShortfall',
-            'expenseUnbilledMerge', 'tripUnbilledMerge', 'expenseBillWithTime', 'data-unbilled-expense-pick', 'itflowUnbilledTime'],
+            'ticketPartSave', 'ticketPartDelete', 'ticketPartsBillInvoice', 'ticketPartWriteOff', 'ticket_part_product_id'],
         'overlap' => ['purchase_order', 'purchase', 'procure', 'receiv', 'po_', 'stock', 'vendor', 'reorder', 'unbilled'],
     ],
     'quick_ticket' => [
@@ -283,7 +282,7 @@ return [
     ],
     'qbo' => [
         'name' => 'QuickBooks Online (approvals, batches, locks, payments back)',
-        'files' => ['tests/mocks/qbo/*', 'functions/mit_qbo*.php', 'functions/mit_discount_account.php', 'functions/mit_recurring_drafts.php', 'admin/mit_qbo*.php', 'admin/post/mit_qbo.php', 'agent/mit_invoice_approvals.php', 'agent/mit_qbo_batch*.php', 'agent/post/mit_qbo.php', 'cron/mit_qbo_sync.php'],
+        'files' => ['tests/mocks/qbo/*', 'functions/mit_qbo*.php', 'functions/mit_discount_account.php', 'functions/mit_recurring_drafts.php', 'admin/mit_qbo*.php', 'admin/post/mit_qbo.php', 'agent/mit_invoice_approvals.php', 'agent/mit_qbo_batch*.php', 'agent/js/mit_qbo_batch.js', 'agent/post/mit_qbo.php', 'cron/mit_qbo_sync.php'],
         'tests' => ['tests/smoke/10-qbo.spec.js', 'tests/smoke/61-qbo-guards.spec.js', 'tests/smoke/66-qbo-more-doors.spec.js', 'tests/smoke/91-qbo-accounts.spec.js', 'tests/smoke/48-recurring-draft.spec.js', 'tests/scenarios/scenario-recurring-drafts.php', 'tests/scenarios/scenario-qbo-*.php', 'tests/scenarios/scenario-invoice-bulk.php', 'tests/scenarios/scenario-billing-chain.php'],
         'assumes' => [
             'Every way an invoice or its payments change goes through a guarded handler (agent/post/invoice.php, billing.php, payment.php, ajax.php, API, nightly, portal, guest pay, bank import, reprice).',

@@ -111,6 +111,7 @@ ob_start();
                             <label class="form-check-label" for="mitReimbPart">Add it to the ticket's Parts, to bill the customer</label>
                         </div>
                     </div>
+                    <?php if (!function_exists('ticketPartCanPrice') || ticketPartCanPrice(2)) { ?>
                     <div class="col-sm-7" data-mit-reimb-sell>
                         <label class="form-label">Sell price <span class="text-muted small">(empty = what it cost)</span></label>
                         <div class="input-group">
@@ -118,6 +119,9 @@ ob_start();
                             <input type="text" inputmode="decimal" class="form-control" name="sell_price" placeholder="0.00">
                         </div>
                     </div>
+                    <?php } else { ?>
+                    <div class="col-12 form-text" data-mit-reimb-sell>It is billed at what it cost - someone who prices parts can change that on the ticket.</div>
+                    <?php } ?>
                 <?php } elseif (!empty($row['part_id'])) { ?>
                     <div class="col-12 form-text">On the ticket's Parts - its cost follows this while the part is not billed.</div>
                 <?php } ?>

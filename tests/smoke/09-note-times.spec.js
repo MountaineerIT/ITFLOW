@@ -3,7 +3,7 @@
 // client and ticket (deleted again, with their notes, even when a step fails).
 
 const { test, expect } = require('@playwright/test');
-const { smokeName, watch, visit, openModal, fillForm, submit, flash, action, expectClean, clearTime } = require('./helpers');
+const { smokeName, watch, visit, openModal, fillForm, submit, sent, flash, action, expectClean, clearTime } = require('./helpers');
 
 test.describe.configure({ mode: 'serial' });
 
@@ -18,10 +18,15 @@ async function note(page, text, start, end) {
     await page.click('label[for=public_reply_type_opt1]');
     await page.locator('#replyComposer.show').waitFor();
     await page.evaluate((text) => window.tinymce.get(document.querySelector('#replyComposer textarea').id).setContent(text), text);
+    // ITFlow 26.12.12: the date / start / end show once "When it was worked" is clicked
+    if (!(await page.locator('#work_date').isVisible())) {
+        await page.click('[data-work-when]');
+    }
     await page.fill('#work_date', yesterday);
     await page.fill('#work_start', start);
     await page.fill('#work_end', end);
-    await Promise.all([page.waitForNavigation(), page.click('#ticket_add_reply')]);
+    const wait = await sent(page); // sent without a reload (agent/js/ticket_live.js)
+    await Promise.all([wait.done, page.click('#ticket_add_reply')]);
     await expectClean(page);
 }
 
@@ -82,6 +87,7 @@ test('time fields: the clock icon puts in now, typing the hour and minutes fills
     await visit(page, `agent/ticket.php?client_id=${made.clientId}&ticket_id=${made.ticketId}`, errors);
     await page.click('label[for=public_reply_type_opt1]');
     await page.locator('#replyComposer.show').waitFor();
+    await page.click('[data-work-when]'); // ITFlow 26.12.12: shows the date / start / end
     const start = page.locator('#work_start');
     const end = page.locator('#work_end');
     await clearTime(start);

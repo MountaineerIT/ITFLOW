@@ -154,7 +154,7 @@ $stat_money = function ($amount) use ($session_company_currency) {
 
 <div class="card">
     <div class="card-header bg-dark py-2">
-        <h3 class="card-title mt-2"><i class="fas fa-fw fa-redo-alt me-2"></i>Recurring Invoices</h3>
+        <h3 class="card-title my-2"><i class="fas fa-fw fa-redo-alt me-2"></i>Recurring Invoices</h3>
         <div class="card-tools">
             <div class="btn-group">
                 <?php if ($can_edit) { ?>
@@ -272,7 +272,7 @@ $stat_money = function ($amount) use ($session_company_currency) {
                 $row_number = billingNumber('recurring', $row);
                 $row_active = intval($row['recurring_invoice_status']) === 1;
                 $row_currency = (string) $row['recurring_invoice_currency_code'];
-                $row_url = "recurring_invoice.php?{$client_url}recurring_invoice_id=$recurring_invoice_id";
+                $row_url = "recurring_invoice.php?{$client_url}recurring_invoice_id=$recurring_invoice_id" . navFromQuery('recurring_invoices');
                 $row_frequency = recurringInvoiceFrequencies()[$row['recurring_invoice_frequency']] ?? ucfirst((string) $row['recurring_invoice_frequency']);
                 ?>
                 <tr class="<?= $row_active ? '' : 'text-body-secondary' ?>">
@@ -284,7 +284,7 @@ $stat_money = function ($amount) use ($session_company_currency) {
                         </td>
                     <?php } ?>
                     <td class="ps-3 itflow-billing-number">
-                        <a class="fw-semibold" href="<?= $row_url ?>"><?= escapeHtml($row_number) ?></a>
+                        <a class="fw-semibold text-body" href="<?= $row_url ?>"><?= escapeHtml($row_number) ?></a>
                         <?php if (intval($row['recurring_payment_id'])) { ?><i class="fas fa-wallet text-success small ms-1" title="Autopay - charged to a card on file"></i><?php } ?>
                         <?php $row_seats = recurringSeatLines($recurring_invoice_id, $row_client_id);
                         if ($row_seats) {
@@ -315,7 +315,7 @@ $stat_money = function ($amount) use ($session_company_currency) {
                                     <div class="dropdown-divider"></div>
                                     <?php if ($row_active && $row['recurring_invoice_next_date'] < date('Y-m-d')) { ?>
                                         <a class="dropdown-item confirm-link" href="post.php?recurring_invoice_catch_up=<?= $recurring_invoice_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
-                                            data-confirm-title="Skip the missed runs?" data-confirm-text="The next date moves on to <?= escapeHtml(recurringInvoiceCatchUp($row)) ?>. Nothing is billed for the runs it missed." data-confirm-button="Move on">
+                                            data-confirm-title="Skip the missed runs?" data-confirm-text="The next date moves on to <?= escapeHtml(recurringInvoiceCatchUp($row)) ?>. Nothing is billed for the runs it missed." data-confirm-button="Move On">
                                             <i class="fas fa-fw fa-forward text-secondary me-2"></i>Move On to <?= formatDate(recurringInvoiceCatchUp($row)) ?>
                                         </a>
                                     <?php } ?>
@@ -337,7 +337,7 @@ $stat_money = function ($amount) use ($session_company_currency) {
                                 <?php } ?>
                                 <?php if ($can_delete) { ?>
                                     <div class="dropdown-divider"></div>
-                                    <a class="dropdown-item text-danger fw-bold confirm-link" href="post.php?delete_recurring_invoice=<?= $recurring_invoice_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
+                                    <a class="dropdown-item text-danger fw-bold confirm-link" data-confirm-title="Delete this recurring invoice?" href="post.php?delete_recurring_invoice=<?= $recurring_invoice_id ?>&csrf_token=<?= $_SESSION['csrf_token'] ?>"
                                         data-confirm-text="<?= escapeHtml($row_number) ?> goes for good, with its lines, autopay and history. The invoices it made stay.">
                                         <i class="fas fa-fw fa-trash me-2"></i>Delete
                                     </a>

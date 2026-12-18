@@ -7,7 +7,7 @@
  *
  *  - where an item to order came from - a ticket part, a quote line, an invoice line - and its project
  *    (mit_order_item_links, keyed by order_item_id; a PO line's project in mit_po_item_projects);
- *  - ticket parts, billing them, To Bill, quote / invoice -> To Order (functions/mit_procurement_parts.php, mit_to_bill.php);
+ *  - quote / invoice -> To Order (functions/mit_procurement_parts.php), the To Bill name (mit_to_bill.php), parts on tickets' add-ons (mit_ticket_parts.php);
  *  - extras on ITFlow's receiving and its undo (mit_po_receipt_extras), the approval rule "not your own PO - made or
  *    shaped", the total the approver saw, our notification switches, a PO line's project
  *    (functions/mit_procurement_extras.php) - one guarded line each in ITFlow's files.
@@ -213,3 +213,4 @@ function mitPoTellSwitches($email) {
 require_once __DIR__ . '/mit_procurement_parts.php';
 require_once __DIR__ . '/mit_procurement_extras.php';
 require_once __DIR__ . '/mit_to_bill.php';
+require_once __DIR__ . '/mit_ticket_parts.php'; // our add-ons to ITFlow's parts on tickets (26.12.12.1)

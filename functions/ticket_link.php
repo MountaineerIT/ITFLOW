@@ -224,3 +224,75 @@ function ticketLinkCarry($from_id, $to_id) {
     mysqli_query($mysqli, "DELETE FROM ticket_links WHERE ticket_id = $from_id");
     ticketLinkTidy($group);
 }
+
+/*
+ * What helps with a ticket - its client's documents, files and credentials, linked through
+ * LINK_RELATIONS (functions/links.php), and Knowledge Base articles, in ticket_kb_articles as
+ * articles belong to no client. The Linked card's tabs on agent/ticket.php; linked and unlinked
+ * with its Link picker (functions/link_picker.php).
+ */
+
+/** Whether the 4.7.3 update has run - ticket_documents, ticket_files, ticket_credentials and ticket_kb_articles. */
+function ticketLinkedReady() {
+    return defined('CURRENT_DATABASE_VERSION') && version_compare(CURRENT_DATABASE_VERSION, '4.7.3', '>=');
+}
+
+/*
+ * The people at the client a ticket is about - the new starter being set up, everyone an outage
+ * hit - in ticket_contacts (database 4.8.6), linked like its documents (LINK_RELATIONS,
+ * functions/links.php): the People tab of the Linked card on agent/ticket.php, New Ticket's People
+ * field and the API's ticket_people. Unlike its contact and CCs, nobody here is emailed. Their
+ * tickets show on the contact's page with the ones they're the contact on (ticketContactSql()).
+ */
+
+/** Whether the 4.8.6 update has run - ticket_contacts. Read from the settings where they aren't loaded, as in the API. */
+function ticketPeopleReady() {
+    global $mysqli;
+    static $ready = null;
+    if ($ready === null) {
+        if (defined('CURRENT_DATABASE_VERSION')) {
+            $version = CURRENT_DATABASE_VERSION;
+        } else {
+            $result = mysqli_query($mysqli, "SELECT config_current_database_version FROM settings WHERE company_id = 1");
+            $version = $result && ($row = mysqli_fetch_row($result)) ? (string) $row[0] : '0';
+        }
+        $ready = version_compare($version, '4.8.6', '>=');
+    }
+    return $ready;
+}
+
+/** Take off a ticket what's linked from a client not its own - its people, documents, files and logins - once it moves to another. */
+function ticketLinkedKeepOwnClient($ticket_id) {
+    global $mysqli;
+    if (!ticketLinkedReady()) {
+        return;
+    }
+    $ticket_id = intval($ticket_id);
+    foreach (LINK_RELATIONS as $pair => $relation) {
+        $types = explode('|', $pair);
+        if (!in_array('ticket', $types, true) || ($relation['table'] === 'ticket_contacts' && !ticketPeopleReady())) {
+            continue;
+        }
+        $entity = LINK_ENTITIES[$types[0] === 'ticket' ? $types[1] : $types[0]];
+        mysqli_query($mysqli, "DELETE l FROM {$relation['table']} l
+            JOIN {$entity['table']} t ON t.{$entity['id']} = l.{$entity['id']}
+            JOIN tickets ON tickets.ticket_id = l.ticket_id
+            WHERE l.ticket_id = $ticket_id AND t.{$entity['client']} <> tickets.ticket_client_id");
+    }
+}
+
+/** The Knowledge Base articles linked to a ticket, not archived, by title - with their category's icon and colour. */
+function ticketKbArticles($ticket_id) {
+    global $mysqli;
+    if (!ticketLinkedReady()) {
+        return [];
+    }
+    $sql = mysqli_query($mysqli, "SELECT kb_articles.kb_article_id, kb_article_title, kb_article_summary, kb_article_visibility, kb_article_all_clients,
+            kb_article_published_at, kb_article_updated_at, category_icon, category_color
+        FROM ticket_kb_articles
+        JOIN kb_articles ON kb_articles.kb_article_id = ticket_kb_articles.kb_article_id
+        LEFT JOIN categories ON category_id = kb_article_category_id
+        WHERE ticket_kb_articles.ticket_id = " . intval($ticket_id) . " AND kb_article_archived_at IS NULL
+        ORDER BY kb_article_title");
+    return mysqli_fetch_all($sql, MYSQLI_ASSOC);
+}

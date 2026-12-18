@@ -13,6 +13,12 @@ if (!function_exists('mitM365App') || !mitM365App()) {
 }
 $saved = mitSetting('m365_renew_error');
 $key = (string) scenarioValue("SELECT config_cron_health_key FROM settings WHERE company_id = 1");
+$key_made = $key === '';
+if ($key_made) {
+    // A new install has no health key yet (made on Maintenance > Cron) - one for the run, removed afterwards
+    $key = bin2hex(random_bytes(16));
+    mysqli_query($mysqli, "UPDATE settings SET config_cron_health_key = '$key' WHERE company_id = 1");
+}
 $get = function ($path, $with_key = true) use ($key, $config_base_url) {
     $out = shell_exec('curl -s -w "\n%{http_code}" -H ' . escapeshellarg("Host: $config_base_url") . ' ' . escapeshellarg("http://127.0.0.1/$path" . ($with_key ? "?key=$key" : '')));
     $code = substr(trim((string) $out), -3);
@@ -58,5 +64,8 @@ try {
     }
 } finally {
     $saved === null ? mitDeleteSetting('m365_renew_error') : mitSetSetting('m365_renew_error', $saved);
+    if ($key_made) {
+        mysqli_query($mysqli, "UPDATE settings SET config_cron_health_key = NULL WHERE company_id = 1");
+    }
 }
 exit($GLOBALS['mit_scenario_failed'] ? 1 : 0);

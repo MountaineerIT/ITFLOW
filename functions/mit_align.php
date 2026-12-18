@@ -395,9 +395,9 @@ function mitAlignClientCard($client_id, $tickets = false) {
     $client_id = intval($client_id);
     $url = $row['url'];
     $sla = '';
-    if ($tickets && function_exists('clientOverviewSlaBreachedSql')) {
+    if ($tickets && function_exists('ticketSlaBreachedSql')) {
         $sla = mitAlignSlaTile(dashboardCount("SELECT COUNT(ticket_id) FROM tickets WHERE ticket_client_id = $client_id AND ticket_resolved_at IS NULL
-            AND ticket_closed_at IS NULL AND " . clientOverviewSlaBreachedSql() . (function_exists('mitBoardVisibleSql') ? mitBoardVisibleSql('tickets') : '')),
+            AND ticket_closed_at IS NULL AND " . ticketSlaBreachedSql() . (function_exists('mitBoardVisibleSql') ? mitBoardVisibleSql('tickets') : '')),
             "/agent/tickets.php?client_id=$client_id&sla=breached");
     }
     $html = '<section class="mb-4" data-mit-align-client><h2 class="itflow-dash-section mb-2">MSP Align '

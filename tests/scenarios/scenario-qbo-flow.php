@@ -187,10 +187,10 @@ try {
     mysqli_query($mysqli, "INSERT INTO tickets SET ticket_prefix = 'TCK-', ticket_number = $tn, ticket_subject = 'ZZ scenario QBO parts', ticket_details = 'x',
         ticket_priority = 'Low', ticket_status = 1, ticket_client_id = $client_id, ticket_created_by = " . intval($session_user_id));
     $tid = $made['tickets'][] = mysqli_insert_id($mysqli);
-    $ticket = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT * FROM tickets WHERE ticket_id = $tid"));
-    [, , $part] = mitTicketPartSave($ticket, ['name' => 'ZZ scen part', 'quantity' => '1', 'unit_price' => '10', 'source' => 'other']);
-    [$billed] = mitTicketPartsBill($ticket, [$part], [], $c, '', 0);
-    scenarioCheck('parts not billed onto a queued invoice', $billed, 0);
+    $part = scenarioMakePart($tid, ['name' => 'ZZ scen part', 'quantity' => '1', 'price' => '10'], 'other');
+    $error = '';
+    $billed = ticketPartsBillInvoice($client_id, [$part => ''], ['invoice_id' => $c, 'by' => 'Scenario', 'include_open' => true, 'tax_id' => 0], $error);
+    scenarioCheck('parts not billed onto a queued invoice', [$billed, strpos($error, 'QuickBooks') !== false], [null, true]);
     $line_c = intval($q1("SELECT item_id FROM invoice_items WHERE item_invoice_id = $c LIMIT 1"));
     mysqli_query($mysqli, "UPDATE invoice_items SET item_product_id = $pid WHERE item_id = $line_c");
     $error = '';

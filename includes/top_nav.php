@@ -4,7 +4,7 @@
     <!-- Left navbar links -->
     <ul class="navbar-nav">
         <li class="nav-item">
-            <a class="nav-link" data-lte-toggle="sidebar" data-enable-remember="TRUE" href="#"><i class="fas fa-bars"></i></a>
+            <a class="nav-link" data-lte-toggle="sidebar" data-enable-remember="TRUE" href="#" title="Menu" aria-label="Menu"><i class="fas fa-bars"></i></a>
         </li>
         <?php
         // Across clients - the contacts, locations and documentation of every client together. Once one is open,
@@ -15,7 +15,7 @@
                 '' => [['Contacts', 'contacts.php', 'fa-address-book', true], ['Locations', 'locations.php', 'fa-map-marker-alt', true]],
                 'Infrastructure' => [['Assets', 'assets.php', 'fa-desktop', $across_docs], ['Networks', 'networks.php', 'fa-network-wired', $across_docs]],
                 'Web & Security' => [['Credentials', 'credentials.php', 'fa-key', $across_docs && lookupUserPermission('module_credential') >= 1], ['Domains', 'domains.php', 'fa-globe', $across_docs], ['Shared Links', 'shares.php', 'fa-share-alt', $across_docs]],
-                'Documentation' => [['Licenses', 'software.php', 'fa-cube', $across_docs], ['Vendors', 'vendors.php?view=clients', 'fa-building', true], ['Services', 'services.php', 'fa-stream', $across_docs]],
+                'Documentation' => [['Licenses', 'software.php', 'fa-cube', $across_docs], ['Services', 'services.php', 'fa-stream', $across_docs]],
             ];
             $across_here = !empty($nav_across_clients) ? basename($_SERVER['PHP_SELF']) : ''; ?>
             <li class="nav-item dropdown">
@@ -103,7 +103,7 @@
         <?php if (!empty($config_module_enable_ticketing)) { ?>
             <!-- Ticket timers - the ones running or paused in this browser, so one isn't lost on a ticket
                  you left, and one without a ticket yet for a call (js/ticket_timers.js). -->
-            <li class="nav-item dropdown" id="itflowTimers"<?= quickTicketCan() ? ' data-quick-ticket="/agent/modals/ticket/ticket_quick.php' . (intval($_GET['client_id'] ?? 0) ? '?client_id=' . intval($_GET['client_id']) : '') . '"' : '' ?>>
+            <li class="nav-item dropdown" id="itflowTimers" data-now="<?= date('Y-m-d\TH:i:s') ?>"<?= quickTicketCan() ? ' data-quick-ticket="/agent/modals/ticket/ticket_quick.php' . (intval($_GET['client_id'] ?? 0) ? '?client_id=' . intval($_GET['client_id']) : '') . '"' : '' ?>>
                 <a class="nav-link" href="#" role="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="Ticket timers" aria-label="Ticket timers">
                     <i class="fas fa-stopwatch" aria-hidden="true"></i>
                     <span class="badge rounded-pill navbar-badge" data-timers-badge hidden></span>
@@ -144,13 +144,15 @@
                 <span class="d-none d-md-inline dropdown-toggle"><?= stripslashes(escapeHtml($session_name)) ?></span>
             </a>
             <ul class="dropdown-menu dropdown-menu-lg dropdown-menu-end">
-                <!-- User image -->
+                <!-- Your picture and name - a click on them opens your account, as Account below does -->
                 <li class="user-header bg-dark itflow-user-header">
-                    <span class="d-inline-block" data-bs-theme="light"><?= userAvatar($session_user_id, stripslashes($session_name), $session_avatar, 'xl') ?></span>
-                    <p>
-                        <?= stripslashes(escapeHtml($session_name)) ?>
-                        <small><?= escapeHtml($session_email) ?> · <?= escapeHtml(stripslashes($session_user_role_display)) ?></small>
-                    </p>
+                    <a href="/agent/user/user_details.php" class="itflow-user-header-link" title="Your account">
+                        <span class="d-inline-block" data-bs-theme="light"><?= userAvatar($session_user_id, stripslashes($session_name), $session_avatar, 'xl') ?></span>
+                        <p>
+                            <?= stripslashes(escapeHtml($session_name)) ?>
+                            <small><?= escapeHtml($session_email) ?> · <?= escapeHtml(stripslashes($session_user_role_display)) ?></small>
+                        </p>
+                    </a>
                 </li>
                 <!-- Menu Footer-->
                 <li class="user-footer bg-light">

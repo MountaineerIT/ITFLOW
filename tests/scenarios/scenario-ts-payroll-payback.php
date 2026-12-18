@@ -16,10 +16,14 @@ $admin_id = $GLOBALS['session_user_id'];
 // Skips first - before the test user, ticket and vendor are made (exit() would leave them behind).
 // The current pay period (an ended one has locked itself for the person after a few days)
 $period = timesheetPeriodFor();
-$day = function ($n) use ($period) { return date('Y-m-d', strtotime($period['start'] . " +$n days")); };
+$day = function ($n) use (&$period) { return date('Y-m-d', strtotime($period['start'] . " +$n days")); };
 if ($day(6) > date('Y-m-d')) {
-    echo "  skip - too early in the pay period\n";
-    exit(0);
+    // Early in a period: the one before (it ran half of every month as a skip). Only while it has not locked itself.
+    $period = timesheetPeriodFor(date('Y-m-d', strtotime($period['start'] . ' -1 day')));
+    if (timesheetSettings()['lock_days'] > 0) {
+        echo "  skip - too early in the pay period and the last one locks itself\n";
+        exit(0);
+    }
 }
 mysqli_query($mysqli, "INSERT INTO users SET user_name = 'ZZ Scenario Driver', user_email = 'zz-driver@example.invalid', user_password = 'x', user_type = 1, user_status = 1, user_role_id = 2");
 $U = mysqli_insert_id($mysqli);
@@ -116,13 +120,31 @@ try {
     scenarioCheck('one reimbursement again, same amount', round((float) $q1("SELECT SUM(reimbursement_amount) FROM reimbursements WHERE reimbursement_user_id = $U"), 2), round(50 * $rate + 42.5, 2));
     [$ok, $msg] = timesheetReopen($U, $period);
     scenarioCheck('reopened again for clean-up', $ok, true);
+
+    // A purchase put on the ticket's Parts (ITFlow's ticket_parts since 26.12.12): ours as the source and cost, billed at a price
+    $as('person');
+    $part_of = function ($description) use ($q1, $U) {
+        $part_id = intval($q1("SELECT part_id FROM mit_reimbursements WHERE user_id = $U AND description = '" . escapeSql($description) . "'"));
+        return mysqli_fetch_assoc(mysqli_query($GLOBALS['mysqli'], "SELECT p.ticket_part_price, p.ticket_part_product_id, x.source, x.unit_cost FROM ticket_parts p
+            LEFT JOIN mit_ticket_part_extras x ON x.ticket_part_id = p.ticket_part_id WHERE p.ticket_part_id = $part_id")) ?: [];
+    };
+    [$ok, $msg] = mitReimbSave($ticket, null, ['kind' => 'purchase', 'date' => $day(1), 'description' => 'ZZ priced part', 'amount' => '10.00', 'add_part' => '1', 'sell_price' => '15'], []);
+    $part = $part_of('ZZ priced part');
+    scenarioCheck("a purchase put on the Parts ($msg)", [$part['source'] ?? '', round((float) ($part['unit_cost'] ?? 0), 2), round((float) ($part['ticket_part_price'] ?? 0), 2), intval($part['ticket_part_product_id'] ?? -1)], ['other', 10.0, 15.0, 0]);
+    // Someone who may not price parts (Sales below edit): ITFlow would leave the part with no price - ours is billed at what it cost
+    $GLOBALS['session_user_role'] = 1;
+    [$ok, $msg] = mitReimbSave($ticket, null, ['kind' => 'purchase', 'date' => $day(1), 'description' => 'ZZ unpriced part', 'amount' => '8.00', 'add_part' => '1', 'sell_price' => '99'], []);
+    $part = $part_of('ZZ unpriced part');
+    scenarioCheck("... by someone who may not price parts: billed at its cost, not with no price ($msg)", [ticketPartCanPrice(2), $part['ticket_part_price'] ?? null], [false, '8.00']);
 } finally {
     $GLOBALS['mit_reimb_undoing'] = true;
     mysqli_query($mysqli, "DELETE FROM expenses WHERE expense_id IN (SELECT reimbursement_expense_id FROM reimbursements WHERE reimbursement_user_id = $U)");
-    mysqli_query($mysqli, "DELETE FROM reimbursements WHERE reimbursement_user_id = $U");
+    mysqli_query($mysqli, "DELETE FROM mit_settings WHERE setting_name IN (SELECT CONCAT('ts_payroll_made_', reimbursement_id) FROM reimbursements WHERE reimbursement_user_id = $U)");
+        mysqli_query($mysqli, "DELETE FROM reimbursements WHERE reimbursement_user_id = $U");
     mysqli_query($mysqli, "DELETE FROM expenses WHERE expense_paid_by = $U");
     mysqli_query($mysqli, "DELETE FROM trips WHERE trip_user_id = $U");
     mysqli_query($mysqli, "DELETE FROM mit_reimbursements WHERE user_id = $U");
+    mysqli_query($mysqli, "DELETE FROM ticket_parts WHERE ticket_part_ticket_id = $T");
     mysqli_query($mysqli, "DELETE FROM ticket_history WHERE ticket_history_ticket_id = $T");
     mysqli_query($mysqli, "DELETE FROM tickets WHERE ticket_id = $T");
     mysqli_query($mysqli, "DELETE FROM vendors WHERE vendor_id = $V");

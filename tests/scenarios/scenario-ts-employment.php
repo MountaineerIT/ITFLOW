@@ -27,8 +27,13 @@ try {
     $said = mitTsEmploymentSave($user, ['mit_ts_employment_present' => '1', 'mit_pay_type' => 'salary', 'mit_ts_keeps' => '1']);
     scenarioCheck('saved salaried: ITFlow\'s row says so', scenarioValue("SELECT timesheet_person_pay_type FROM timesheet_people WHERE timesheet_person_user_id = $user"), 'salary');
     scenarioCheck('... timesheetPerson reads it', timesheetPerson($user)['pay_type'], 'salary');
-    scenarioCheck('... words for the audit line', $said, 'employment Salaried');
-    scenarioCheck('... California rules kept (only a contractor loses them)', scenarioValue("SELECT timesheet_person_california_from FROM timesheet_people WHERE timesheet_person_user_id = $user"), '2026-01-01');
+    scenarioCheck('... words for the audit line', $said, 'employment Salaried, California rules off');
+    scenarioCheck('... California rules off - changed to salaried (our rule; switched on again in Timesheets > People)', scenarioValue("SELECT timesheet_person_california_from FROM timesheet_people WHERE timesheet_person_user_id = $user"), null);
+    // Switched on by hand for a salaried person: a later save that keeps them salaried leaves it
+    mysqli_query($mysqli, "UPDATE timesheet_people SET timesheet_person_california_from = '2026-01-01' WHERE timesheet_person_user_id = $user");
+    timesheetPeople(true);
+    mitTsEmploymentSave($user, ['mit_ts_employment_present' => '1', 'mit_pay_type' => 'salary', 'mit_ts_keeps' => '1']);
+    scenarioCheck('... switched on by hand, still salaried: kept', scenarioValue("SELECT timesheet_person_california_from FROM timesheet_people WHERE timesheet_person_user_id = $user"), '2026-01-01');
 
     mitTsEmploymentSave($user, ['mit_ts_employment_present' => '1', 'mit_pay_type' => 'contractor', 'mit_ts_keeps' => '0']);
     scenarioCheck('contractor: California rules off', scenarioValue("SELECT timesheet_person_california_from FROM timesheet_people WHERE timesheet_person_user_id = $user"), null);
@@ -51,7 +56,7 @@ try {
     scenarioCheck('... from the start of the pay period, not today', mitTsCaDefaultFrom(), timesheetPeriodFor()['start']);
     scenarioCheck('... said in the audit line', strpos($said, 'California rules from') !== false, true);
     mitTsEmploymentSave($user, ['mit_ts_employment_present' => '1', 'mit_pay_type' => 'salary', 'mit_ts_keeps' => '1']);
-    scenarioCheck('salaried: the rules stay as they were', timesheetPerson($user)['california_from'], mitTsCaDefaultFrom());
+    scenarioCheck('hourly to salaried: the rules come off (our rule - switched on again in Timesheets > People)', timesheetPerson($user)['california_from'], '');
     mitTsEmploymentSave($user, ['mit_ts_employment_present' => '1', 'mit_pay_type' => 'contractor', 'mit_ts_keeps' => '1']);
     mitTsEmploymentSave($user, ['mit_ts_employment_present' => '1', 'mit_pay_type' => 'hourly', 'mit_ts_keeps' => '1']);
     scenarioCheck('contractor, then hourly again: the rules come back on', timesheetPerson($user)['california_from'], mitTsCaDefaultFrom());
@@ -65,8 +70,10 @@ try {
             return mysqli_num_rows(mysqli_query($mysqli, "SHOW COLUMNS FROM `$table` LIKE '$column'")) > 0;
         }
     }
-    $ca_start = (string) mitSetting('ts_ca_start', '');
-    $ca_start = preg_match('/^\d{4}-\d{2}-\d{2}$/', $ca_start) ? $ca_start : '2000-01-01';
+    // Our California start as production has it (M018 set it to the day it ran - a new install's today), well before the "late" date below
+    $ca_start_was = mitSetting('ts_ca_start');
+    mitSetSetting('ts_ca_start', '2026-01-01');
+    $ca_start = '2026-01-01';
     $made_users = [];
     $mk = function ($label, $mit_row, $itflow_row) use ($mysqli, &$made_users) {
         $email = 'ztsemp-' . $label . '-' . mt_rand(1000, 9999) . '@example.test';
@@ -88,6 +95,13 @@ try {
     $salary = $mk('salary', "pay_type = 'salary'", "timesheet_person_pay_type = 'salary'");          // salaried, not set: stays off
     $contractor = $mk('contractor', null, "timesheet_person_pay_type = 'contractor'");                // a contractor now: stays off
     $earlier = $mk('earlier', null, "timesheet_person_pay_type = 'hourly', timesheet_person_california_from = '1999-06-01'"); // earlier already: kept
+    // M076 works on every person of the install, not only the ones made here: everyone else is put back as they were after it (it left the
+    // test install's admin and others on California rules from 2026-01-01)
+    $others_were = [];
+    $result = mysqli_query($mysqli, "SELECT timesheet_person_user_id, timesheet_person_california_from FROM timesheet_people");
+    while ($r = mysqli_fetch_row($result)) {
+        $others_were[intval($r[0])] = $r[1];
+    }
     include dirname(__DIR__, 2) . '/admin/database_updates/mountaineerit/M076.php';
     $ca = function ($id) {
         return scenarioValue("SELECT timesheet_person_california_from FROM timesheet_people WHERE timesheet_person_user_id = $id");
@@ -121,6 +135,23 @@ try {
         mysqli_query($mysqli, "DELETE FROM timesheets WHERE timesheet_id = $made");
     }
 } finally {
+    if (isset($others_were)) {
+        $result = mysqli_query($mysqli, "SELECT timesheet_person_user_id FROM timesheet_people");
+        while ($r = mysqli_fetch_row($result)) {
+            $id = intval($r[0]);
+            if (in_array($id, $made_users ?? [], true)) {
+                continue;
+            }
+            if (!array_key_exists($id, $others_were)) {
+                mysqli_query($mysqli, "DELETE FROM timesheet_people WHERE timesheet_person_user_id = $id");
+            } else {
+                mysqli_query($mysqli, "UPDATE timesheet_people SET timesheet_person_california_from = " . ($others_were[$id] === null ? 'NULL' : "'" . escapeSql($others_were[$id]) . "'") . " WHERE timesheet_person_user_id = $id");
+            }
+        }
+    }
+    if (isset($ca_start_was)) {
+        $ca_start_was === null ? mitDeleteSetting('ts_ca_start') : mitSetSetting('ts_ca_start', $ca_start_was);
+    }
     mysqli_query($mysqli, "DELETE FROM timesheet_people WHERE timesheet_person_user_id = $user");
     if ($row) {
         $set = [];

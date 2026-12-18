@@ -165,26 +165,30 @@ function mitConsistencyQbo(callable $add) {
     }
 }
 
-/** Ticket parts billed on invoice lines that are gone (the nightly tidy-up frees them - still here = it is not running). */
+/**
+ * Ticket parts are ITFlow's since 26.12.12 (M077 copied ours into ticket_parts). Ours to check: every part of our old table copied,
+ * and a part "to order" (mit_ticket_part_extras) whose order item is gone from Purchasing (nothing will arrive for it).
+ */
 function mitConsistencyParts(callable $add) {
-    if (!mitConsistencyTable('mit_ticket_parts')) {
-        return;
+    if (mitConsistencyTable('mit_ticket_parts') && mitConsistencyTable('mit_ticket_part_extras')) {
+        $rows = mitConsistencyRows("SELECT p.part_id, p.name FROM mit_ticket_parts p WHERE EXISTS (SELECT 1 FROM tickets t WHERE t.ticket_id = p.ticket_id)
+            AND NOT EXISTS (SELECT 1 FROM mit_ticket_part_extras x WHERE x.old_part_id = p.part_id)");
+        if ($rows) {
+            $add('Parts', 'fail', 'Ticket parts of ours not copied into ITFlow\'s parts - run php scripts/update_cli.php --update_db (M077).', array_map(function ($r) {
+                return "part {$r['part_id']} {$r['name']}";
+            }, $rows));
+        }
     }
-    $rows = mitConsistencyRows("SELECT p.part_id, p.name, p.invoice_id, p.invoice_item_id FROM mit_ticket_parts p
-        WHERE p.invoice_id > 0 AND (NOT EXISTS (SELECT 1 FROM invoices WHERE invoice_id = p.invoice_id)
-            OR (p.invoice_item_id > 0 AND NOT EXISTS (SELECT 1 FROM invoice_items WHERE item_id = p.invoice_item_id)))");
-    if ($rows) {
-        $add('Parts', 'warn', 'Ticket parts marked billed on an invoice or line that no longer exists (Procurement Tidy-up frees them daily).', array_map(function ($r) {
-            return "part {$r['part_id']} {$r['name']}: invoice {$r['invoice_id']}, line {$r['invoice_item_id']}";
-        }, $rows));
-    }
-    // A line billed from parts carries their quantity (26.11.8.1 refuses changing it on the invoice; earlier it could)
-    $rows = mitConsistencyRows("SELECT i.item_id, i.item_invoice_id, i.item_name, i.item_quantity, SUM(p.quantity) AS parts FROM mit_ticket_parts p
-        JOIN invoice_items i ON i.item_id = p.invoice_item_id WHERE p.invoice_item_id > 0 GROUP BY i.item_id HAVING ROUND(i.item_quantity, 2) <> ROUND(SUM(p.quantity), 2)");
-    if ($rows) {
-        $add('Parts', 'warn', 'Invoice lines billed from ticket parts with another quantity than the parts (the stock follows the parts - fix the line or the part).', array_map(function ($r) {
-            return "invoice {$r['item_invoice_id']} line {$r['item_id']} {$r['item_name']}: line " . (float) $r['item_quantity'] . ", parts " . (float) $r['parts'];
-        }, $rows));
+    if (mitConsistencyTable('mit_ticket_part_extras') && mitConsistencyTable('order_items')) {
+        $rows = mitConsistencyRows("SELECT x.ticket_part_id, tp.ticket_part_name AS name, x.order_item_id FROM mit_ticket_part_extras x
+            JOIN ticket_parts tp ON tp.ticket_part_id = x.ticket_part_id
+            WHERE x.source = 'order' AND x.order_item_id > 0 AND tp.ticket_part_invoice_id = 0 AND tp.ticket_part_billable = 1
+                AND NOT EXISTS (SELECT 1 FROM order_items o WHERE o.order_item_id = x.order_item_id)");
+        if ($rows) {
+            $add('Parts', 'warn', 'Ticket parts to order whose item was taken off To Order - change them to On hand, or remove them.', array_map(function ($r) {
+                return "part {$r['ticket_part_id']} {$r['name']}: order item {$r['order_item_id']}";
+            }, $rows));
+        }
     }
 }
 
