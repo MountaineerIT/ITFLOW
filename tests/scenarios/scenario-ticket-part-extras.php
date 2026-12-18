@@ -114,6 +114,8 @@ try {
         return intval(mysqli_insert_id($mysqli));
     };
     $old_ref = ticketReference(ticketRow($old_ticket));
+    // A part with no name (a purchase or an API part) - stopped production's first run here, leaving every later part behind (26.12.12.2)
+    $old_noname = $old(['name' => '', 'source' => 'other']);
     // Our old way: a part from stock took the shelf when added - "Used on ticket <ref>" (and "Returned from ticket <ref> (part changed)")
     $old_stock = $old(['product_id' => $q, 'quantity' => 3, 'source' => 'stock', 'unit_cost' => 40]);
     productStockMove($q, -4, 'sold', ['note' => "Used on ticket $old_ref"]);
@@ -156,6 +158,7 @@ try {
         return intval(scenarioValue("SELECT ticket_part_id FROM mit_ticket_part_extras WHERE old_part_id = " . intval($old_id)));
     };
     scenarioCheck('M077: every old part copied', [$new($old_stock) > 0, $new($old_billed) > 0, $new($old_cancelled) > 0, $new($old_other) > 0], [true, true, true, true]);
+    scenarioCheck('a part with no name is copied as "Purchase" and the parts after it too', [$new($old_noname) > 0 ? ticketPartRow($new($old_noname))['ticket_part_name'] : 'not copied', $new($old_other) > 0], ['Purchase', true]);
     $row = ticketPartRow($new($old_stock));
     scenarioCheck('... keeping ticket, product, quantity, price', [intval($row['ticket_part_ticket_id']), intval($row['ticket_part_product_id']), (float) $row['ticket_part_quantity'], (float) $row['ticket_part_price']], [$old_ticket, $q, 3.0, 20.0]);
     scenarioCheck('... and our cost and where it came from', [mitPartExtra($new($old_stock))['source'], mitPartUnitCost($row), mitPartExtra($new($old_other))['source']], ['stock', 40.0, 'other']);

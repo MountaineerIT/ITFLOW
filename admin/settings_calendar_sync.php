@@ -33,6 +33,7 @@ while ($row = mysqli_fetch_assoc($sql)) {
 echo settingsPageStart('calendar_sync');
 
 ?>
+<?php if (file_exists(__DIR__ . '/includes/mit_calendar_sync_card.php')) { require __DIR__ . '/includes/mit_calendar_sync_card.php'; } // Mountaineer IT: Microsoft 365 calendars set up automatically ?>
 
 <form action="post.php" method="post" autocomplete="off" data-settings-form>
     <input type="hidden" name="csrf_token" value="<?= $csrf ?>">

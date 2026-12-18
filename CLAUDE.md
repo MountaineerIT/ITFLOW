@@ -2015,6 +2015,11 @@ model: see DEPLOYMENT.md.
     calendarSyncHttp (`mitMicrosoftTestUrl` - a test install's stand-in); MIT_M365_CAL_PERMISSIONS_VERSION 3 adds agent/user/calendar_sync_return.php to
     the app ("Update permissions" on the Microsoft 365 card), then `mitM365CalendarSyncAdopt` sets Calendar Sync's tenant / client id / the marker sealed
     by calendarSyncSeal (never over an app typed in there); `mitM365Forget` empties it when ours. Scenario `scenario-calendar-sync-cert.php`.
+    Set up from Calendar Sync's own page too (Dec 18, 26.12.12.2 - the user's report: the page showed ITFlow's empty fields, the setup was only on
+    Settings > Mail's card): `admin/includes/mit_calendar_sync_card.php` (one require after settingsPageStart in ITFlow's `admin/settings_calendar_sync.php`;
+    `#mitCalendarSyncSetup[data-mit-calendar-sync-setup=ours|update|make|other|no-app]`) runs the device-code sign-in with purpose `calendar` (no
+    calendar app - our main app made automatically) or `calendar_update` (permissions below 3), then reloads onto the page. An app typed in there is
+    left alone ('other'). Smoke: last test of 82.
   - Round-robin skips leave on ITFlow's timesheet_entries (charge_code_kind leave) and out-of-office in calendar_busy; Dispatch's asset list marks the
     contact's assets through contact_assets; booking site contacts use contactOnlyLocationSql. API: mit_timesheets / mit_payroll / mit_charge_codes /
     mit_leave read ITFlow's functions (field names as before); mit_discount_percent / mit_minimum_lines / mit_unlimited_hours read ITFlow's columns
@@ -2077,7 +2082,7 @@ model: see DEPLOYMENT.md.
   Side menu (Dec 11, the user's choice): ITFlow's Timesheets entry moved out of TOOLS under a TIME heading of our own (`[data-mit-nav-time]`) just
   before it - in agent/includes/side_nav.php the Timesheets block now comes before the TOOLS heading, whose condition no longer counts Timesheets. Smoke:
   last test of 87.
-- ITFlow 26.12.11 + 26.12.12 (Dec 17, 26.12.12.1 - master, 89 commits; database 4.7.2 -> 4.8.6): a rebuilt ticket page (a thread with tabs
+- ITFlow 26.12.11 + 26.12.12 (Dec 17, 26.12.12.1 - master, 89 commits; database 4.7.2 -> 4.8.6; promoted to production Dec 18 - PR MountaineerIT/ITFLOW#59, practice run on a production backup skipped; numbering goes on at 26.12.12.2): a rebuilt ticket page (a thread with tabs
   All / Public / Internal / Parts / Trips / History, `.ticket-msg-request` for the request; forms posting to post.php go without a reload -
   agent/js/ticket_live.js, `window.itflowLive`; SLA / Category / contact / site / vendor picked in place - ticketQuickSet), ITFlow's own ticket
   parts (4.8.5, functions/ticket_parts.php - stock comes off the shelf when a part is billed; Unbilled Time lists them), vendor CCs / waiting on the
@@ -2105,7 +2110,14 @@ model: see DEPLOYMENT.md.
     clears `mit_order_item_links` ticket ids of deleted tickets. A payroll purchase put on Parts by someone without Sales edit is billed at its cost
     (ticketPartSave drops their typed price) - the user's choice. Beta ran the first M077 before these fixes: M079 takes off what it put back beyond
     what the old ledger shows taken ('adjusted' move "Ticket <ref> - M079: put back in M077 but never taken") and fills ticket_part_stock_taken for
-    migrated billed stock parts still at 0 (nothing to do where the fixed M077 ran; scenario `scenario-m079.php`). The user's choices after the pass
+    migrated billed stock parts still at 0 (nothing to do where the fixed M077 ran; scenario `scenario-m079.php`). Production (Dec 18, 26.12.12.3 - the user's report: some parts gone
+    after the update): ITFlow's ticket_part_name is NOT NULL and M077 turned an empty old name into NULL, so the first part with no name threw, M077
+    stopped there (not recorded - M078 / M079 not run either) and every later part stayed in mit_ticket_parts. M077 now names it after its product
+    (else "Part" / "Purchase"), fills a missing created time, catches a failed INSERT (App Logs Error) and holds the cursor
+    (ticket_parts_moved_through) behind it so the next run tries it again; the next `update_cli.php --update_db` copies the rest. Read-only
+    `scripts/mit_parts_check.php [TCK-n | --all]` lists each old part's new part, or why it isn't shown (not copied, ticket with no client,
+    Accounting off). Scenario: the no-name part in scenario-ticket-part-extras. To Bill (ITFlow's Unbilled Time) lists a part only once its
+    ticket is resolved / closed, as ticket time - our old To Bill listed every part not billed; the user chose (Dec 18) to keep ITFlow's rule. The user's choices after the pass
     (Dec 17): a part on a purchase order keeps its quantity and product - `mitPartEditProblem` (one guarded line in ITFlow's ticketPartSave after the
     quantity is read; the window makes them read-only); someone changed to Salaried comes off the California rules (`mitTsEmploymentSet` - our old
     rule, switched on again in Timesheets > People; ITFlow's timesheetCaOn looks only at contractors); work done before a zone change stays dated by

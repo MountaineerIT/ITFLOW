@@ -4,6 +4,13 @@ Version = ITFlow's release + our iteration (26.10.1, 26.10.2 ...). It goes up wi
 again at .1 when an ITFlow release is merged. Newest first. Shown under Admin > Update. (ITFlow's own release notes are
 CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to develop since 15 October 2026.
 
+## 26.12.12.3 - 2026-12-18
+- Fixed: moving our ticket parts to ITFlow's parts (database update M077) stopped at an old part with no name, so every part after it stayed behind and looked gone. A part with no name now comes over named after its product (or "Purchase"), and one that still won't copy no longer stops the rest. Nothing was lost - the old parts were kept and are copied when the database update runs again.
+- New read-only check for the parts move: php scripts/mit_parts_check.php shows where each old part went, or one ticket's (php scripts/mit_parts_check.php TCK-1234).
+
+## 26.12.12.2 - 2026-12-18
+- Admin > Integrations > Calendar Sync sets up Microsoft 365 calendars for you again: a card at the top makes ITFlow's calendar-only app in your Microsoft 365 (or updates the one from before) with one Global Administrator sign-in, and fills Calendar Sync in - it signs in with ITFlow's certificate, so there is no client secret to make or renew. Before, this was only on Settings > Mail's Microsoft 365 card.
+
 ## 26.12.12.1 - 2026-12-17
 - ITFlow 26.12.11 and 26.12.12 merged (database 4.7.2 -> 4.8.6). ITFlow's own changes include:
   - A rebuilt ticket page: the conversation as a thread with tabs (All / Public / Internal / Parts / Trips / History), changes saved in place without the page loading again, and SLA and Category picked right in the Details box.

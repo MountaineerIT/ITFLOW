@@ -18,7 +18,9 @@
  *   what it took in ITFlow's ticket_part_stock_taken (its invoice line carries no product): if its line is deleted later and it is billed
  *   again, mitPartBillProductId bills it without the product (not taken twice), and removing it puts that back (ITFlow's ticketPartDelete).
  *   A part "billed" on an invoice line that no longer exists is to bill again.
- * Our old table stays one release, unread. Safe to run twice: a part copied is never copied again, even once removed in ITFlow
+ * One part that won't copy never stops the rest (26.12.12.2 - a part with no name stopped production's first run there, leaving every later part
+ * behind): an empty name takes its product's name (else "Part" / "Purchase"), and a failed one is logged and holds the cursor so the next run
+ * tries it again. Our old table stays one release, unread. Safe to run twice: a part copied is never copied again, even once removed in ITFlow
  * (mit_settings ticket_parts_moved_through - the last old part id copied).
  */
 
@@ -51,6 +53,8 @@ if ($m077_table('ticket_parts')) {
             WHERE p.part_id > $m077_through AND NOT EXISTS (SELECT 1 FROM mit_ticket_part_extras x WHERE x.old_part_id = p.part_id) ORDER BY p.part_id");
         $m077_copied = 0;
         $m077_returned = 0;
+        $m077_failed = [];
+        $m077_blocked = false; // a part that would not copy holds the cursor, so the next run tries it again
         // What the ledger shows our old parts took for a ticket and product, not put back yet - shared out over that ticket's parts in order
         $m077_taken = [];
         $m077_ledger = function ($reference, $product_id) use ($mysqli, &$m077_taken) {
@@ -83,22 +87,39 @@ if ($m077_table('ticket_parts')) {
             $m077_e = function ($v) use ($mysqli) {
                 return $v === null || $v === '' ? 'NULL' : "'" . mysqli_real_escape_string($mysqli, (string) $v) . "'";
             };
+            // ITFlow's name and created time can't be empty (an old part with no name stopped the first runs here - every part after it stayed behind)
+            $m077_name = trim((string) $m077_p['name']);
+            if ($m077_name === '' && intval($m077_p['product_id']) > 0) {
+                $m077_name = trim((string) (mysqli_fetch_row(mysqli_query($mysqli, "SELECT product_name FROM products WHERE product_id = " . intval($m077_p['product_id'])))[0] ?? ''));
+            }
+            $m077_name = $m077_name !== '' ? $m077_name : ($m077_source === 'other' ? 'Purchase' : 'Part');
+            if (empty($m077_p['created_at']) || strpos((string) $m077_p['created_at'], '0000') === 0) {
+                $m077_p['created_at'] = date('Y-m-d H:i:s');
+            }
+            try {
             mysqli_query($mysqli, "INSERT INTO ticket_parts SET ticket_part_ticket_id = " . intval($m077_p['ticket_id']) . ", ticket_part_product_id = " . intval($m077_p['product_id']) . ",
-                ticket_part_name = " . $m077_e(mb_substr((string) $m077_p['name'], 0, 200)) . ", ticket_part_description = " . $m077_e($m077_p['description']) . ",
+                ticket_part_name = " . $m077_e(mb_substr($m077_name, 0, 200)) . ", ticket_part_description = " . $m077_e($m077_p['description']) . ",
                 ticket_part_quantity = " . round((float) $m077_p['quantity'], 2) . ", ticket_part_price = " . round((float) $m077_p['unit_price'], 2) . ",
                 ticket_part_asset_id = " . intval($m077_p['asset_id']) . ", ticket_part_billable = " . ($m077_cancelled && !$m077_billed ? 0 : 1) . ",
                 ticket_part_invoice_id = " . intval($m077_p['invoice_id']) . ", ticket_part_invoice_item_id = " . intval($m077_p['invoice_item_id']) . ",
                 ticket_part_stock_taken = " . ($m077_billed ? $m077_took : 0) . ",
                 ticket_part_created_by = " . intval($m077_p['created_by']) . ", ticket_part_created_at = " . $m077_e($m077_p['created_at']));
             $m077_new = intval(mysqli_insert_id($mysqli));
+            } catch (Throwable $m077_ex) {
+                $m077_new = 0;
+                $m077_failed[] = intval($m077_p['part_id']) . ' (' . $m077_ex->getMessage() . ')';
+            }
             if (!$m077_new) {
+                $m077_blocked = true;
                 continue;
             }
             mysqli_query($mysqli, "INSERT INTO mit_ticket_part_extras SET ticket_part_id = $m077_new, source = '$m077_source', order_item_id = " . intval($m077_p['proc_item_id']) . ",
                 unit_cost = " . ($m077_p['unit_cost'] === null ? 'NULL' : round((float) $m077_p['unit_cost'], 2)) . ", old_part_id = " . intval($m077_p['part_id']));
             $m077_copied++;
-            mysqli_query($mysqli, "INSERT INTO mit_settings SET setting_name = 'ticket_parts_moved_through', setting_value = '" . intval($m077_p['part_id']) . "'
-                ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)");
+            if (!$m077_blocked) {
+                mysqli_query($mysqli, "INSERT INTO mit_settings SET setting_name = 'ticket_parts_moved_through', setting_value = '" . intval($m077_p['part_id']) . "'
+                    ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)");
+            }
             // A purchase paid back on payroll points at its part: the new one (negative until the run ends, so ids can't cross)
             if ($m077_table('mit_reimbursements')) {
                 mysqli_query($mysqli, "UPDATE mit_reimbursements SET part_id = -$m077_new WHERE part_id = " . intval($m077_p['part_id']));
@@ -113,10 +134,14 @@ if ($m077_table('ticket_parts')) {
         if ($m077_table('mit_reimbursements')) {
             mysqli_query($mysqli, "UPDATE mit_reimbursements SET part_id = -part_id WHERE part_id < 0");
         }
+        if ($m077_failed) {
+            // Not stopped by them - the rest are copied; these are tried again on the next run (the consistency check lists them meanwhile)
+            mysqli_query($mysqli, "INSERT INTO logs SET log_type = 'App', log_action = 'Error', log_description = '" . mysqli_real_escape_string($mysqli, 'Database update M077 could not copy old ticket part(s) ' . mb_substr(implode(', ', $m077_failed), 0, 900)) . "', log_ip = '', log_user_agent = '', log_user_id = 0");
+        }
         if ($m077_copied) {
             mysqli_query($mysqli, "INSERT INTO logs SET log_type = 'Settings', log_action = 'Edit', log_description = 'Database update M077 moved $m077_copied ticket part(s) to ITFlow\\'s parts ($m077_returned put back on the shelf until billed)', log_ip = '', log_user_agent = '', log_user_id = 0");
         }
     }
 }
 
-unset($m077_through, $m077_taken, $m077_ledger, $m077_took, $m077_key, $m077_table, $m077_orders, $m077_result, $m077_copied, $m077_returned, $m077_p, $m077_source, $m077_billed, $m077_cancelled, $m077_e, $m077_new);
+unset($m077_failed, $m077_blocked, $m077_name, $m077_ex, $m077_through, $m077_taken, $m077_ledger, $m077_took, $m077_key, $m077_table, $m077_orders, $m077_result, $m077_copied, $m077_returned, $m077_p, $m077_source, $m077_billed, $m077_cancelled, $m077_e, $m077_new);

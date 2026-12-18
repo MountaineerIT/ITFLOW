@@ -63,6 +63,7 @@ hook	admin/post/users.php	mit_employment	2
 hook	admin/post/users.php	mit_zone	2
 hook	admin/rmm_providers.php	mitNinjaRmmRow	2
 hook	admin/settings.php	mitSettingsSummaries	2
+hook	admin/settings_calendar_sync.php	mit_calendar_sync_card	2
 hook	admin/settings_invoice.php	mit_usage_card	1
 hook	admin/settings_mail.php	mit_m365_card	1
 hook	admin/settings_purchase_order.php	mitNotificationSections	2
@@ -605,6 +606,7 @@ ours	admin/database_updates/mountaineerit/M078.php
 ours	admin/database_updates/mountaineerit/M079.php
 ours	admin/database_updates_mountaineerit.php
 ours	admin/includes/mit_calendar_card.php
+ours	admin/includes/mit_calendar_sync_card.php
 ours	admin/includes/mit_changelog_card.php
 ours	admin/includes/mit_feedback_card.php
 ours	admin/includes/mit_m365_card.php
@@ -642,6 +644,7 @@ ours	agent/js/mit_diagrams.js
 ours	agent/js/mit_dispatch.js
 ours	agent/js/mit_feedback.js
 ours	agent/js/mit_ninjaone.js
+ours	agent/js/mit_qbo_batch.js
 ours	agent/js/mit_schedule_notify.js
 ours	agent/js/mit_ticket_linked.js
 ours	agent/js/mit_ticket_menu.js

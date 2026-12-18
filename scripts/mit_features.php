@@ -119,7 +119,7 @@ return [
     ],
     'outlook_m365' => [
         'name' => 'Microsoft 365 app (certificate), Graph mail, sign-in, the calendar-only app ITFlow\'s Calendar Sync signs in with',
-        'files' => ['tests/mocks/ms/*', 'functions/mit_m365.php', 'functions/mit_m365_signin.php', 'admin/includes/mit_m365_card.php', 'admin/includes/mit_m365_signin_card.php', 'admin/post/mit_m365.php'],
+        'files' => ['tests/mocks/ms/*', 'functions/mit_m365.php', 'functions/mit_m365_signin.php', 'admin/includes/mit_m365_card.php', 'admin/includes/mit_m365_signin_card.php', 'admin/includes/mit_calendar_sync_card.php', 'admin/post/mit_m365.php'],
         'tests' => ['tests/scenarios/scenario-calendar-sync-cert.php', 'tests/scenarios/scenario-dev-mode-mail.php', 'tests/scenarios/scenario-m365-hooks.php', 'tests/scenarios/scenario-m365-signin.php', 'tests/scenarios/scenario-parser-boards.php', 'tests/smoke/82-m365-mail-settings.spec.js', 'tests/smoke/79-platform-pages.spec.js', 'tests/scenarios/scenario-sched-booking.php'],
         'assumes' => [
             'Mail OAuth settings (config_mail_oauth_*) and the token flow in functions/request.php httpFormPost / admin/post/settings_mail.php.',
@@ -224,7 +224,7 @@ return [
     ],
     'procurement' => [
         'name' => 'Procurement on ITFlow\'s Purchasing, and our add-ons to ITFlow\'s ticket parts (to order / on hand, our cost)',
-        'files' => ['functions/mit_procurement*.php', 'functions/mit_ticket_parts.php', 'agent/mit_unbilled_parts.php', 'agent/modals/mit_procurement/*.php', 'agent/post/mit_procurement*.php', 'cron/mit_procurement_tidy.php', 'functions/mit_to_bill.php'],
+        'files' => ['functions/mit_procurement*.php', 'functions/mit_ticket_parts.php', 'scripts/mit_parts_check.php', 'agent/mit_unbilled_parts.php', 'agent/modals/mit_procurement/*.php', 'agent/post/mit_procurement*.php', 'cron/mit_procurement_tidy.php', 'functions/mit_to_bill.php'],
         'tests' => ['tests/smoke/62-procurement-roles.spec.js', 'tests/smoke/63-parts-and-invoice-orders.spec.js', 'tests/smoke/60-quote-pricing.spec.js', 'tests/smoke/37-po-project.spec.js', 'tests/scenarios/scenario-procurement-*.php', 'tests/scenarios/scenario-ticket-part-extras.php', 'tests/scenarios/scenario-contract-terms.php'],
         'assumes' => [
             'Stock moves through ITFlow\'s productStockMove / product_stock (productStockShortfall, productStockReturnInvoice).',
