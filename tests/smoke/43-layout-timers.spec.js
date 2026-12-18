@@ -140,6 +140,33 @@ test('client header: each tag once', async ({ page }) => {
     await expectClean(page, errors);
 });
 
+// Emailed replies fold only the email they quote (ITFlow's foldQuotes in agent/ticket.php - a plain fix): the parser wraps the whole email
+// in one block under "Email from: ... :-", and the quote's start climbed to it, so the client's own words went behind the ••• too.
+test('email replies: only the quoted email folds', async ({ page }) => {
+    const errors = watch(page);
+    const wrap = (inner) => `<i>Email from: client@example.com at 2026-12-17 09:00:00:-</i> <br><br><div style='line-height:1.5;'>${inner}</div>`;
+    const replies = [
+        wrap('<div class="WordSection1"><p>OUTLOOK-OWN the printer works now</p><div><p>On Dec 15, 2026, at 9:00 AM, Support wrote:</p><p>OUTLOOK-OLD did you restart it</p></div></div>'),
+        wrap('<div dir="ltr">GMAIL-OWN thanks for the fix</div><div class="gmail_quote"><div>On Tue, Dec 15, 2026 at 9:00 AM Support wrote:</div><blockquote>GMAIL-OLD try this</blockquote></div>'),
+        wrap('<div class="gmail_quote"><div>On Tue, Dec 15, 2026 at 9:00 AM Support wrote:</div><blockquote>ONLY-QUOTE nothing typed above</blockquote></div>'),
+    ];
+    for (const html of replies) {
+        db.run(`INSERT INTO ticket_replies SET ticket_reply = ${db.q(html)}, ticket_reply_type = 'Client', ticket_reply_by = 0, ticket_reply_ticket_id = ${made.tickets[1]}`);
+    }
+    await visit(page, ticketPage(1), errors);
+    for (const own of ['OUTLOOK-OWN', 'GMAIL-OWN']) {
+        await expect(page.locator('.ticket-msg-body', { hasText: own }).getByText(own), `${own}: their words show`).toBeVisible();
+    }
+    for (const old of ['OUTLOOK-OLD', 'GMAIL-OLD']) {
+        await expect(page.locator('.ticket-msg-body').getByText(old), `${old}: the quote is put away`).toBeHidden();
+    }
+    await expect(page.locator('.ticket-msg-body').getByText('ONLY-QUOTE'), 'nothing typed above the quote: the message stays open').toBeVisible();
+    const outlook = page.locator('.ticket-msg-body', { hasText: 'OUTLOOK-OWN' });
+    await outlook.locator('.ticket-msg-quote-toggle').click();
+    await expect(page.locator('.ticket-msg-body').getByText('OUTLOOK-OLD'), '••• shows the quote').toBeVisible();
+    await expectClean(page, errors);
+});
+
 // The ticket's ⋮ menu in groups with a search box (agent/js/mit_ticket_menu.js, the user's choice 26.12.12.1): ITFlow's items moved
 // under headings, Print / Copy / Shortcuts as an icon row that still works, typing filters, Enter runs the one left, Escape clears.
 test('ticket menu: groups, an icon row and Find an action', async ({ page }) => {

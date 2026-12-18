@@ -3293,6 +3293,23 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
      * than about a screenful shows its start, with Show more.
      */
     const quoteStarts = '.gmail_quote, .gmail_extra, blockquote[type="cite"], #divRplyFwdMsg, #appendonsend, .moz-cite-prefix, #mail-editor-reference-message-container, .yahoo_quoted';
+    // Something to read (text or a picture) among an element's earlier siblings
+    function shownBefore(el) {
+        for (let sib = el.previousSibling; sib; sib = sib.previousSibling) {
+            if ((sib.textContent || '').trim() !== '' || (sib.nodeType === 1 && sib.querySelector && (sib.matches('img') || sib.querySelector('img')))) {
+                return true;
+            }
+        }
+        return false;
+    }
+    // What they wrote above the quote - leaving out the parser's "Email from: ... :-" line; nothing = the message stays open
+    function writtenBefore(body, start) {
+        const range = document.createRange();
+        range.setStart(body, 0);
+        range.setEndBefore(start);
+        const text = range.toString().replace(/^\s*Email from:[\s\S]*?:-/, '').trim();
+        return text !== '' || !!range.cloneContents().querySelector('img');
+    }
     function foldQuotes() {
         document.querySelectorAll('.ticket-msg-body:not([data-quote-checked])').forEach(function (body) {
             body.dataset.quoteChecked = '1';
@@ -3302,25 +3319,27 @@ if (isset($ticket_is_open) && empty($ticket_closed_at)) { ?>
                     return el.children.length < 3 && /^\s*On .{6,200} wrote:\s*$/.test(el.textContent);
                 }) || null;
             }
-            // From the start of the quote to the end of the message - climbing to a child of the body itself
-            while (start && start.parentElement !== body) {
+            // From the start of the quote to the end of what holds it - climbing only while nothing they wrote comes before it
+            // there. The email parser wraps the whole email in one block under its "Email from: ... :-" line, so climbing to a
+            // child of the body put the reply itself away with the quote.
+            while (start && start.parentElement !== body && !shownBefore(start)) {
                 start = start.parentElement;
             }
-            if (start && start !== body.firstElementChild) {
+            if (start && writtenBefore(body, start)) {
+                const host = start.parentElement;
                 const quoted = document.createElement('div');
                 quoted.className = 'ticket-msg-quoted';
                 quoted.hidden = true;
-                while (start.nextSibling) {
-                    quoted.appendChild(start.nextSibling);
+                host.insertBefore(quoted, start);
+                while (quoted.nextSibling) {
+                    quoted.appendChild(quoted.nextSibling);
                 }
-                quoted.insertBefore(start, quoted.firstChild);
                 const toggle = document.createElement('button');
                 toggle.type = 'button';
                 toggle.className = 'ticket-msg-quote-toggle';
                 toggle.title = 'Show the email it replied to';
                 toggle.innerHTML = '<i class="fas fa-ellipsis-h"></i>';
-                body.appendChild(toggle);
-                body.appendChild(quoted);
+                host.insertBefore(toggle, quoted);
             }
         });
     }

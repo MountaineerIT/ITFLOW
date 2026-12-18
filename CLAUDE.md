@@ -257,6 +257,10 @@ model: see DEPLOYMENT.md.
   "Sent" (`billingPaymentReceiptSend`, Add Payment's bulk receipt, invoiceBulkRun Mark Paid); `scenario-receipt-history.php`. Left as ITFlow's on
   purpose: saving Microsoft 365 / Google mail empties the SMTP / IMAP server fields - those providers always use their own fixed servers
   (cron/mail_queue.php), and old values left there once sent the token to the old server.
+  26.12.12.1 (Dec 17, the user's report - a client's emailed reply showed only its "Email from" line, the rest behind •••): `agent/ticket.php`
+  foldQuotes climbs from a quote's start only while nothing readable comes before it (`shownBefore`), and folds nothing when no text / picture
+  precedes the quote but the parser's "Email from: ... :-" line (`writtenBefore`) - the parser wraps the whole email in one block, so climbing to
+  a child of the body put the reply itself away. In ITFlow's master too. Smoke: "email replies" test of 43.
   These fixes carry no "Mountaineer IT" marker (they are plain bug fixes, meant to match upstream's
   eventual fix) - find them with `git log`.
   When an upstream release fixes the same thing, resolve conflicts in favour of upstream.
