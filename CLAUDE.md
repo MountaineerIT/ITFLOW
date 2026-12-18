@@ -2110,7 +2110,14 @@ model: see DEPLOYMENT.md.
     clears `mit_order_item_links` ticket ids of deleted tickets. A payroll purchase put on Parts by someone without Sales edit is billed at its cost
     (ticketPartSave drops their typed price) - the user's choice. Beta ran the first M077 before these fixes: M079 takes off what it put back beyond
     what the old ledger shows taken ('adjusted' move "Ticket <ref> - M079: put back in M077 but never taken") and fills ticket_part_stock_taken for
-    migrated billed stock parts still at 0 (nothing to do where the fixed M077 ran; scenario `scenario-m079.php`). The user's choices after the pass
+    migrated billed stock parts still at 0 (nothing to do where the fixed M077 ran; scenario `scenario-m079.php`). Production (Dec 18, 26.12.12.3 - the user's report: some parts gone
+    after the update): ITFlow's ticket_part_name is NOT NULL and M077 turned an empty old name into NULL, so the first part with no name threw, M077
+    stopped there (not recorded - M078 / M079 not run either) and every later part stayed in mit_ticket_parts. M077 now names it after its product
+    (else "Part" / "Purchase"), fills a missing created time, catches a failed INSERT (App Logs Error) and holds the cursor
+    (ticket_parts_moved_through) behind it so the next run tries it again; the next `update_cli.php --update_db` copies the rest. Read-only
+    `scripts/mit_parts_check.php [TCK-n | --all]` lists each old part's new part, or why it isn't shown (not copied, ticket with no client,
+    Accounting off). Scenario: the no-name part in scenario-ticket-part-extras. To Bill (ITFlow's Unbilled Time) lists a part only once its
+    ticket is resolved / closed, as ticket time - our old To Bill listed every part not billed. The user's choices after the pass
     (Dec 17): a part on a purchase order keeps its quantity and product - `mitPartEditProblem` (one guarded line in ITFlow's ticketPartSave after the
     quantity is read; the window makes them read-only); someone changed to Salaried comes off the California rules (`mitTsEmploymentSet` - our old
     rule, switched on again in Timesheets > People; ITFlow's timesheetCaOn looks only at contractors); work done before a zone change stays dated by

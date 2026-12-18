@@ -224,7 +224,7 @@ return [
     ],
     'procurement' => [
         'name' => 'Procurement on ITFlow\'s Purchasing, and our add-ons to ITFlow\'s ticket parts (to order / on hand, our cost)',
-        'files' => ['functions/mit_procurement*.php', 'functions/mit_ticket_parts.php', 'agent/mit_unbilled_parts.php', 'agent/modals/mit_procurement/*.php', 'agent/post/mit_procurement*.php', 'cron/mit_procurement_tidy.php', 'functions/mit_to_bill.php'],
+        'files' => ['functions/mit_procurement*.php', 'functions/mit_ticket_parts.php', 'scripts/mit_parts_check.php', 'agent/mit_unbilled_parts.php', 'agent/modals/mit_procurement/*.php', 'agent/post/mit_procurement*.php', 'cron/mit_procurement_tidy.php', 'functions/mit_to_bill.php'],
         'tests' => ['tests/smoke/62-procurement-roles.spec.js', 'tests/smoke/63-parts-and-invoice-orders.spec.js', 'tests/smoke/60-quote-pricing.spec.js', 'tests/smoke/37-po-project.spec.js', 'tests/scenarios/scenario-procurement-*.php', 'tests/scenarios/scenario-ticket-part-extras.php', 'tests/scenarios/scenario-contract-terms.php'],
         'assumes' => [
             'Stock moves through ITFlow\'s productStockMove / product_stock (productStockShortfall, productStockReturnInvoice).',
