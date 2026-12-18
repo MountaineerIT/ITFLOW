@@ -71,18 +71,64 @@ if (isset($_POST['mit_qbo_batch_send'])) {
     enforceUserPermission('module_sales');
     enforceUserPermission('module_financial', 2);
 
+    // Without the page's script: as many as fit in 40 s, then the rest on the next press (agent/js/mit_qbo_batch.js sends in steps)
     $batch_id = intval($_POST['batch_id'] ?? 0);
+    session_write_close(); // the person's other pages don't wait on this one
+    ignore_user_abort(true);
+    @set_time_limit(180);
     try {
-        [$sent, $failed] = mitQboBatchSend($batch_id);
+        [$sent, $failed, $left] = mitQboBatchSend($batch_id, 0, 40);
         $message = "$sent invoice" . ($sent === 1 ? '' : 's') . ' sent to QuickBooks Online.';
         if ($failed) {
             $message .= ' ' . count($failed) . ' failed - see the reasons below and send again once fixed.';
         }
-        flashAlert($message, $failed ? ($sent ? 'warning' : 'error') : 'success');
+        if ($left) {
+            $message .= " $left still to send - press Send again.";
+        }
+        $type = $failed ? ($sent ? 'warning' : 'error') : ($left ? 'warning' : 'success');
     } catch (Throwable $e) {
-        flashAlert(escapeHtml($e->getMessage()), 'error');
+        $message = escapeHtml($e->getMessage());
+        $type = 'error';
     }
+    session_start();
+    flashAlert($message, $type);
     redirect("mit_qbo_batch.php?batch_id=$batch_id");
+}
+
+// One step of sending a batch from its page (agent/js/mit_qbo_batch.js): invoices after entry `after` for about 20 s. JSON.
+if (isset($_POST['mit_qbo_batch_send_step'])) {
+
+    header('Content-Type: application/json');
+    validateCSRFToken();
+    enforceUserPermission('module_sales');
+    enforceUserPermission('module_financial', 2);
+
+    $batch_id = intval($_POST['batch_id'] ?? 0);
+    session_write_close();
+    ignore_user_abort(true); // a step the browser stopped waiting for still finishes - the next one carries on after it
+    @set_time_limit(180);
+    try {
+        [$sent, $failed, $left, $last] = mitQboBatchSend($batch_id, intval($_POST['after'] ?? 0), 20);
+    } catch (Throwable $e) {
+        $busy = stripos($e->getMessage(), 'already being sent') !== false;
+        http_response_code($busy ? 409 : 400);
+        echo json_encode(['error' => $e->getMessage(), 'busy' => $busy]);
+        exit;
+    }
+    $list = [];
+    foreach ($failed as $invoice => $why) {
+        $list[] = ['invoice' => (string) $invoice, 'why' => (string) $why];
+    }
+    if ($left === 0) {
+        // Done: the page reloads onto this message (what the whole run did, as the browser counted it)
+        $all_sent = intval($_POST['sent_before'] ?? 0) + $sent;
+        $all_failed = intval($_POST['failed_before'] ?? 0) + count($failed);
+        session_start();
+        flashAlert("$all_sent invoice" . ($all_sent === 1 ? '' : 's') . ' sent to QuickBooks Online.'
+            . ($all_failed ? " $all_failed failed - see the reasons below and send again once fixed." : ''), $all_failed ? ($all_sent ? 'warning' : 'error') : 'success');
+    }
+    echo json_encode(['sent' => $sent, 'failed' => $list, 'left' => $left, 'last' => $last, 'done' => $left === 0]);
+    exit;
 }
 
 if (isset($_POST['mit_qbo_entry_remove'])) {

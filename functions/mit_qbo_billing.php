@@ -626,10 +626,16 @@ function mitQboSendEntry(array $entry, array $items, $email) {
     return '';
 }
 
-/** Send a batch: every waiting or failed invoice in it. Returns [sent, failed => [invoice => why]]. */
-function mitQboBatchSend($batch_id) {
+/**
+ * Send a batch: its waiting or failed invoices, in entry order. Returns [sent, failed => [invoice => why], left, last entry id].
+ * $after: only entries after this one (the browser sends a batch a step at a time - a failed one is not tried again in the same
+ * run); $budget: seconds - no new invoice is started once they have passed (0 = all of them). Each invoice is two or three calls
+ * to QuickBooks, about a second each, so 25 in one request ran past a proxy's limit (nginx 60 s, Cloudflare 100 s).
+ */
+function mitQboBatchSend($batch_id, $after = 0, $budget = 0) {
     global $mysqli, $session_user_id, $session_name;
     $batch_id = intval($batch_id);
+    $after = intval($after);
     $batch = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT * FROM mit_qbo_batches WHERE batch_id = $batch_id"));
     if (!$batch) {
         throw new RuntimeException('That batch does not exist.');
@@ -637,27 +643,39 @@ function mitQboBatchSend($batch_id) {
     if (!mitLock("qbo_batch_$batch_id", 5)) {
         throw new RuntimeException('This batch is already being sent.');
     }
+    $started = microtime(true);
     $sent = 0;
     $failed = [];
+    $last = $after;
+    $todo = "e.batch_id = $batch_id AND e.entry_status IN ('queued', 'failed')" . clientScopeSql('invoices.invoice_client_id');
     try {
         $items = mitQboList('items', true); // fresh - an item made inactive in QuickBooks since must not be used
         $result = mysqli_query($mysqli, "SELECT e.*, invoice_prefix, invoice_number FROM mit_qbo_batch_invoices e JOIN invoices ON invoices.invoice_id = e.invoice_id
-            WHERE e.batch_id = $batch_id AND e.entry_status IN ('queued', 'failed')" . clientScopeSql('invoices.invoice_client_id') . " ORDER BY e.entry_id");
+            WHERE $todo AND e.entry_id > $after ORDER BY e.entry_id");
         while ($entry = mysqli_fetch_assoc($result)) {
+            if ($budget > 0 && $last > $after && microtime(true) - $started >= $budget) {
+                break; // at least one sent each step, so a run always moves on
+            }
             $why = mitQboSendEntry($entry, $items, intval($batch['batch_email']) === 1);
+            $last = intval($entry['entry_id']);
             if ($why === '') {
                 $sent++;
             } else {
                 $failed[$entry['invoice_prefix'] . $entry['invoice_number']] = $why;
             }
         }
+        $left = intval(mysqli_fetch_row(mysqli_query($mysqli, "SELECT COUNT(*) FROM mit_qbo_batch_invoices e JOIN invoices ON invoices.invoice_id = e.invoice_id
+            WHERE $todo AND e.entry_id > $last"))[0] ?? 0);
         mysqli_query($mysqli, "UPDATE mit_qbo_batches SET sent_by = " . intval($session_user_id) . ", sent_at = NOW() WHERE batch_id = $batch_id");
         mitQboBatchRestatus($batch_id);
     } finally {
         mitUnlock("qbo_batch_$batch_id");
     }
-    logAudit('Invoice', 'Edit', escapeSql(stripslashes($session_name)) . " sent QuickBooks batch " . escapeSql($batch['batch_name']) . " ($sent sent, " . count($failed) . ' failed)');
-    return [$sent, $failed];
+    if ($sent || $failed) {
+        logAudit('Invoice', 'Edit', escapeSql(stripslashes($session_name)) . " sent QuickBooks batch " . escapeSql($batch['batch_name']) . " ($sent sent, " . count($failed) . ' failed'
+            . ($left ? ", $left still to send" : '') . ')');
+    }
+    return [$sent, $failed, $left, $last];
 }
 
 /**

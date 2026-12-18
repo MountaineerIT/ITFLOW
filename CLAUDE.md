@@ -903,6 +903,15 @@ model: see DEPLOYMENT.md.
   (refused while batched; a STANDARD term moves invoice_due to date + days at once, history line; date-driven ones follow QuickBooks after the
   send). QuickBooks' terms kept a day in `mit_settings` qbo_terms_cache (`mitQboTermsCached`; every live `mitQboTerms()` refreshes it).
   Scenario: last part of `scenario-qbo-terms.php`; smoke: last test of `91-qbo-accounts.spec.js`.
+  Sending a batch in steps (Dec 17, 26.12.12.1 - the user's report: about 25 invoices at once timed out - each invoice is two or three calls
+  to QuickBooks of about a second, all in one request, past the proxy's limit): `mitQboBatchSend($batch_id, $after = 0, $budget = 0)` starts no
+  new invoice once $budget seconds passed and returns [sent, failed, left, last entry id]; entries after `$after` only, so a failed one is not
+  tried again in the same run. The batch page's form (`form[data-mit-qbo-send]`) is sent by `agent/js/mit_qbo_batch.js` a step at a time
+  (POST `mit_qbo_batch_send_step` in agent/post/mit_qbo.php - JSON, 20 s, session closed, ignore_user_abort; a busy batch answers 409 and the
+  page waits; a dropped answer is sent again from the last cursor - an invoice already in QuickBooks is never made twice), with a progress bar
+  (`[data-mit-qbo-send-progress]`), and the last step flashes the whole run's totals before the page reloads. Without the script the button
+  sends what fits in 40 s and says how many are left. The stand-in's `/_slow?ms=` delays its API answers. Scenario `scenario-qbo-batch-steps.php`,
+  smoke: "a big batch" test of 10.
 - Usage billing (Oct 2026, step 4 of the billing plan; step 5 = source connectors reporting through its API): `functions/mit_usage.php`
   (ours, required from `functions.php`). Tables M032: `mit_usage_lines` (a recurring invoice line billed by a count - source
   manual / api / tag, usage name `line_metric` - tag lines "tag:<id>" -, optional minimum; FK recurring_invoice_items /

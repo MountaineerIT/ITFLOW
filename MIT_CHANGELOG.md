@@ -29,6 +29,7 @@ CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to
 - Fixed: the client bar at the top of a client's pages (tickets, assets ...) showed the client's tags twice - a line left over from the 26.12.10 update.
 - Fixed: a client's emailed reply showed only its "Email from" line, with what they wrote hidden behind the ••• button - now only the earlier email they quoted is put away there.
 - Pictures in a client's email (a logo, a screenshot linked from another site) show straight away on the ticket - no more "Show Pictures" bar.
+- QuickBooks batches: sending a big batch no longer times out - the page sends the invoices a few at a time with a progress bar, and your other ITFlow tabs keep working while it runs.
 ## 26.12.10.4 - 2026-12-15
 - Employment is back on the user's account: Admin > Users > New / Edit has Hourly / Salaried / Contractor and "Keeps a timesheet" again (since 26.12.9 they were only in Admin > Timesheets > People). An admin sets their own in Account > Preferences. Both edit the same details as Timesheets > People.
 - California rules put back as before 26.12.9: hourly techs had come over with them off (or, switched on again in Timesheets > People, from that day only - so earlier days had no Work times). They start again from the day they first went in; people set off, salaried people not set on and contractors are left alone. Timesheets > People now starts the "from" date at the pay period's first day instead of today, and a new hourly user (or one changed to Hourly) goes on the rules as before.
