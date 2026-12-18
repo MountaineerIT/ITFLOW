@@ -96,6 +96,34 @@ test('read tick: kept when the live page draws the request again after a note, r
     await expectClean(page, errors);
 });
 
+// ITFlow's Linked box shows only its filled tabs (agent/js/mit_ticket_linked.js, the user's choice 26.12.12.1 - eight labelled tabs
+// crowded the side column): nothing linked = only the + and a line; a linked document = just Documents, open; a kind picked from the +
+// opens its tab after the live redraw.
+test('linked box: only the tabs with something in them', async ({ page }) => {
+    const errors = watch(page);
+    await visit(page, ticketPage(1), errors);
+    const card = page.locator('#ticketLinked');
+    await expect(card.locator('.ticket-linked-plus'), 'the + is there').toBeVisible();
+    await expect(card.locator('.ticket-linked-tabs > [data-linked-tab]:visible'), 'no empty tabs').toHaveCount(0);
+    await expect(card.locator('[data-mit-linked-none]'), 'a line pointing at the +').toBeVisible();
+    await expect(card.locator('[data-linked-pane]:visible'), 'no empty pane').toHaveCount(0);
+    expect(await card.locator('.ticket-linked-tabs > [data-linked-tab]').count(), 'ITFlow still drew every kind (hidden)').toBeGreaterThan(2);
+
+    db.run(`INSERT INTO documents SET document_name = ${db.q(smokeName('linked doc'))}, document_content = '<p>x</p>', document_content_raw = 'x', document_client_id = ${made.clientId}, document_created_by = 1`);
+    made.documentId = Number(db.value(`SELECT MAX(document_id) FROM documents WHERE document_client_id = ${made.clientId}`));
+    db.run(`INSERT INTO ticket_documents SET ticket_id = ${made.tickets[1]}, document_id = ${made.documentId}`);
+    await visit(page, ticketPage(1), errors);
+    const shown = card.locator('.ticket-linked-tabs > [data-linked-tab]:visible');
+    await expect(shown, 'one tab').toHaveCount(1);
+    await expect(shown.first()).toHaveAttribute('data-linked-tab', 'document');
+    await expect(shown.first()).toHaveClass(/active/);
+    await expect(card.locator('[data-linked-pane="document"]'), 'its list shows').toBeVisible();
+    await expect(card.locator('[data-mit-linked-none]')).toHaveCount(0);
+    const box = await shown.first().boundingBox();
+    expect(box.width, 'the tab takes its own width, not the whole strip').toBeLessThan(140);
+    await expectClean(page, errors);
+});
+
 test.afterAll(async () => {
     db.run("DELETE FROM mit_user_preferences WHERE preference = 'ticket.read' AND user_id = 1");
     if (made.read !== null) {
@@ -105,6 +133,10 @@ test.afterAll(async () => {
     db.run(`DELETE FROM ticket_replies WHERE ticket_reply_ticket_id IN (${ids})`);
     db.run(`DELETE FROM ticket_history WHERE ticket_history_ticket_id IN (${ids})`);
     db.run(`DELETE FROM mit_ticket_boards WHERE ticket_id IN (${ids})`);
+    db.run(`DELETE FROM ticket_documents WHERE ticket_id IN (${ids})`);
+    if (made.documentId) {
+        db.run(`DELETE FROM documents WHERE document_id = ${made.documentId}`);
+    }
     db.run(`DELETE FROM tickets WHERE ticket_id IN (${ids})`);
     if (made.clientId) {
         db.run(`DELETE FROM clients WHERE client_id = ${made.clientId}`);

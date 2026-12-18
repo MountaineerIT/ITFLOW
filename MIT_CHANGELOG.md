@@ -24,6 +24,7 @@ CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to
 - New Diagram is a button beside Upload on the Files page (ITFlow took away the menu it was in).
 - An invoice in a QuickBooks batch can't have ticket parts billed onto it from any of ITFlow's places (the ticket's Invoice window, Add Unbilled Work, Unbilled Time).
 
+- The ticket page's Linked box shows only the tabs with something in them (Assets, Documents, Tickets ...) instead of all eight; everything is still linked from its + menu, and the kind you pick opens.
 ## 26.12.10.4 - 2026-12-15
 - Employment is back on the user's account: Admin > Users > New / Edit has Hourly / Salaried / Contractor and "Keeps a timesheet" again (since 26.12.9 they were only in Admin > Timesheets > People). An admin sets their own in Account > Preferences. Both edit the same details as Timesheets > People.
 - California rules put back as before 26.12.9: hourly techs had come over with them off (or, switched on again in Timesheets > People, from that day only - so earlier days had no Work times). They start again from the day they first went in; people set off, salaried people not set on and contractors are left alone. Timesheets > People now starts the "from" date at the pay period's first day instead of today, and a new hourly user (or one changed to Hourly) goes on the rules as before.

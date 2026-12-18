@@ -2102,6 +2102,10 @@ model: see DEPLOYMENT.md.
     opening on Public note / Internal note for an Internal ticket (`internal` in window.mitTicketRead; clicked on `load`, after ITFlow's script -
     ITFlow's own comment says no public default - the user confirmed Dec 17: keep ours, "smoother"). Both are applied again on ITFlow's `ticket:refreshed` (the live page redraws the request) and the box reopens after `ticket:reply-sent`; `agent/js/mit_ninjaone.js` re-runs on `ticket:refreshed` too. mitAjax scope only read / unread. Our Mileage & purchases card is
     its own card again (`[data-mit-reimb-card]`, nothing when empty - ITFlow's Trips are a tab). Smoke 43.
+  - The Linked box (ITFlow's `#ticketLinked` - eight labelled tabs crowded the side column; the user's choice, Dec 17) shows only its filled tabs:
+    `agent/js/mit_ticket_linked.js` + a few CSS lines, both from mitTicketLayoutHtml (no line in ITFlow's file) - a tab without ITFlow's
+    `.ticket-linked-tab-count` is hidden, the strip becomes flex (`data-mit-linked-shown`), nothing linked = only the + and `[data-mit-linked-none]`;
+    a kind picked from the + menu opens its tab after the live redraw (ticket:refreshed). Smoke: "linked box" test of 43.
   - Pickers: SLA and Category are ITFlow's (`quickPick('sla'|'category')`, ticketQuickSet - which refuses an SLA on a project ticket itself);
     functions/mit_ticket_picks.php keeps only `mit_board`. Smoke 15.
   - Logos: ITFlow's - M078 copies mit_settings brand_app_logo into companies.company_logo_dark when that is empty; mitBrand* functions,

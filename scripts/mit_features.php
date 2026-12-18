@@ -177,7 +177,7 @@ return [
     ],
     'ticket_page' => [
         'name' => 'Ticket page: Read tick, timers, list views, Resolve - no response (the layout retired in 26.12.12 - ITFlow\'s thread page)',
-        'files' => ['functions/mit_ticket_layout.php', 'agent/js/mit_ticket_read.js', 'includes/mit_timers_nav.php', 'functions/mit_list_views.php', 'admin/post/mit_no_response_settings.php'],
+        'files' => ['functions/mit_ticket_layout.php', 'agent/js/mit_ticket_read.js', 'agent/js/mit_ticket_linked.js', 'includes/mit_timers_nav.php', 'functions/mit_list_views.php', 'admin/post/mit_no_response_settings.php'],
         'tests' => ['tests/smoke/43-layout-timers.spec.js', 'tests/smoke/23-bulk-toolbar.spec.js', 'tests/smoke/24-no-response.spec.js', 'tests/smoke/03-our-features.spec.js', 'tests/scenarios/scenario-no-response.php'],
         'assumes' => [
             'ITFlow 26.12.12\'s ticket page shows the request as the first message of a thread: .ticket-msg-request with .ticket-msg-head / .ticket-msg-body / .ticket-msg-files.',

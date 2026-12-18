@@ -8,7 +8,8 @@
  * chose (26.12.12.1) to retire it and keep only the Read tick (agent/js/mit_ticket_read.js). Saved layouts are left in place, unused.
  */
 
-/** The ticket page's script line (one line in agent/ticket.php): the Read tick and the NinjaOne buttons beside its assets. */
+/** The ticket page's script line (one line in agent/ticket.php): the Read tick, the Linked box showing only its filled tabs
+ * (agent/js/mit_ticket_linked.js) and the NinjaOne buttons beside its assets. */
 function mitTicketLayoutHtml() {
     global $session_user_id, $ticket_id, $ticket;
     $config = [
@@ -20,6 +21,11 @@ function mitTicketLayoutHtml() {
     ];
     return '<script>window.mitTicketRead = ' . json_encode($config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';</script>'
         . '<script src="' . mitAsset('/agent/js/mit_ticket_read.js') . '"></script>'
+        . '<script src="' . mitAsset('/agent/js/mit_ticket_linked.js') . '"></script>'
+        . '<style>.ticket-linked-tabs[data-mit-linked-shown] { display: flex; }'
+        . '.ticket-linked-tabs[data-mit-linked-shown] > [data-linked-tab][hidden] { display: none; }'
+        . '.ticket-linked-tabs[data-mit-linked-shown] > .ticket-linked-tab { flex: 0 1 auto; padding-inline: .65rem; font-size: .72rem; letter-spacing: 0; }'
+        . '.ticket-linked-tabs[data-mit-linked-shown] > .ticket-linked-plus { margin-left: auto; flex: 0 0 2.6rem; }</style>'
         . (function_exists('mitNinjaPageScript') ? mitNinjaPageScript() : '');
 }
 
