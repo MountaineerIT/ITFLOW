@@ -774,7 +774,7 @@ function mitBoardEscalateMenuItem(array $ticket) {
         return '';
     }
     return '<a class="dropdown-item ajax-modal" href="#" data-modal-url="modals/mit_board/board_move.php?escalate=1&ticket_id=' . intval($ticket['ticket_id']) . '">'
-        . '<i class="fas fa-fw fa-level-up-alt me-2"></i>Escalate to another board</a>';
+        . '<i class="fas fa-fw fa-level-up-alt text-secondary me-2"></i>Escalate to another board</a>';
 }
 
 /** New Ticket: the Board field - Automatic (the routing rules) or a board. */

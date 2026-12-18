@@ -9,7 +9,7 @@
  */
 
 /** The ticket page's script line (one line in agent/ticket.php): the Read tick, the Linked box showing only its filled tabs
- * (agent/js/mit_ticket_linked.js) and the NinjaOne buttons beside its assets. */
+ * (agent/js/mit_ticket_linked.js), the ⋮ menu in groups with a search box (agent/js/mit_ticket_menu.js) and the NinjaOne buttons beside its assets. */
 function mitTicketLayoutHtml() {
     global $session_user_id, $ticket_id, $ticket;
     $config = [
@@ -22,10 +22,22 @@ function mitTicketLayoutHtml() {
     return '<script>window.mitTicketRead = ' . json_encode($config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';</script>'
         . '<script src="' . mitAsset('/agent/js/mit_ticket_read.js') . '"></script>'
         . '<script src="' . mitAsset('/agent/js/mit_ticket_linked.js') . '"></script>'
+        . '<script src="' . mitAsset('/agent/js/mit_ticket_menu.js') . '"></script>'
         . '<style>.ticket-linked-tabs[data-mit-linked-shown] { display: flex; }'
         . '.ticket-linked-tabs[data-mit-linked-shown] > [data-linked-tab][hidden] { display: none; }'
         . '.ticket-linked-tabs[data-mit-linked-shown] > .ticket-linked-tab { flex: 0 1 auto; padding-inline: .65rem; font-size: .72rem; letter-spacing: 0; }'
-        . '.ticket-linked-tabs[data-mit-linked-shown] > .ticket-linked-plus { margin-left: auto; flex: 0 0 2.6rem; }</style>'
+        . '.ticket-linked-tabs[data-mit-linked-shown] > .ticket-linked-plus { margin-left: auto; flex: 0 0 2.6rem; }'
+        . '.dropdown-menu[data-mit-menu] { min-width: 17rem; padding-top: .35rem; }'
+        . '.mit-menu-search { padding: .1rem .6rem .4rem; }'
+        . '.mit-menu-row { display: flex; gap: .15rem; padding: 0 .45rem .25rem; border-bottom: 1px solid var(--bs-border-color-translucent); margin-bottom: .15rem; }'
+        . '.mit-menu-row > .mit-menu-icon { width: auto; flex: 1 1 0; display: flex; justify-content: center; padding: .4rem 0; border-radius: .375rem; font-size: 0; }'
+        . '.mit-menu-row > .mit-menu-icon > i { font-size: 1rem; margin: 0 !important; }'
+        . '.mit-menu-row > .mit-menu-icon > :not(i) { display: none; }'
+        . '.mit-menu-filtering .mit-menu-row { display: block; border: 0; padding: 0; margin: 0; }'
+        . '.mit-menu-filtering .mit-menu-row > .mit-menu-icon { display: block; font-size: inherit; padding: var(--bs-dropdown-item-padding-y) var(--bs-dropdown-item-padding-x); border-radius: 0; }'
+        . '.mit-menu-filtering .mit-menu-row > .mit-menu-icon > i { font-size: inherit; margin-right: .5rem !important; }'
+        . '.mit-menu-row > .mit-menu-icon[hidden], .dropdown-menu[data-mit-menu] [hidden] { display: none !important; }'
+        . '.dropdown-header.mit-menu-head { font-size: .68rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; text-align: left; padding: .45rem 1rem .15rem; }</style>'
         . (function_exists('mitNinjaPageScript') ? mitNinjaPageScript() : '');
 }
 

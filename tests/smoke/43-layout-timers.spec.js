@@ -124,6 +124,44 @@ test('linked box: only the tabs with something in them', async ({ page }) => {
     await expectClean(page, errors);
 });
 
+// The ticket's ⋮ menu in groups with a search box (agent/js/mit_ticket_menu.js, the user's choice 26.12.12.1): ITFlow's items moved
+// under headings, Print / Copy / Shortcuts as an icon row that still works, typing filters, Enter runs the one left, Escape clears.
+test('ticket menu: groups, an icon row and Find an action', async ({ page }) => {
+    const errors = watch(page);
+    await visit(page, ticketPage(0), errors);
+    await page.locator('.ticket-actions button[title="More actions"]').click();
+    const menu = page.locator('.ticket-actions .dropdown-menu[data-mit-menu]');
+    await expect(menu, 'organized').toBeVisible();
+    await expect(menu.locator('[data-mit-menu-find]'), 'the search box has the focus').toBeFocused();
+    await expect(menu.locator('[data-mit-menu-row] .mit-menu-icon'), 'print, copy number, copy link, shortcuts').toHaveCount(4);
+    for (const group of ['ticket', 'add', 'move']) {
+        await expect(menu.locator(`[data-mit-menu-group="${group}"]`), `a ${group} heading`).toBeVisible();
+    }
+    await expect(menu.locator('[data-mit-menu-in="move"]', { hasText: 'Merge into Another Ticket' })).toHaveCount(1);
+    await expect(menu.locator('[data-mit-menu-in="move"]', { hasText: 'Escalate to another board' }), 'ours placed too').toHaveCount(1);
+    await expect(menu.locator('[data-mit-menu-in="other"]'), 'nothing left unplaced').toHaveCount(0);
+
+    await page.keyboard.type('merge');
+    await expect(menu.locator('.dropdown-item:visible'), 'only Merge left').toHaveCount(1);
+    await expect(menu.locator('[data-mit-menu-group="ticket"]'), 'empty headings hide').toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(menu.locator('[data-mit-menu-find]'), 'Escape clears first').toHaveValue('');
+    await expect(menu, 'and keeps the menu open').toBeVisible();
+    await expect(menu.locator('[data-mit-menu-in]:visible')).not.toHaveCount(1);
+
+    await page.keyboard.type('merge');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.modal.show'), 'Enter opened the Merge window').toContainText(/Merge/);
+    await page.locator('.modal.show [data-bs-dismiss="modal"]').first().click();
+    await expect(page.locator('.modal.show')).toHaveCount(0);
+
+    await page.locator('.ticket-actions button[title="More actions"]').click();
+    await expect(menu.locator('[data-mit-menu-find]'), 'cleared when it shut').toHaveValue('');
+    await menu.locator('[data-mit-menu-row] [data-bs-target="#ticketShortcuts"]').click();
+    await expect(page.locator('#ticketShortcuts'), 'the icon row still works').toBeVisible();
+    await expectClean(page, errors);
+});
+
 test.afterAll(async () => {
     db.run("DELETE FROM mit_user_preferences WHERE preference = 'ticket.read' AND user_id = 1");
     if (made.read !== null) {

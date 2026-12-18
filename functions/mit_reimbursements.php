@@ -323,7 +323,7 @@ function mitReimbMenuItem(array $ticket, $can_edit) {
         return '';
     }
     return '<a class="dropdown-item ajax-modal" href="#" data-mit-reimb-menu data-modal-url="/agent/modals/mit_reimburse/reimburse.php?ticket_id=' . intval($ticket['ticket_id'])
-        . '&kind=purchase"><i class="fas fa-fw fa-shopping-bag me-2"></i>Add a purchase</a>';
+        . '&kind=purchase"><i class="fas fa-fw fa-shopping-bag text-secondary me-2"></i>Add a purchase</a>';
 }
 
 /** ITFlow's own mileage rate (Admin > Trips), 0 when not set or not there. */

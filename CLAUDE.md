@@ -2106,6 +2106,12 @@ model: see DEPLOYMENT.md.
     `agent/js/mit_ticket_linked.js` + a few CSS lines, both from mitTicketLayoutHtml (no line in ITFlow's file) - a tab without ITFlow's
     `.ticket-linked-tab-count` is hidden, the strip becomes flex (`data-mit-linked-shown`), nothing linked = only the + and `[data-mit-linked-none]`;
     a kind picked from the + menu opens its tab after the live redraw (ticket:refreshed). Smoke: "linked box" test of 43.
+  - The ⋮ menu (ITFlow's `.ticket-actions .dropdown-menu`, 22 entries - the user's choice, Dec 17) in groups with a search box: `agent/js/mit_ticket_menu.js`
+    (+ CSS, from mitTicketLayoutHtml) moves ITFlow's own items - never rebuilt - under headings Ticket / Add / AI / Move & copy / Billing (placed by
+    marker: data attribute, link or icon - GROUPS in the script; one it doesn't know goes under "More", `[data-mit-menu-in="other"]`), Print / Copy
+    number / Copy link / Shortcuts as an icon row (`[data-mit-menu-row]`), Delete last. "Find an action" (`[data-mit-menu-find]`, focused on open
+    except on touch screens) filters label + title, Enter runs the first left, Escape clears first (capture-phase keydown, before Bootstrap's).
+    Re-check GROUPS when ITFlow changes the menu's icons. Smoke: "ticket menu" test of 43.
   - Pickers: SLA and Category are ITFlow's (`quickPick('sla'|'category')`, ticketQuickSet - which refuses an SLA on a project ticket itself);
     functions/mit_ticket_picks.php keeps only `mit_board`. Smoke 15.
   - Logos: ITFlow's - M078 copies mit_settings brand_app_logo into companies.company_logo_dark when that is empty; mitBrand* functions,
