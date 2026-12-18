@@ -90,6 +90,13 @@ try {
     $salary = $mk('salary', "pay_type = 'salary'", "timesheet_person_pay_type = 'salary'");          // salaried, not set: stays off
     $contractor = $mk('contractor', null, "timesheet_person_pay_type = 'contractor'");                // a contractor now: stays off
     $earlier = $mk('earlier', null, "timesheet_person_pay_type = 'hourly', timesheet_person_california_from = '1999-06-01'"); // earlier already: kept
+    // M076 works on every person of the install, not only the ones made here: everyone else is put back as they were after it (it left the
+    // test install's admin and others on California rules from 2026-01-01)
+    $others_were = [];
+    $result = mysqli_query($mysqli, "SELECT timesheet_person_user_id, timesheet_person_california_from FROM timesheet_people");
+    while ($r = mysqli_fetch_row($result)) {
+        $others_were[intval($r[0])] = $r[1];
+    }
     include dirname(__DIR__, 2) . '/admin/database_updates/mountaineerit/M076.php';
     $ca = function ($id) {
         return scenarioValue("SELECT timesheet_person_california_from FROM timesheet_people WHERE timesheet_person_user_id = $id");
@@ -123,6 +130,20 @@ try {
         mysqli_query($mysqli, "DELETE FROM timesheets WHERE timesheet_id = $made");
     }
 } finally {
+    if (isset($others_were)) {
+        $result = mysqli_query($mysqli, "SELECT timesheet_person_user_id FROM timesheet_people");
+        while ($r = mysqli_fetch_row($result)) {
+            $id = intval($r[0]);
+            if (in_array($id, $made_users ?? [], true)) {
+                continue;
+            }
+            if (!array_key_exists($id, $others_were)) {
+                mysqli_query($mysqli, "DELETE FROM timesheet_people WHERE timesheet_person_user_id = $id");
+            } else {
+                mysqli_query($mysqli, "UPDATE timesheet_people SET timesheet_person_california_from = " . ($others_were[$id] === null ? 'NULL' : "'" . escapeSql($others_were[$id]) . "'") . " WHERE timesheet_person_user_id = $id");
+            }
+        }
+    }
     if (isset($ca_start_was)) {
         $ca_start_was === null ? mitDeleteSetting('ts_ca_start') : mitSetSetting('ts_ca_start', $ca_start_was);
     }

@@ -80,4 +80,6 @@
     }
     // Asset windows load their content later
     document.addEventListener('shown.bs.modal', run);
+    // The ticket page draws its parts again after each change (agent/js/ticket_live.js)
+    document.addEventListener('ticket:refreshed', run);
 })();

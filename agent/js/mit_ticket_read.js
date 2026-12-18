@@ -10,15 +10,56 @@
     // The reply box opens ready to type, on Public note (Internal note on an Internal ticket) - ITFlow starts it shut with nothing
     // picked. Kept from the retired layout script (the user's choice, 26.10). Clicking the choice lets ITFlow's own script open the box.
     // (ITFlow's own page script, further down, sets up the box - so after the page has loaded.)
-    window.addEventListener('load', function () {
+    // A reply sent from the live page (agent/js/ticket_live.js) shuts the box; it opens again for the next one, as the page loaded
+    // again used to.
+    function openReply() {
         const replyType = document.getElementById(cfg.internal ? 'public_reply_type_opt0' : 'public_reply_type_opt1');
-        if (replyType && !replyType.disabled && !document.querySelector('input[name="public_reply_type"]:checked')) {
+        if (replyType && !replyType.disabled && document.contains(replyType) && !document.querySelector('input[name="public_reply_type"]:checked')) {
             replyType.click();
         }
+    }
+    window.addEventListener('load', function () {
+        openReply();
+        const form = document.getElementById('ticketReplyForm');
+        if (form) {
+            form.addEventListener('ticket:reply-sent', function () {
+                // ITFlow's own handler shuts it (a Bootstrap collapse) - opened once that is done, or a show mid-way is ignored
+                const composer = document.getElementById('replyComposer');
+                let done = false;
+                const open = function () {
+                    if (!done) {
+                        done = true;
+                        openReply();
+                    }
+                };
+                if (composer) {
+                    composer.addEventListener('hidden.bs.collapse', open, { once: true });
+                }
+                setTimeout(open, composer && composer.classList.contains('show') || composer && composer.classList.contains('collapsing') ? 1000 : 50);
+            });
+        }
     });
+    // ITFlow's live page (agent/js/ticket_live.js) draws the request again after anything done on the ticket - the tick goes on
+    // again then, read or not as the fresh page says (an edited request comes back unread).
+    document.addEventListener('ticket:refreshed', function (e) {
+        const fresh = e.detail && e.detail.fresh;
+        let next = null;
+        if (fresh) {
+            fresh.querySelectorAll('script:not([src])').forEach(function (script) {
+                const m = /window\.mitTicketRead = (\{.*?\});/.exec(script.textContent);
+                if (m) {
+                    try { next = JSON.parse(m[1]); } catch (err) {}
+                }
+            });
+        }
+        attach(next || cfg);
+    });
+    attach(cfg);
+
+    function attach(cfg) {
     const msg = document.querySelector('.ticket-msg-request');
     const head = msg && msg.querySelector('.ticket-msg-head');
-    if (!msg || !head || !cfg.ticketId) {
+    if (!msg || !head || !cfg.ticketId || head.querySelector('[data-mit-ticket-read]')) {
         return;
     }
     const parts = msg.querySelectorAll('.ticket-msg-body, .ticket-msg-files');
@@ -50,4 +91,5 @@
             alert('Read could not be saved - please try again.');
         });
     });
+    }
 })();

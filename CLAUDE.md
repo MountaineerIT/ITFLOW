@@ -2085,10 +2085,16 @@ model: see DEPLOYMENT.md.
     LineGone. Receiving / undo, client move, profit (`COALESCE(unit_cost, product_cost)`), QuickBooks line categories, consistency, API
     (`mitApiPartSave`) and payroll purchases (an ITFlow part, source other) read ticket_parts + extras. `mit_ticket_parts` stays one release, unread.
     Scenario `scenario-ticket-part-extras.php` (add-ons + M077), smoke 06 / 63.
+    Functional pass (Dec 17): M077 puts back only what the ledger shows our old parts took for that ticket and product ("Used on ticket <ref>" /
+    "Returned from ticket <ref>..." moves - a part added while its product kept no stock count took nothing), records what a billed part took in
+    ITFlow's `ticket_part_stock_taken` (its line has no product - `mitPartBillProductId` / `mitPartWritesOffStock` then never take it again), treats a
+    part "billed" on a line that no longer exists as to bill, and never copies a part twice (`mit_settings` ticket_parts_moved_through). `mitProcTidy`
+    clears `mit_order_item_links` ticket ids of deleted tickets. A payroll purchase put on Parts by someone without Sales edit is billed at its cost
+    (ticketPartSave drops their typed price). Beta ran the first M077 before these fixes.
   - Ticket layout retired (agent/js/mit_ticket_layout.js gone); kept in `agent/js/mit_ticket_read.js` (from mitTicketLayoutHtml): the Read tick in
     `.ticket-msg-request .ticket-msg-head` (`[data-mit-ticket-read]`, `#mitTicketRead`, mit_user_preferences ticket.read "t<id>"), and the reply box
     opening on Public note / Internal note for an Internal ticket (`internal` in window.mitTicketRead; clicked on `load`, after ITFlow's script -
-    ITFlow's own comment says no public default - the user confirmed Dec 17: keep ours, "smoother"). mitAjax scope only read / unread. Our Mileage & purchases card is
+    ITFlow's own comment says no public default - the user confirmed Dec 17: keep ours, "smoother"). Both are applied again on ITFlow's `ticket:refreshed` (the live page redraws the request) and the box reopens after `ticket:reply-sent`; `agent/js/mit_ninjaone.js` re-runs on `ticket:refreshed` too. mitAjax scope only read / unread. Our Mileage & purchases card is
     its own card again (`[data-mit-reimb-card]`, nothing when empty - ITFlow's Trips are a tab). Smoke 43.
   - Pickers: SLA and Category are ITFlow's (`quickPick('sla'|'category')`, ticketQuickSet - which refuses an SLA on a project ticket itself);
     functions/mit_ticket_picks.php keeps only `mit_board`. Smoke 15.
@@ -2100,6 +2106,8 @@ model: see DEPLOYMENT.md.
   - ITFlow renamed dashboardSlaBreachedSql() to ticketSlaBreachedSql() (the dashboard's "Your boards" card was a fatal error, MSP Align's
     Past SLA tile quietly went, the Board Performance report broke) - fixed; `scripts/mit_function_check.php` (in mit_verify.sh) now fails on any
     call or function_exists guard in our files naming a function defined nowhere. The impact report did not flag it.
+  - Scenarios run against `ITFLOW_ROOT` (or the install path given as the argument) - else the MAIN test install (/var/www/itflow), whatever folder they
+    are started from; a tester on a copy must pass it.
   - Tests: helpers.js `submit()` waits for the live POST's answer on the ticket page; the fixture switches Purchasing and project tickets apart on
     (a new install has them off); tests/mocks/install.php opens /var/tmp/itflow_mocks to Apache. `scenario-billing-chain.php` has skipped since
     26.12.9 (mitDiscountReady / mitMinimumReady went with ITFlow's discounts) - to rewrite on ITFlow's.

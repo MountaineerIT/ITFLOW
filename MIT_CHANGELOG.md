@@ -11,6 +11,10 @@ CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to
   - CCs at the ticket's vendor and "waiting on the vendor", the people on a ticket, quotes signed online.
   - Logos: a square logo and a version of each logo for a dark background; Company Details in tabs.
 - Our ticket parts moved onto ITFlow's (the user's choice). Every part already on a ticket comes over with its price, quantity, asset and invoice. What ours adds stays, in ITFlow's Parts window: "Comes from" - from stock, to order (it goes on Purchasing's To Order list and shows where its order is) or on hand - and our cost for Client Profitability. A part to order or on hand is billed without taking stock off the shelf. Stock that our parts took when they were added but not yet billed is put back, because ITFlow takes it when the part is billed.
+- Only stock that a part really took off the shelf is put back when parts move over (a part added before its product counted stock took none), and a part already billed is never taken off the shelf a second time if its invoice line is deleted and it is billed again.
+- After a note or any change on the ticket page, the Read tick, the reply box's Public note and the NinjaOne buttons stay (ITFlow's page now redraws in place).
+- A purchase added to a ticket's parts by a tech who can't set prices is billed at what it cost (it came out with no price).
+- The daily purchasing tidy-up clears order links to deleted tickets.
 - Our separate To Bill parts list and the ticket's Parts box are gone - ITFlow's Unbilled Time and Parts tab do the same now. The old Unbilled Parts address still opens Unbilled Time.
 - Customize layout is retired - ITFlow's rebuilt ticket page has its own layout (the user's choice). Kept: the Read tick, now in the request's header, and the reply box opening on Public note (Internal note on an Internal ticket).
 - SLA and Category use ITFlow's own in-place pickers now; our Board picker and Escalate stay.

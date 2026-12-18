@@ -20,11 +20,28 @@ try {
         exit(0);
     }
     // Every skip before the test user is made (exit() inside try skips finally - the user was left behind)
+    // The newest settled period - early in a period that is the one before last (mitReimbRecordEnded looks 4 back); it skipped there before
     $last = timesheetPeriodShift(timesheetPeriodFor(), -1);
     $wait = timesheetSettings()['lock_days'] ?: 7;
+    for ($i = 0; $i < 2 && date('Y-m-d') <= date('Y-m-d', strtotime($last['end'] . " +$wait days")); $i++) {
+        $last = timesheetPeriodShift($last, -1);
+    }
     if (date('Y-m-d') <= date('Y-m-d', strtotime($last['end'] . " +$wait days"))) {
         echo "  skip - the last period has not settled yet\n";
         exit(0);
+    }
+    // mitReimbRecordEnded pays everyone's settled periods: everyone else's are marked done first (and the marks taken off again), so the
+    // install's own people are neither paid nor marked "paid through payroll" by this test
+    $held_keys = [];
+    $p = timesheetPeriodShift(timesheetPeriodFor(), -1);
+    for ($i = 0; $i < 4; $i++, $p = timesheetPeriodShift($p, -1)) {
+        foreach (array_keys(timesheetUsers(timesheetUsersWithActivity($p['start'], $p['end']))) as $other) { // as mitReimbRecordEnded picks them
+            $key = 'ts_payroll_closed_' . intval($other) . '_' . $p['start'];
+            if (mitSetting($key, '') === '') {
+                mitSetSetting($key, 'scenario');
+                $held_keys[] = $key;
+            }
+        }
     }
     mysqli_query($mysqli, "INSERT INTO users SET user_name = 'ZZ No Approval', user_email = 'zz-noappr@example.invalid', user_password = 'x', user_type = 1, user_status = 1, user_role_id = 2");
     $U = mysqli_insert_id($mysqli);
@@ -57,6 +74,7 @@ try {
     if (!empty($U)) {
         $GLOBALS['mit_reimb_undoing'] = true;
         mysqli_query($mysqli, "DELETE FROM expenses WHERE expense_id IN (SELECT reimbursement_expense_id FROM reimbursements WHERE reimbursement_user_id = $U)");
+        mysqli_query($mysqli, "DELETE FROM mit_settings WHERE setting_name IN (SELECT CONCAT('ts_payroll_made_', reimbursement_id) FROM reimbursements WHERE reimbursement_user_id = $U)");
         mysqli_query($mysqli, "DELETE FROM reimbursements WHERE reimbursement_user_id = $U");
         mysqli_query($mysqli, "DELETE FROM expenses WHERE expense_paid_by = $U");
         mysqli_query($mysqli, "DELETE FROM trips WHERE trip_user_id = $U");
@@ -65,6 +83,9 @@ try {
         }
         mysqli_query($mysqli, "DELETE FROM mit_settings WHERE setting_name LIKE 'ts_payroll_closed_{$U}_%'");
         mysqli_query($mysqli, "DELETE FROM users WHERE user_id = $U");
+    }
+    foreach ($held_keys ?? [] as $key) {
+        mitDeleteSetting($key);
     }
     $restore();
 }

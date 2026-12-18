@@ -296,7 +296,7 @@ function mitReimbPayrollUndo($user_id, array $period, $sheet_id) {
                 if (!reimbursementDelete($id, $error)) {
                     return "Its payroll reimbursement stays - $error";
                 }
-                mitSetSetting("ts_payroll_made_$id", '');
+                function_exists('mitDeleteSetting') ? mitDeleteSetting("ts_payroll_made_$id") : mitSetSetting("ts_payroll_made_$id", ''); // forgotten, not left behind empty
                 // Paid before 26.10.143, when the made ones were not remembered: the mileage expenses with trips on them, as then
                 if (!is_array($made)) {
                     $made = array_values(array_filter($expense_ids, function ($expense_id) use ($mysqli) {
@@ -885,6 +885,9 @@ function mitReimbSave(array $ticket, ?array $row, array $post, array $files) {
             $part_id = ticketPartSave($ticket_id, ['name' => mb_substr($description, 0, 200), 'quantity' => '1', 'price' => number_format(max(0, $price), 2, '.', ''),
                 'description' => 'Bought' . ($vendor !== '' ? " at $vendor" : '') . " by " . (getFieldById('users', $user_id, 'user_name') ?: 'the agent') . ' - reimbursed'], 0, $part_error);
             if ($part_id) {
+                // ITFlow drops a price typed by someone who may not price parts (ticketPartCanPrice) - the part then waits with none; ours is billed
+                // at what it cost, as before 26.12.12 (the price is the reimbursed amount, not a choice)
+                mysqli_query($mysqli, "UPDATE ticket_parts SET ticket_part_price = " . round($amount, 2) . " WHERE ticket_part_id = " . intval($part_id) . " AND ticket_part_price IS NULL");
                 mysqli_query($mysqli, "INSERT INTO mit_ticket_part_extras SET ticket_part_id = " . intval($part_id) . ", source = 'other', unit_cost = $amount ON DUPLICATE KEY UPDATE source = 'other', unit_cost = VALUES(unit_cost)");
                 mysqli_query($mysqli, "UPDATE mit_reimbursements SET part_id = " . intval($part_id) . " WHERE reimb_id = $reimb_id");
                 $note = ' It is on the ticket\'s Parts to bill.';

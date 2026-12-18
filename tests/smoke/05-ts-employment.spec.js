@@ -93,6 +93,8 @@ test('a timesheet says when this computer is on another time zone, and Admin > U
     test.skip(!db.val("SHOW COLUMNS FROM user_settings LIKE 'user_config_timezone'"), 'ITFlow\'s own time zones not here');
     const user = Number(db.val("SELECT user_id FROM users WHERE user_email = 'tech@test.test'"));
     const zoneBefore = db.val(`SELECT user_config_timezone FROM user_settings WHERE user_id = ${user}`);
+    // Our zone history (mit_ts_zone_changes) records the save below: taken off again with it, or the tech's timesheet stays on Tokyo
+    const lastChange = db.val("SHOW TABLES LIKE 'mit_ts_zone_changes'") ? Number(db.val('SELECT COALESCE(MAX(change_id), 0) FROM mit_ts_zone_changes')) : null;
     const use = testInfo.project.use;
     try {
         db.exec(`UPDATE user_settings SET user_config_timezone = NULL WHERE user_id = ${user}`);
@@ -121,5 +123,8 @@ test('a timesheet says when this computer is on another time zone, and Admin > U
         await expectClean(page, errors);
     } finally {
         db.exec(`UPDATE user_settings SET user_config_timezone = ${zoneBefore ? db.q(zoneBefore) : 'NULL'} WHERE user_id = ${user}`);
+        if (lastChange !== null) {
+            db.exec(`DELETE FROM mit_ts_zone_changes WHERE user_id = ${user} AND change_id > ${lastChange}`);
+        }
     }
 });

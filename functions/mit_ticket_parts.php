@@ -149,16 +149,26 @@ function mitPartAfterSave($part_id, array $post) {
     return $note;
 }
 
-/** ITFlow's ticketPartsBillInvoice (one line): a part bought for the ticket or on hand is billed without its product, so no stock comes off the shelf. */
+/**
+ * ITFlow's ticketPartsBillInvoice (one line): a part bought for the ticket or on hand is billed without its product, so no stock comes off
+ * the shelf. So is one that already took its stock (ticket_part_stock_taken - a part of ours billed before M077 whose invoice line was
+ * deleted: our old parts took the shelf when added, and that line carried no product to give it back).
+ */
 function mitPartBillProductId(array $part, $product_id) {
     if (!$product_id || !mitPartExtrasReady()) {
         return $product_id;
     }
+    if ((float) ($part['ticket_part_stock_taken'] ?? 0) > 0) {
+        return 0;
+    }
     return mitPartExtra($part['ticket_part_id'])['source'] === 'stock' ? $product_id : 0;
 }
 
-/** ITFlow's ticketPartWriteOff (one line): only a part from stock is written off the shelf. */
+/** ITFlow's ticketPartWriteOff (one line): only a part from stock is written off the shelf - and not one that took its stock already (above). */
 function mitPartWritesOffStock(array $part) {
+    if (mitPartExtrasReady() && (float) ($part['ticket_part_stock_taken'] ?? 0) > 0) {
+        return false;
+    }
     return !mitPartExtrasReady() || mitPartExtra($part['ticket_part_id'])['source'] === 'stock';
 }
 

@@ -410,6 +410,13 @@ function mitProcTidy() {
     if ($cleared > 0) {
         $log[] = "Cleared $cleared link(s) to deleted invoices or invoice lines";
     }
+    // Links to a ticket that was deleted (its parts went with it - ITFlow's ticket_parts; a waiting item was cancelled above): cleared the
+    // same way. The link keeps source 'ticket', so what is still to arrive is not put on the shelf (mitProcReceiveNoShelf).
+    mysqli_query($mysqli, "UPDATE mit_order_item_links x SET x.ticket_id = 0
+        WHERE x.ticket_id > 0 AND NOT EXISTS (SELECT 1 FROM tickets t WHERE t.ticket_id = x.ticket_id)");
+    if (($n = mysqli_affected_rows($mysqli)) > 0) {
+        $log[] = "Cleared $n link(s) to deleted tickets";
+    }
     return $log;
 }
 

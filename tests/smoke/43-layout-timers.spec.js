@@ -66,6 +66,36 @@ test('read tick: folds the request away, kept after a reload, opens again when t
     await expectClean(page, errors);
 });
 
+// ITFlow 26.12.12 sends the ticket page's forms without reloading (agent/js/ticket_live.js) and draws the request again: the Read
+// tick must come back with it, still folding the request, and the reply box opens again on Public note for the next reply.
+test('read tick: kept when the live page draws the request again after a note, reply box open again', async ({ page }) => {
+    const { sent, fillForm } = require('./helpers');
+    const errors = watch(page);
+    await visit(page, ticketPage(1), errors);
+    const tick = page.locator('.ticket-msg-request [data-mit-ticket-read] input');
+    await expect(page.locator('#public_reply_type_opt1'), 'opens on Public note').toBeChecked();
+    const saved = page.waitForResponse((r) => r.url().includes('/agent/ajax.php') && r.request().method() === 'POST');
+    await tick.check();
+    await saved;
+    await page.click('label[for=public_reply_type_opt0]');
+    await page.locator('#replyComposer.show').waitFor(); // ITFlow refuses a send while the box is still opening
+    const form = page.locator('form:has(#replyComposer)');
+    await fillForm(form, { ticket_reply: 'Read tick live note' });
+    const wait = await sent(page);
+    await Promise.all([wait.done, form.evaluate((f) => {
+        window.tinymce && window.tinymce.triggerSave();
+        f.dataset.noTimeOk = '1'; // no "No time on this reply" question
+        f.requestSubmit(f.querySelector('#ticket_add_reply'));
+    })]);
+    await expect(page.locator('.ticket-work'), 'the note is on the page').toContainText('Read tick live note');
+    await expect(page.locator('.ticket-msg-request [data-mit-ticket-read]'), 'the Read tick drawn again, once').toHaveCount(1);
+    await expect(tick, 'still ticked').toBeChecked();
+    await expect(page.locator('.ticket-msg-request .ticket-msg-body'), 'still folded').toBeHidden();
+    await expect(page.locator('#public_reply_type_opt1'), 'the reply box open again on Public note').toBeChecked();
+    await expect(page.locator('#replyComposer.show')).toHaveCount(1);
+    await expectClean(page, errors);
+});
+
 test.afterAll(async () => {
     db.run("DELETE FROM mit_user_preferences WHERE preference = 'ticket.read' AND user_id = 1");
     if (made.read !== null) {
