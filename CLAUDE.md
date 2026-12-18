@@ -2158,6 +2158,13 @@ model: see DEPLOYMENT.md.
   - Tests: helpers.js `submit()` waits for the live POST's answer on the ticket page; the fixture switches Purchasing and project tickets apart on
     (a new install has them off); tests/mocks/install.php opens /var/tmp/itflow_mocks to Apache. `scenario-billing-chain.php` has skipped since
     26.12.9 (mitDiscountReady / mitMinimumReady went with ITFlow's discounts) - to rewrite on ITFlow's.
+- ITFlow 26.12.13 (Dec 18, 26.12.13.1 - master, 14 commits; database 4.8.6 -> 4.8.7: asset label settings): one reply bar under the reply box
+  (time, when it was worked, Send), after-hours time billed by each note's start / end on its own line (contract_billing / contractHoursDraw split a
+  ticket's business and after-hours time - our zero-time and renewal fixes untouched), asset labels (functions/asset_label.php), pictures copied from a web
+  page kept with the ticket (ticket_pictures - our mitRemoteImagesShown line still first in ticketRemoteImagesHold), port VLANs, forwarded subjects,
+  Twilio. Impact report: no clash; its "logo" overlap was the asset labels' setting. One conflict, agent/ticket.php: ITFlow's new #workTimes markup with
+  our `mitReplyViewNow` data-now kept. Test fix: smoke 10's big-batch invoices are now removed in its afterAll (they stayed "sent", and the reset
+  stand-in hands their QuickBooks ids out again - scenario-qbo-flow's payment check then read the wrong entry; never possible against real QuickBooks).
 - More kinds of file (Dec 18, 26.12.12.4 - the user's report: a .m4a couldn't go into Files): `functions/mit_upload_types.php` (ours) - `MIT_UPLOAD_EXTENSIONS`
   (audio, video, pictures, documents, device settings / certificates, archives, and what each of ITFlow's lists only had on the other), required at the top
   of ITFlow's `functions/files.php` and spread into both TICKET_ATTACHMENT_EXTENSIONS and fileUploadExtensions() (one line each) - so the reply box,
