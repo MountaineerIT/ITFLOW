@@ -36,9 +36,7 @@ $vendor_id = assetClientOwnedId('vendor', $_GET['vendor_id'] ?? 0, $client_id);
 $link_name = $asset_id ? $asset['name'] : ($contact_id ? getFieldById('contacts', $contact_id, 'contact_name') : ($software_id ? $software['name'] : ($location_id ? getFieldById('locations', $location_id, 'location_name') : ($vendor_id ? getFieldById('vendors', $vendor_id, 'vendor_name') : ''))));
 
 // The extensions agent/post/file.php accepts - offered to the picker so the wrong kind is never chosen
-$upload_extensions = ['jpg', 'jpeg', 'gif', 'png', 'webp', 'pdf', 'txt', 'md', 'markdown', 'doc', 'docx', 'odt', 'csv', 'xls', 'xlsx', 'ods',
-    'pptx', 'odp', 'zip', 'tar', 'gz', 'msg', 'json', 'wav', 'mp3', 'ogg', 'mov', 'mp4', 'av1', 'ovpn', 'cfg', 'ps1', 'vsdx',
-    'drawio', 'pfx', 'pages', 'numbers', 'unf', 'unifi', 'key', 'stk', 'bat', 'swb'];
+$upload_extensions = fileUploadExtensions();
 
 ob_start();
 

@@ -3,6 +3,8 @@
 // Filesystem and embedded-image helpers
 // Split from the former monolithic functions.php
 
+require_once __DIR__ . '/mit_upload_types.php'; // Mountaineer IT: more kinds of file for tickets and Files (MIT_UPLOAD_EXTENSIONS)
+
 
 /** What a file attached to a ticket can be - by its extension. Canned responses' files too. */
 const TICKET_ATTACHMENT_EXTENSIONS = [
@@ -11,7 +13,8 @@ const TICKET_ATTACHMENT_EXTENSIONS = [
     'xml', 'msg', 'json', 'wav', 'mp3', 'ogg', 'mov', 'mp4', 'av1', 'ovpn',
     // Phone photos, scans, forwarded emails, macro workbooks, older slides, rich text and logs - the
     // email parser took .xlsm on a list of its own, and now takes this one (cron/ticket_email_parser.php)
-    'heic', 'heif', 'tif', 'tiff', 'eml', 'xlsm', 'ppt', 'rtf', 'log'
+    'heic', 'heif', 'tif', 'tiff', 'eml', 'xlsm', 'ppt', 'rtf', 'log',
+    ...MIT_UPLOAD_EXTENSIONS // Mountaineer IT: more kinds of file (functions/mit_upload_types.php)
 ];
 
 /** A file input's accept list for ticket files - ".jpg, .jpeg, ..." from TICKET_ATTACHMENT_EXTENSIONS, raw. */
@@ -607,7 +610,8 @@ function fileUploadExtensions() {
         'odt', 'csv', 'xls', 'xlsx', 'ods', 'pptx', 'odp', 'zip', 'tar', 'gz',
         'msg', 'json', 'wav', 'mp3', 'ogg', 'mov', 'mp4', 'av1', 'ovpn',
         'cfg', 'ps1', 'vsdx', 'drawio', 'pfx', 'pages', 'numbers', 'unf', 'unifi',
-        'key', 'bat', 'stk', 'swb'
+        'key', 'bat', 'stk', 'swb',
+        ...MIT_UPLOAD_EXTENSIONS // Mountaineer IT: more kinds of file (functions/mit_upload_types.php)
     ];
 }
 

@@ -60,3 +60,30 @@ test('ticket and calendar-entry quick looks fit a short screen, the middle scrol
     }
     expect(errors).toEqual([]);
 });
+
+// An email's own black text (Outlook writes style="color: black") is made readable in the quick look in dark mode, as on the ticket page -
+// the quick look is ITFlow's .prettyContent with js/pretty_content.js (26.12.12.4; it showed black on the dark window).
+test('in dark mode an email\'s black text is readable in the ticket quick look', async ({ page }) => {
+    const errors = watch(page);
+    const user = Number(one("SELECT user_id FROM users WHERE user_email = 'admin@mountaineerit.test'"));
+    const dark = one(`SELECT user_config_theme_dark FROM user_settings WHERE user_id = ${user}`);
+    const ticket = makeTicket({ subject: `ZZ dark quick look ${Date.now() % 100000}`, client: 1 });
+    sql(`UPDATE tickets SET ticket_details = '<p><span style="color: black">Hey Russ or Gabriel, the basics are done.</span></p>' WHERE ticket_id = ${ticket}`);
+    sql(`INSERT INTO ticket_replies SET ticket_reply = '<font color="#000000">A reply in black.</font>', ticket_reply_type = 'Public', ticket_reply_time_worked = '00:00:00', ticket_reply_by = ${user}, ticket_reply_ticket_id = ${ticket}`);
+    sql(`UPDATE user_settings SET user_config_theme_dark = 1 WHERE user_id = ${user}`);
+    try {
+        await visit(page, 'agent/dispatch.php', errors);
+        await openAndMeasure(page, `modals/ticket/ticket.php?id=${ticket}`);
+        const colours = await page.locator('.modal.show').evaluate((m) => {
+            const lum = (c) => { const v = c.match(/[\d.]+/g).slice(0, 3).map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+            return ['span', 'font'].map((tag) => lum(getComputedStyle(m.querySelector(`.itflow-ticket-glance-text ${tag}`)).color));
+        });
+        for (const l of colours) {
+            expect(l, 'the text is light on the dark window').toBeGreaterThan(0.3);
+        }
+    } finally {
+        sql(`UPDATE user_settings SET user_config_theme_dark = ${Number(dark) || 0} WHERE user_id = ${user}`);
+        deleteTickets([ticket]);
+    }
+    expect(errors).toEqual([]);
+});

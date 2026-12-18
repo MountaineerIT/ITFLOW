@@ -4,6 +4,10 @@ Version = ITFlow's release + our iteration (26.10.1, 26.10.2 ...). It goes up wi
 again at .1 when an ITFlow release is merged. Newest first. Shown under Admin > Update. (ITFlow's own release notes are
 CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to develop since 15 October 2026.
 
+## 26.12.12.4 - 2026-12-18
+- Ticket attachments and a client's Files take more kinds of file: audio (.m4a, .aac, .flac, .wma ...), video (.avi, .mkv, .webm, .wmv ...), pictures (.bmp, .svg, .ico, .psd ...), more Office / Visio / Publisher files, device settings and certificates (.ini, .conf, .yaml, .reg, .cer, .crt, .pem ...) and archives (.7z, .rar ...). Each list also takes what only the other did (.heic and .eml in Files, .vsdx and .drawio on tickets). Web pages, scripts and programs are still turned away.
+- Fixed: in dark mode an email's own black text was black on the dark window in a ticket's quick look (opened from Dispatch, the calendar and the ticket lists) - it is now made readable there as on the ticket page.
+
 ## 26.12.12.3 - 2026-12-18
 - Fixed: moving our ticket parts to ITFlow's parts (database update M077) stopped at an old part with no name, so every part after it stayed behind and looked gone. A part with no name now comes over named after its product (or "Purchase"), and one that still won't copy no longer stops the rest. Nothing was lost - the old parts were kept and are copied when the database update runs again.
 - New read-only check for the parts move: php scripts/mit_parts_check.php shows where each old part went, or one ticket's (php scripts/mit_parts_check.php TCK-1234).
