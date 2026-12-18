@@ -261,6 +261,9 @@ model: see DEPLOYMENT.md.
   foldQuotes climbs from a quote's start only while nothing readable comes before it (`shownBefore`), and folds nothing when no text / picture
   precedes the quote but the parser's "Email from: ... :-" line (`writtenBefore`) - the parser wraps the whole email in one block, so climbing to
   a child of the body put the reply itself away. In ITFlow's master too. Smoke: "email replies" test of 43.
+  26.12.12.4 (Dec 18, the user's report - an email's black text unreadable in Dispatch's ticket quick look in dark mode): `agent/modals/ticket/ticket.php`
+  marks its two `.itflow-ticket-glance-text` boxes `prettyContent` and loads `js/pretty_content.js` (as ITFlow's other ajax modals do), so ITFlow's
+  prettyContentColors runs there too. In ITFlow's master too. Smoke: dark-mode test of 94.
   These fixes carry no "Mountaineer IT" marker (they are plain bug fixes, meant to match upstream's
   eventual fix) - find them with `git log`.
   When an upstream release fixes the same thing, resolve conflicts in favour of upstream.

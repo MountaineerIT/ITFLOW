@@ -243,7 +243,7 @@ ob_start();
     <!-- Pictures from other sites, hidden - shown with a click (functions/ticket_pictures.php, js/app.js) -->
     <?= ticketRemoteImagesNote() ?>
     <h6 class="small text-body-secondary fw-semibold text-uppercase">What it is about</h6>
-    <div class="itflow-ticket-glance-text border rounded p-2 mb-3"><?= ticketHtmlForAgents($purifier, $ticket['ticket_details']) ?: '<span class="text-body-secondary">No details.</span>' ?></div>
+    <div class="itflow-ticket-glance-text prettyContent border rounded p-2 mb-3"><?= ticketHtmlForAgents($purifier, $ticket['ticket_details']) ?: '<span class="text-body-secondary">No details.</span>' ?></div>
 
     <?php if ($replies) { ?>
         <h6 class="small text-body-secondary fw-semibold text-uppercase">
@@ -260,7 +260,7 @@ ob_start();
                     <span class="fw-semibold"><?= escapeHtml($who ?? '') ?></span>
                     <span class="text-body-secondary ms-auto" title="<?= formatDateTime($reply['ticket_reply_created_at']) ?>"><?= timeAgo($reply['ticket_reply_created_at']) ?></span>
                 </div>
-                <div class="itflow-ticket-glance-text small"><?= ticketHtmlForAgents($purifier, $reply['ticket_reply']) ?></div>
+                <div class="itflow-ticket-glance-text prettyContent small"><?= ticketHtmlForAgents($purifier, $reply['ticket_reply']) ?></div>
             </div>
         <?php } ?>
     <?php } else { ?>
@@ -278,6 +278,8 @@ ob_start();
     <?php } ?>
     <a class="btn btn-primary fw-bold" href="<?= $url ?>"><i class="fas fa-life-ring me-2"></i>Open Ticket</a>
 </div>
+
+<script src="<?= staticFileUrl('/js/pretty_content.js') ?>"></script>
 
 <?php
 require_once '../../../includes/modal_footer.php';
