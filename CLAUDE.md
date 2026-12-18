@@ -2158,6 +2158,11 @@ model: see DEPLOYMENT.md.
   - Tests: helpers.js `submit()` waits for the live POST's answer on the ticket page; the fixture switches Purchasing and project tickets apart on
     (a new install has them off); tests/mocks/install.php opens /var/tmp/itflow_mocks to Apache. `scenario-billing-chain.php` has skipped since
     26.12.9 (mitDiscountReady / mitMinimumReady went with ITFlow's discounts) - to rewrite on ITFlow's.
+- More kinds of file (Dec 18, 26.12.12.4 - the user's report: a .m4a couldn't go into Files): `functions/mit_upload_types.php` (ours) - `MIT_UPLOAD_EXTENSIONS`
+  (audio, video, pictures, documents, device settings / certificates, archives, and what each of ITFlow's lists only had on the other), required at the top
+  of ITFlow's `functions/files.php` and spread into both TICKET_ATTACHMENT_EXTENSIONS and fileUploadExtensions() (one line each) - so the reply box,
+  Upload Files, the parser, canned responses, KB files, texts and the API all take them. Never web pages, scripts or programs (html / js / php / sh / exe /
+  msi ...). `agent/modals/file/file_upload.php`'s picker now reads fileUploadExtensions() (its own copy of the list - plain fix). Smoke `41-upload-types.spec.js`.
 - 3CX phone system (Dec 12, 26.12.10.2 - the user's office 3CX, latest version; the user chose: work as ITFlow's phone systems do, each feature
   switchable): `functions/mit_phone_3cx.php` (ours, required from functions.php), no tables. A kind `mit3cx` added to ITFlow's phoneSystemKinds()
   (one `+ mitPhoneSystemKinds()` line in functions/phone.php). 3CX can't send FreeSWITCH call records, so it uses its server-side CRM template:

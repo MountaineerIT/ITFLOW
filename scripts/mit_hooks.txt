@@ -382,6 +382,8 @@ hook	functions/dispatch.php	mitDispatchQueueBoards	2
 hook	functions/dispatch.php	mit_dispatch	1
 hook	functions/expenses.php	mitReimbExpenseWhyLocked	4
 hook	functions/expenses.php	mitReimbReimbursementWhyLocked	2
+hook	functions/files.php	MIT_UPLOAD_EXTENSIONS	3
+hook	functions/files.php	mit_upload_types	3
 hook	functions/identity_provider.php	mitMicrosoftTokenFields	2
 hook	functions/identity_provider.php	mitPortalEntraTenant	2
 hook	functions/identity_provider.php	mit_common	1
@@ -760,6 +762,7 @@ ours	functions/mit_to_bill.php
 ours	functions/mit_ts_employment.php
 ours	functions/mit_ts_entries.php
 ours	functions/mit_ts_zones.php
+ours	functions/mit_upload_types.php
 ours	functions/mit_usage.php
 ours	functions/mit_usage_connectors.php
 ours	includes/mit_cron_nav.php
@@ -798,6 +801,7 @@ ours	scripts/mit_features.php
 ours	scripts/mit_function_check.php
 ours	scripts/mit_hook_check.php
 ours	scripts/mit_hook_proof.php
+ours	scripts/mit_parts_check.php
 ours	scripts/mit_portability_check.php
 ours	scripts/mit_test_fixture.php
 ours	scripts/mit_upstream_impact.php

@@ -382,6 +382,16 @@ return [
         'watch' => ['api_key_user_id', 'apiKeyAgentProblem', 'quickPickAgents', 'ticketMentionAgents', 'signInAdmins'],
         'overlap' => ['service_account', 'api_user', 'user_is_api', 'bot_user'],
     ],
+    'upload_types' => [
+        'name' => 'More kinds of file for ticket attachments and a client\'s Files (audio such as .m4a, video, pictures, documents, device settings, archives) - never web pages, scripts or programs',
+        'files' => ['functions/mit_upload_types.php'],
+        'tests' => ['tests/smoke/41-upload-types.spec.js'],
+        'assumes' => [
+            'ITFlow checks uploads against TICKET_ATTACHMENT_EXTENSIONS (tickets, the email parser, canned responses, texts) and fileUploadExtensions() (Files, Knowledge Base files, the API) in functions/files.php, by the final extension (checkFileUpload); uploads/.htaccess keeps stored files from running.',
+        ],
+        'watch' => ['const TICKET_ATTACHMENT_EXTENSIONS', 'function fileUploadExtensions(', 'function checkFileUpload('],
+        'overlap' => ['m4a', 'upload_extensions'],
+    ],
     'diagrams' => [
         'name' => 'Diagrams with draw.io: network and site maps edited inside ITFlow - in Files (editable PNGs, earlier versions kept) and in documents; new ones from the client\'s assets or drawn by AI',
         'files' => ['functions/mit_diagrams.php', 'functions/mit_diagram_assets.php', 'functions/mit_ai_diagram.php', 'agent/mit_diagrams_ajax.php', 'agent/js/mit_diagrams.js', 'agent/modals/mit_diagram/*.php', 'admin/database_updates/mountaineerit/M066.php', 'scripts/mit_drawio_update.sh', 'mit_drawio/*', 'mit_drawio/*/*', 'mit_drawio/*/*/*'],

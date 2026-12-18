@@ -8,7 +8,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 | Feature | Our files | Tests | ITFlow functions | Tables | Columns | ITFlow files hooked |
 |---|---|---|---|---|---|---|
 | [Shared base (helpers, database updates, version, menus, module switches)](#platform) | 87 | 15 | 12 | 51 | 252 | 47 |
-| [Our checks (hooks, consistency, portability, AI wall, verify, feature map)](#checks) | 202 | 2 | 3 | 19 | 54 | 7 |
+| [Our checks (hooks, consistency, portability, AI wall, verify, feature map)](#checks) | 203 | 2 | 3 | 19 | 54 | 7 |
 | [Development mode (a production copy on a test server)](#dev_mode) | 1 | 2 | 2 | 0 | 0 | 6 |
 | [Restore from Admin > Backup](#backup_restore) | 1 | 1 | 2 | 0 | 0 | 4 |
 | [Cron health (warning, emails, /mit_health.php)](#cron_health) | 3 | 2 | 2 | 0 | 0 | 8 |
@@ -37,6 +37,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 | [AI helper (library, Ask panel, write-up, local embeddings) - behind the password wall](#ai_helper) | 16 | 14 | 27 | 14 | 53 | 4 |
 | [Bugs & ideas (bug reports and feature requests in the top bar)](#feedback) | 5 | 1 | 5 | 4 | 12 | 7 |
 | [API / service accounts (logins API keys act as - out of every agent list, no browser sign-in)](#service_users) | 1 | 2 | 2 | 1 | 2 | 0 |
+| [More kinds of file for ticket attachments and a client's Files (audio such as .m4a, video, pictures, documents, device settings, archives) - never web pages, scripts or programs](#upload_types) | 1 | 1 | 0 | 0 | 0 | 1 |
 | [Diagrams with draw.io: network and site maps edited inside ITFlow - in Files (editable PNGs, earlier versions kept) and in documents; new ones from the client's assets or drawn by AI](#diagrams) | 61 | 3 | 20 | 14 | 84 | 8 |
 | [Our features through the REST API: service boards, timesheets / payroll, ticket parts, and our fields on ITFlow's ticket / invoice / quote / recurring / contract reads](#api) | 13 | 1 | 25 | 10 | 60 | 12 |
 | [Client profitability: labor cost per agent (with history), parts cost, profit and margin, invoiced / paid basis in ITFlow's report](#client_profit) | 1 | 2 | 2 | 5 | 17 | 3 |
@@ -1333,6 +1334,25 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 **"ITFlow does this too" words** service_account, api_user, user_is_api, bot_user
 
 **Our files** `functions/mit_service_users.php`
+
+<a id="upload_types"></a>
+## More kinds of file for ticket attachments and a client's Files (audio such as .m4a, video, pictures, documents, device settings, archives) - never web pages, scripts or programs (`upload_types`)
+
+**Takes for granted**
+
+- ITFlow checks uploads against TICKET_ATTACHMENT_EXTENSIONS (tickets, the email parser, canned responses, texts) and fileUploadExtensions() (Files, Knowledge Base files, the API) in functions/files.php, by the final extension (checkFileUpload); uploads/.htaccess keeps stored files from running.
+
+**Tests** `tests/smoke/41-upload-types.spec.js`
+
+**Hooks in ITFlow's files**
+
+- `functions/files.php`: MIT_UPLOAD_EXTENSIONS, mit_upload_types
+
+**Watched in ITFlow's code** `const TICKET_ATTACHMENT_EXTENSIONS` `function fileUploadExtensions(` `function checkFileUpload(`
+
+**"ITFlow does this too" words** m4a, upload_extensions
+
+**Our files** `functions/mit_upload_types.php`
 
 <a id="diagrams"></a>
 ## Diagrams with draw.io: network and site maps edited inside ITFlow - in Files (editable PNGs, earlier versions kept) and in documents; new ones from the client's assets or drawn by AI (`diagrams`)
