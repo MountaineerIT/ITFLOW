@@ -138,3 +138,52 @@ test('Admin > Identity Providers: Sign in with Microsoft set up automatically, t
         }
     }
 });
+
+// Admin > Integrations > Calendar Sync sets up ITFlow's calendar-only app itself (admin/includes/mit_calendar_sync_card.php - the user's report,
+// Dec 18: the page only showed ITFlow's empty fields, the setup lived on Settings > Mail): no calendar app -> "Set up automatically" makes it and
+// Calendar Sync uses it with the certificate; an older app -> "Update the app" brings it up to date the same way.
+test('Admin > Calendar Sync: the calendar app set up automatically from its own page', async ({ page }) => {
+    const errors = watch(page);
+    test.skip(!db.val("SELECT setting_value FROM mit_settings WHERE setting_name = 'm365_client_id'"), 'no Microsoft 365 app here');
+    const keep = db.one("SELECT config_calendar_sync_microsoft_tenant AS t, config_calendar_sync_microsoft_client_id AS c, config_calendar_sync_microsoft_client_secret AS s FROM settings WHERE company_id = 1");
+    const keptCal = db.rows("SELECT setting_name, setting_value FROM mit_settings WHERE setting_name LIKE 'm365\\_cal\\_%'");
+    const tenant = db.val("SELECT setting_value FROM mit_settings WHERE setting_name = 'm365_tenant_id'");
+    db.exec("DELETE FROM mit_settings WHERE setting_name LIKE 'm365\\_cal\\_%'");
+    db.exec("UPDATE settings SET config_calendar_sync_microsoft_tenant = '', config_calendar_sync_microsoft_client_id = '', config_calendar_sync_microsoft_client_secret = '' WHERE company_id = 1");
+    const runFlow = async (button) => {
+        const card = page.locator('#mitCalendarSyncSetup');
+        await expect(card.locator('[data-mit-calendar-sync-start]')).toContainText(button);
+        await card.locator('[data-mit-calendar-sync-start]').click();
+        await expect(card.locator('.js-code'), 'the sign-in code').toHaveText(/MOCK\d+/);
+        await page.waitForURL(/settings_calendar_sync\.php$/, { timeout: 60000 });
+        await expect(page.locator('#mitCalendarSyncSetup'), 'Calendar Sync uses our app now').toHaveAttribute('data-mit-calendar-sync-setup', 'ours');
+        await expect(page.locator('#mitCalendarSyncSetup .badge')).toHaveText('Ready');
+        const calId = db.val("SELECT setting_value FROM mit_settings WHERE setting_name = 'm365_cal_client_id'");
+        expect(calId, 'the calendar app was made').toBeTruthy();
+        const now = db.one("SELECT config_calendar_sync_microsoft_tenant AS t, config_calendar_sync_microsoft_client_id AS c, config_calendar_sync_microsoft_client_secret AS s FROM settings WHERE company_id = 1");
+        expect([now.t, now.c], 'its tenant and client id filled in').toEqual([tenant, calId]);
+        expect(now.s, 'a sealed certificate marker, no secret typed').toBeTruthy();
+        await expect(page.locator('input[name="config_calendar_sync_microsoft_client_id"]'), 'shown in ITFlow\'s field').toHaveValue(calId);
+    };
+    try {
+        await visit(page, 'admin/settings_calendar_sync.php', errors);
+        await expect(page.locator('#mitCalendarSyncSetup')).toHaveAttribute('data-mit-calendar-sync-setup', 'make');
+        await runFlow('Set up automatically');
+
+        // An app from before Calendar Sync (permissions 2) - not used until updated
+        db.exec("UPDATE mit_settings SET setting_value = '2' WHERE setting_name = 'm365_cal_permissions_version'");
+        db.exec("UPDATE settings SET config_calendar_sync_microsoft_tenant = '', config_calendar_sync_microsoft_client_id = '', config_calendar_sync_microsoft_client_secret = '' WHERE company_id = 1");
+        await visit(page, 'admin/settings_calendar_sync.php', errors);
+        await expect(page.locator('#mitCalendarSyncSetup')).toHaveAttribute('data-mit-calendar-sync-setup', 'update');
+        await runFlow('Update the app');
+        await expectClean(page, errors);
+    } finally {
+        db.exec("DELETE FROM mit_settings WHERE setting_name LIKE 'm365\\_cal\\_%'");
+        for (const row of keptCal) {
+            db.exec(`INSERT INTO mit_settings SET setting_name = ${db.q(row.setting_name)}, setting_value = ${db.q(row.setting_value)}`);
+        }
+        db.exec(`UPDATE settings SET config_calendar_sync_microsoft_tenant = ${db.q(keep.t || '')}, config_calendar_sync_microsoft_client_id = ${db.q(keep.c || '')},
+            config_calendar_sync_microsoft_client_secret = ${db.q(keep.s || '')} WHERE company_id = 1`);
+    }
+});
+

@@ -2015,6 +2015,11 @@ model: see DEPLOYMENT.md.
     calendarSyncHttp (`mitMicrosoftTestUrl` - a test install's stand-in); MIT_M365_CAL_PERMISSIONS_VERSION 3 adds agent/user/calendar_sync_return.php to
     the app ("Update permissions" on the Microsoft 365 card), then `mitM365CalendarSyncAdopt` sets Calendar Sync's tenant / client id / the marker sealed
     by calendarSyncSeal (never over an app typed in there); `mitM365Forget` empties it when ours. Scenario `scenario-calendar-sync-cert.php`.
+    Set up from Calendar Sync's own page too (Dec 18, 26.12.12.2 - the user's report: the page showed ITFlow's empty fields, the setup was only on
+    Settings > Mail's card): `admin/includes/mit_calendar_sync_card.php` (one require after settingsPageStart in ITFlow's `admin/settings_calendar_sync.php`;
+    `#mitCalendarSyncSetup[data-mit-calendar-sync-setup=ours|update|make|other|no-app]`) runs the device-code sign-in with purpose `calendar` (no
+    calendar app - our main app made automatically) or `calendar_update` (permissions below 3), then reloads onto the page. An app typed in there is
+    left alone ('other'). Smoke: last test of 82.
   - Round-robin skips leave on ITFlow's timesheet_entries (charge_code_kind leave) and out-of-office in calendar_busy; Dispatch's asset list marks the
     contact's assets through contact_assets; booking site contacts use contactOnlyLocationSql. API: mit_timesheets / mit_payroll / mit_charge_codes /
     mit_leave read ITFlow's functions (field names as before); mit_discount_percent / mit_minimum_lines / mit_unlimited_hours read ITFlow's columns
@@ -2077,7 +2082,7 @@ model: see DEPLOYMENT.md.
   Side menu (Dec 11, the user's choice): ITFlow's Timesheets entry moved out of TOOLS under a TIME heading of our own (`[data-mit-nav-time]`) just
   before it - in agent/includes/side_nav.php the Timesheets block now comes before the TOOLS heading, whose condition no longer counts Timesheets. Smoke:
   last test of 87.
-- ITFlow 26.12.11 + 26.12.12 (Dec 17, 26.12.12.1 - master, 89 commits; database 4.7.2 -> 4.8.6): a rebuilt ticket page (a thread with tabs
+- ITFlow 26.12.11 + 26.12.12 (Dec 17, 26.12.12.1 - master, 89 commits; database 4.7.2 -> 4.8.6; promoted to production Dec 18 - PR MountaineerIT/ITFLOW#59, practice run on a production backup skipped; numbering goes on at 26.12.12.2): a rebuilt ticket page (a thread with tabs
   All / Public / Internal / Parts / Trips / History, `.ticket-msg-request` for the request; forms posting to post.php go without a reload -
   agent/js/ticket_live.js, `window.itflowLive`; SLA / Category / contact / site / vendor picked in place - ticketQuickSet), ITFlow's own ticket
   parts (4.8.5, functions/ticket_parts.php - stock comes off the shelf when a part is billed; Unbilled Time lists them), vendor CCs / waiting on the

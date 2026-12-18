@@ -15,7 +15,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 | [Modern look, logo options, sign-in screen, client tiles, time fields, portal tables](#theme) | 12 | 6 | 4 | 12 | 23 | 13 |
 | [Email look: logo inside the message, resolved wording, notification switches](#emails) | 2 | 4 | 9 | 7 | 18 | 12 |
 | [Calendar (agent colours, booking ends, conflicts, Left behind, 7 days, weekday repeats, event agents, holidays, own time zone)](#calendar) | 4 | 10 | 12 | 2 | 3 | 9 |
-| [Microsoft 365 app (certificate), Graph mail, sign-in, the calendar-only app ITFlow's Calendar Sync signs in with](#outlook_m365) | 9 | 8 | 20 | 6 | 24 | 11 |
+| [Microsoft 365 app (certificate), Graph mail, sign-in, the calendar-only app ITFlow's Calendar Sync signs in with](#outlook_m365) | 10 | 8 | 20 | 6 | 24 | 12 |
 | [Additional techs (helpers) on tickets](#ticket_techs) | 1 | 3 | 8 | 5 | 13 | 5 |
 | [Dispatch board, Workload, This week](#dispatch) | 4 | 7 | 31 | 13 | 46 | 12 |
 | [Service boards (routing, escalation, round-robin, by role, pickers, report)](#boards) | 10 | 10 | 48 | 15 | 56 | 29 |
@@ -402,6 +402,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 - `admin/identity_providers.php`: mit_m365_signin_card
 - `admin/oauth_microsoft_mail_callback.php`: mitMicrosoftTokenFields, mit_m365, mit_token_fields, mit_token_url
 - `admin/post/settings_mail.php`: mitM365KeepCertificateSecret, mitMicrosoftTokenFields, mit_m365
+- `admin/settings_calendar_sync.php`: mit_calendar_sync_card
 - `admin/settings_mail.php`: mit_m365_card
 - `functions.php`: mit_m365
 - `functions/calendar_sync.php`: mitMicrosoftTestUrl
@@ -429,7 +430,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 
 **"ITFlow does this too" words** graph, outlook, m365, microsoft
 
-**Our files** `functions/mit_m365.php`, `functions/mit_m365_signin.php`, `admin/includes/mit_m365_card.php`, `admin/includes/mit_m365_signin_card.php`, `admin/post/mit_m365.php`
+**Our files** `functions/mit_m365.php`, `functions/mit_m365_signin.php`, `admin/includes/mit_m365_card.php`, `admin/includes/mit_m365_signin_card.php`, `admin/includes/mit_calendar_sync_card.php`, `admin/post/mit_m365.php`
 
 <a id="ticket_techs"></a>
 ## Additional techs (helpers) on tickets (`ticket_techs`)
