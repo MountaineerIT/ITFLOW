@@ -124,6 +124,22 @@ test('linked box: only the tabs with something in them', async ({ page }) => {
     await expectClean(page, errors);
 });
 
+// The client header on a client's pages (ITFlow's agent/includes/inc_client_top_head.php) shows each of the client's tags once and
+// no + - a line left over from the 26.12.10 merge drew them a second time, with the +.
+test('client header: each tag once', async ({ page }) => {
+    const errors = watch(page);
+    const name = smokeName('t1 header tag');
+    db.run(`INSERT INTO tags SET tag_name = ${db.q(name)}, tag_type = 1, tag_color = '#0d6efd', tag_icon = 'phone'`);
+    made.tagId = Number(db.value(`SELECT tag_id FROM tags WHERE tag_name = ${db.q(name)}`));
+    db.run(`INSERT INTO client_tags SET client_id = ${made.clientId}, tag_id = ${made.tagId}`);
+    await visit(page, ticketPage(0), errors);
+    const head = page.locator('.itflow-client-head-main');
+    await expect(head, 'the client header').toHaveCount(1);
+    expect(await head.evaluate((el, n) => el.textContent.split(n).length - 1, name), 'the tag once').toBe(1);
+    await expect(head.locator('[data-tag-picker]'), 'no + to change tags in the header').toHaveCount(0);
+    await expectClean(page, errors);
+});
+
 // The ticket's ⋮ menu in groups with a search box (agent/js/mit_ticket_menu.js, the user's choice 26.12.12.1): ITFlow's items moved
 // under headings, Print / Copy / Shortcuts as an icon row that still works, typing filters, Enter runs the one left, Escape clears.
 test('ticket menu: groups, an icon row and Find an action', async ({ page }) => {
@@ -171,6 +187,10 @@ test.afterAll(async () => {
     db.run(`DELETE FROM ticket_replies WHERE ticket_reply_ticket_id IN (${ids})`);
     db.run(`DELETE FROM ticket_history WHERE ticket_history_ticket_id IN (${ids})`);
     db.run(`DELETE FROM mit_ticket_boards WHERE ticket_id IN (${ids})`);
+    if (made.tagId) {
+        db.run(`DELETE FROM client_tags WHERE tag_id = ${made.tagId}`);
+        db.run(`DELETE FROM tags WHERE tag_id = ${made.tagId}`);
+    }
     db.run(`DELETE FROM ticket_documents WHERE ticket_id IN (${ids})`);
     if (made.documentId) {
         db.run(`DELETE FROM documents WHERE document_id = ${made.documentId}`);
