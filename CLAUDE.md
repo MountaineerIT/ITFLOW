@@ -2117,7 +2117,7 @@ model: see DEPLOYMENT.md.
     (ticket_parts_moved_through) behind it so the next run tries it again; the next `update_cli.php --update_db` copies the rest. Read-only
     `scripts/mit_parts_check.php [TCK-n | --all]` lists each old part's new part, or why it isn't shown (not copied, ticket with no client,
     Accounting off). Scenario: the no-name part in scenario-ticket-part-extras. To Bill (ITFlow's Unbilled Time) lists a part only once its
-    ticket is resolved / closed, as ticket time - our old To Bill listed every part not billed. The user's choices after the pass
+    ticket is resolved / closed, as ticket time - our old To Bill listed every part not billed; the user chose (Dec 18) to keep ITFlow's rule. The user's choices after the pass
     (Dec 17): a part on a purchase order keeps its quantity and product - `mitPartEditProblem` (one guarded line in ITFlow's ticketPartSave after the
     quantity is read; the window makes them read-only); someone changed to Salaried comes off the California rules (`mitTsEmploymentSet` - our old
     rule, switched on again in Timesheets > People; ITFlow's timesheetCaOn looks only at contractors); work done before a zone change stays dated by
