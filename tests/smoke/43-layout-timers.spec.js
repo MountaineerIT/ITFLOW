@@ -167,6 +167,21 @@ test('email replies: only the quoted email folds', async ({ page }) => {
     await expectClean(page, errors);
 });
 
+// Pictures from other sites in a message show straight away (mitRemoteImagesShown, the user's choice 26.12.12.1) - ITFlow held them back
+// behind Show Pictures (ticketRemoteImagesHold).
+test('email pictures from other sites show straight away', async ({ page }) => {
+    const errors = watch(page);
+    const html = `<i>Email from: client@example.com at 2026-12-17 09:00:00:-</i> <br><br><div style='line-height:1.5;'><p>REMOTE-PIC see the logo</p><img src="https://example.com/logo.png" alt="remote logo"></div>`;
+    db.run(`INSERT INTO ticket_replies SET ticket_reply = ${db.q(html)}, ticket_reply_type = 'Client', ticket_reply_by = 0, ticket_reply_ticket_id = ${made.tickets[0]}`);
+    await page.route('https://example.com/**', (route) => route.fulfill({ status: 200, contentType: 'image/gif', body: Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64') }));
+    await visit(page, ticketPage(0), errors);
+    const img = page.locator('.ticket-msg-body img[alt="remote logo"]');
+    await expect(img, 'the picture keeps its own address').toHaveAttribute('src', 'https://example.com/logo.png');
+    await expect(img).not.toHaveAttribute('data-remote-src', /./);
+    await expect(page.locator('[data-remote-images-note]').first(), 'no Show Pictures note').toBeHidden();
+    await expectClean(page, errors);
+});
+
 // The ticket's ⋮ menu in groups with a search box (agent/js/mit_ticket_menu.js, the user's choice 26.12.12.1): ITFlow's items moved
 // under headings, Print / Copy / Shortcuts as an icon row that still works, typing filters, Enter runs the one left, Escape clears.
 test('ticket menu: groups, an icon row and Find an action', async ({ page }) => {

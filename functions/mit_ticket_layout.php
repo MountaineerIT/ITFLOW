@@ -41,6 +41,15 @@ function mitTicketLayoutHtml() {
         . (function_exists('mitNinjaPageScript') ? mitNinjaPageScript() : '');
 }
 
+/*
+ * Pictures from other sites in a ticket's messages show straight away (the user's choice, Dec 17 - 26.12.12.1): ITFlow 26.12.12 holds
+ * them back behind "Show Pictures" (ticketRemoteImagesHold in functions/ticket_pictures.php - so a sender's tracking pixel can't tell
+ * when an agent read it, or from where); one guarded line there returns the HTML as it is, so the note never shows either.
+ */
+function mitRemoteImagesShown() {
+    return true;
+}
+
 /** agent/ajax.php?mit_ticket_layout: Read / unread (scope read | unread). Answers in JSON and stops. */
 function mitTicketLayoutAjax(array $post) {
     global $session_user_id;

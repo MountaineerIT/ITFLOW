@@ -2116,6 +2116,9 @@ model: see DEPLOYMENT.md.
     number / Copy link / Shortcuts as an icon row (`[data-mit-menu-row]`), Delete last. "Find an action" (`[data-mit-menu-find]`, focused on open
     except on touch screens) filters label + title, Enter runs the first left, Escape clears first (capture-phase keydown, before Bootstrap's).
     Re-check GROUPS when ITFlow changes the menu's icons. Smoke: "ticket menu" test of 43.
+  - Pictures from other sites in ticket messages show straight away (the user's choice, Dec 17): one guarded line at the start of ITFlow's
+    ticketRemoteImagesHold (functions/ticket_pictures.php) returns the HTML as it is while `mitRemoteImagesShown()` (functions/mit_ticket_layout.php)
+    is true - no "Show Pictures" note (ITFlow held them back so a sender's tracking pixel can't tell when an agent read it). Smoke: "email pictures" test of 43.
   - Pickers: SLA and Category are ITFlow's (`quickPick('sla'|'category')`, ticketQuickSet - which refuses an SLA on a project ticket itself);
     functions/mit_ticket_picks.php keeps only `mit_board`. Smoke 15.
   - Logos: ITFlow's - M078 copies mit_settings brand_app_logo into companies.company_logo_dark when that is empty; mitBrand* functions,

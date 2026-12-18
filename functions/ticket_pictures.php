@@ -445,6 +445,7 @@ function ticketRemoteImageUrl($url) {
 /* Purified HTML with the pictures from other sites held back (above). */
 function ticketRemoteImagesHold($html) {
     $html = (string) $html;
+    if (function_exists('mitRemoteImagesShown') && mitRemoteImagesShown()) { return $html; } // Mountaineer IT: pictures always shown (functions/mit_ticket_layout.php)
     if (stripos($html, '<img') === false && stripos($html, 'url(') === false) {
         return $html;
     }

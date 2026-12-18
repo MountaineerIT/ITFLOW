@@ -438,6 +438,8 @@ hook	functions/ticket_parts.php	mitPartDeleteProblem	2
 hook	functions/ticket_parts.php	mitPartEditProblem	2
 hook	functions/ticket_parts.php	mitPartWritesOffStock	2
 hook	functions/ticket_parts.php	mitQboInvoiceLock	2
+hook	functions/ticket_pictures.php	mitRemoteImagesShown	2
+hook	functions/ticket_pictures.php	mit_ticket_layout	1
 hook	functions/ticket_reply_recipients.php	mitReplyRecipientsHelperFootnotes	2
 hook	functions/ticket_reply_recipients.php	mitReplyRecipientsHelpers	2
 hook	functions/ticket_reply_recipients.php	mit_ticket_techs	1
@@ -641,6 +643,8 @@ ours	agent/js/mit_dispatch.js
 ours	agent/js/mit_feedback.js
 ours	agent/js/mit_ninjaone.js
 ours	agent/js/mit_schedule_notify.js
+ours	agent/js/mit_ticket_linked.js
+ours	agent/js/mit_ticket_menu.js
 ours	agent/js/mit_ticket_read.js
 ours	agent/js/mit_ts_entries.js
 ours	agent/js/mit_ts_zone.js
