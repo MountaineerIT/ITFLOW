@@ -528,9 +528,12 @@ if (isset($_POST['unbilled_invoice'])) {
     enforceClientAccess();
     if (intval($_POST['invoice_id'] ?? 0) && function_exists('mitQboGuardInvoice')) { mitQboGuardInvoice(intval($_POST['invoice_id'])); } // Mountaineer IT: QuickBooks batch lock
 
+    // Each ticket's hours, and those after hours at its after-hours rate (billingTimeInvoice())
     $hours = [];
+    $after_hours = [];
     foreach (array_unique(array_filter(array_map('intval', (array) ($_POST['ticket_ids'] ?? [])))) as $ticket_id) {
         $hours[$ticket_id] = $_POST['hours'][$ticket_id] ?? null;
+        $after_hours[$ticket_id] = $_POST['after_hours'][$ticket_id] ?? null;
     }
     $prices = unbilledPostPrices();
     $trip_prices = unbilledPostTripPrices();
@@ -544,6 +547,7 @@ if (isset($_POST['unbilled_invoice'])) {
         'price' => (string) ($_POST['price'] ?? ''),
         'tax_id' => intval($_POST['tax_id'] ?? 0),
         'combine' => ($_POST['lines'] ?? '') === 'one',
+        'after_hours' => $after_hours,
         'by' => stripslashes($session_name),
     ], $error, $trip_prices, $part_prices);
     if (!$result) {

@@ -361,6 +361,16 @@ test.afterAll(async ({ browser }) => {
     if (made.manualId) {
         await action(page, `delete_invoice=${made.manualId}`, `agent/invoice.php?client_id=${made.clientId}&invoice_id=${made.manualId}`).catch(() => {});
     }
+    if (made.bigIds && made.bigIds.length) {
+        // The big batch's invoices: out of their batch and gone (they stay "sent" otherwise, and the stand-in, reset at the end, hands
+        // their QuickBooks numbers out again - a later payment check then read the wrong one)
+        mitdb.php(`
+            foreach ([${made.bigIds.map(Number).join(',')}] as $id) {
+                mysqli_query($mysqli, "DELETE FROM mit_qbo_batch_invoices WHERE invoice_id = $id");
+                $row = mysqli_fetch_assoc(mysqli_query($mysqli, "SELECT * FROM invoices WHERE invoice_id = $id"));
+                if ($row) { invoiceDelete($row); }
+            }`);
+    }
     for (const batchId of made.batchIds) {
         await page.goto(`agent/mit_qbo_batch.php?batch_id=${batchId}`);
         await post(page, '/agent/post.php', { batch_id: batchId, mit_qbo_batch_delete: '1' });

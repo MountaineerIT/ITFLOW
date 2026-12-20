@@ -4,6 +4,17 @@ Version = ITFlow's release + our iteration (26.10.1, 26.10.2 ...). It goes up wi
 again at .1 when an ITFlow release is merged. Newest first. Shown under Admin > Update. (ITFlow's own release notes are
 CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to develop since 15 October 2026.
 
+## 26.12.13.1 - 2026-12-18
+- ITFlow 26.12.13 merged (database 4.8.6 -> 4.8.7). ITFlow's own changes include:
+  - Ticket page: the time worked, when it was worked and Send share one bar under the reply box (Firefox no longer pushes Send onto a line of its own).
+  - After-hours billing: time worked outside business hours bills at the after-hours rate going by each note's start and end, on a line of its own; unlimited hours with an after-hours rate cover the business-hours time and leave the rest to bill. ITFlow's advice: bill after-hours time already agreed with clients before updating.
+  - Asset labels: Print Label on an asset and Print Labels from the assets list's Bulk Action - a PDF for Letter, A4 or a label printer with a QR code or barcode (database 4.8.7: what goes on every label, in Company details > Branding).
+  - A picture copied from a web page into a reply or note (a GIF, say) is kept with the ticket and goes inside the email.
+  - Network ports: a connected port fills in the other end's network and VLANs; ports are Access or Trunk with a native VLAN; mismatched cables show amber.
+  - A client's email forwarded to the support mailbox takes the subject it was forwarded with; forwards from Apple Mail are read as the client's.
+  - Twilio as a texting provider beside Skyetel.
+- Our times on ticket notes stay on the agent's own clock in ITFlow's new reply bar.
+
 ## 26.12.12.4 - 2026-12-18
 - Ticket attachments and a client's Files take more kinds of file: audio (.m4a, .aac, .flac, .wma ...), video (.avi, .mkv, .webm, .wmv ...), pictures (.bmp, .svg, .ico, .psd ...), more Office / Visio / Publisher files, device settings and certificates (.ini, .conf, .yaml, .reg, .cer, .crt, .pem ...) and archives (.7z, .rar ...). Each list also takes what only the other did (.heic and .eml in Files, .vsdx and .drawio on tickets). Web pages, scripts and programs are still turned away.
 - Fixed: in dark mode an email's own black text was black on the dark window in a ticket's quick look (opened from Dispatch, the calendar and the ticket lists) - it is now made readable there as on the ticket page.
