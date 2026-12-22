@@ -2158,7 +2158,7 @@ model: see DEPLOYMENT.md.
   - Tests: helpers.js `submit()` waits for the live POST's answer on the ticket page; the fixture switches Purchasing and project tickets apart on
     (a new install has them off); tests/mocks/install.php opens /var/tmp/itflow_mocks to Apache. `scenario-billing-chain.php` has skipped since
     26.12.9 (mitDiscountReady / mitMinimumReady went with ITFlow's discounts) - to rewrite on ITFlow's.
-- ITFlow 26.12.13 (Dec 18, 26.12.13.1 - master, 14 commits; database 4.8.6 -> 4.8.7: asset label settings): one reply bar under the reply box
+- ITFlow 26.12.13 (Dec 18, 26.12.13.1 - master, 14 commits; database 4.8.6 -> 4.8.7: asset label settings; promoted to production Dec 22 - PR MountaineerIT/ITFLOW#62, practice run skipped; numbering goes on at 26.12.13.2): one reply bar under the reply box
   (time, when it was worked, Send), after-hours time billed by each note's start / end on its own line (contract_billing / contractHoursDraw split a
   ticket's business and after-hours time - our zero-time and renewal fixes untouched), asset labels (functions/asset_label.php), pictures copied from a web
   page kept with the ticket (ticket_pictures - our mitRemoteImagesShown line still first in ticketRemoteImagesHold), port VLANs, forwarded subjects,
