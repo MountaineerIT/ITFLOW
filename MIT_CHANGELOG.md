@@ -13,6 +13,7 @@ CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to
   - Email addresses with an apostrophe can sign in; names with HTML in them can't run script in confirmations; dark mode table rows, App Logs and Stripe names fixed.
 - Fixed: a ticket moved to another client from Dispatch's Schedule window kept the old client's CCs, left the links emailed to the old client working and showed the old client's own replies to the new one. It now does everything ITFlow's Move to Another Client does.
 - Moving a ticket to your own company's record from Dispatch makes it not billable too, and our ticket tiles on that record count the internal tickets its list shows.
+- Fixed: the ticket's ⋮ menu (or any menu) opened within about half a second of the page loading shut again at once, because the reply box took the cursor as it opened. The box now takes it only when nothing else has been clicked or typed.
 - An old backup (before 26.12) restored into this version keeps its offices, the people in them and purchase orders' ship-to.
 
 ## 26.12.13.1 - 2026-12-18

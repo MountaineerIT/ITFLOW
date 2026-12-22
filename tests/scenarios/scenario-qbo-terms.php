@@ -77,7 +77,9 @@ try {
 
     echo "a client's own term (Due on the 1st)\n";
     mitQboSetClientTerm($client_1st, '4', 'Due on the 1st');
-    $id = $invoice($client_1st, 10); // not 30 - on Nov 1 that lands on the 1st too
+    // A due date that isn't the 1st already, whatever day this runs (Nov 1 + 30 and Dec 22 + 10 are) - nothing would change then
+    $days_off = date('j', strtotime('+10 days')) === '1' ? 11 : 10;
+    $id = $invoice($client_1st, $days_off);
     [$count, $failed] = $send($id);
     $qbo = $sent($id);
     $first = date('Y-m-01', strtotime('first day of next month'));
@@ -87,7 +89,7 @@ try {
     scenarioCheck('... with a line in its history', (bool) $q1("SELECT 1 FROM history WHERE history_invoice_id = $id AND history_description LIKE 'Due date set to $first by QuickBooks Online%'"), true);
     scenarioCheck('... and not "changed since approval"', mitInvoiceApprovalState($id), 'approved');
     echo "one invoice's own terms (over the client's)\n";
-    $id = $invoice($client_1st, 10);
+    $id = $invoice($client_1st, $days_off);
     scenarioCheck('Net 15 picked on the invoice', mitQboSetInvoiceTerm($id, '2'), '');
     scenarioCheck('... ITFlow\'s due date moved to 15 days at once', $q1("SELECT invoice_due FROM invoices WHERE invoice_id = $id"), date('Y-m-d', strtotime('+15 days')));
     scenarioCheck('... with a line in its history', (bool) $q1("SELECT 1 FROM history WHERE history_invoice_id = $id AND history_description LIKE 'Terms set to Net 15 by %'"), true);

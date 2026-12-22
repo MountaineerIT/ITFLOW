@@ -2174,6 +2174,8 @@ model: see DEPLOYMENT.md.
   (`scenario-offices-upgrade.php`, in a throw-away database). `mitDispatchSaveDetails`' client change follows change_client_ticket step for step (CCs, guest
   keys, Client replies, linked people / files, part assets, billable on the own record - it had missed ITFlow's since 26.12.4; `scenario-dispatch-client-move.php`):
   compare the two after every merge. mitClientTiles / MSP Align's Past SLA use ticketClientSql.
+  Same version: agent/js/mit_ticket_read.js - the reply box it opens at load takes the cursor only when nobody has clicked or typed since (ITFlow's
+  shown.bs.collapse handler focuses the editor, which shut a menu just opened; ours stops it and re-measures with skip_focus). Smoke: "stays open" test of 43.
 - More kinds of file (Dec 18, 26.12.12.4 - the user's report: a .m4a couldn't go into Files): `functions/mit_upload_types.php` (ours) - `MIT_UPLOAD_EXTENSIONS`
   (audio, video, pictures, documents, device settings / certificates, archives, and what each of ITFlow's lists only had on the other), required at the top
   of ITFlow's `functions/files.php` and spread into both TICKET_ATTACHMENT_EXTENSIONS and fileUploadExtensions() (one line each) - so the reply box,

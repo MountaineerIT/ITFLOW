@@ -20,7 +20,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 | [Dispatch board, Workload, This week](#dispatch) | 4 | 8 | 39 | 16 | 59 | 12 |
 | [Service boards (routing, escalation, round-robin, by role, pickers, report)](#boards) | 10 | 10 | 48 | 15 | 56 | 29 |
 | [Project tickets kept apart](#projects) | 1 | 2 | 3 | 1 | 1 | 3 |
-| [Ticket page: Read tick, timers, list views, Resolve - no response (the layout retired in 26.12.12 - ITFlow's thread page)](#ticket_page) | 7 | 5 | 6 | 7 | 5 | 9 |
+| [Ticket page: Read tick, timers, list views, Resolve - no response (the layout retired in 26.12.12 - ITFlow's thread page)](#ticket_page) | 7 | 5 | 6 | 7 | 6 | 9 |
 | [Email reply "To" line (internal notes use ITFlow's @mentions)](#reply_recipients) | 0 | 1 | 0 | 0 | 0 | 0 |
 | [Times on ticket notes on the agent's own clock](#reply_times) | 1 | 2 | 6 | 0 | 0 | 6 |
 | [Quote pricing (cost, markup / margin) and line images](#quotes) | 3 | 4 | 9 | 8 | 20 | 9 |
@@ -660,7 +660,7 @@ Each feature of ours, the tests that prove it, what it takes for granted about I
 
 **ITFlow tables** assets, credentials, documents, files, history, tags, tickets
 
-**ITFlow columns** client_id, ticket_client_id, ticket_details, ticket_id, ticket_internal
+**ITFlow columns** client_id, ticket_client_id, ticket_details, ticket_id, ticket_internal, ticket_reply
 
 **ITFlow page ids / classes its scripts and styles use** `#replyComposer` `#ticketLinked` `#ticketReplyForm` `#ticketShortcuts`
 
