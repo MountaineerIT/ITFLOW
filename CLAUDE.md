@@ -2165,6 +2165,15 @@ model: see DEPLOYMENT.md.
   Twilio. Impact report: no clash; its "logo" overlap was the asset labels' setting. One conflict, agent/ticket.php: ITFlow's new #workTimes markup with
   our `mitReplyViewNow` data-now kept. Test fix: smoke 10's big-batch invoices are now removed in its afterAll (they stayed "sent", and the reset
   stand-in hands their QuickBooks ids out again - scenario-qbo-flow's payment check then read the wrong entry; never possible against real QuickBooks).
+- ITFlow 26.12.14 (Dec 22, 26.12.14.1 - master, 24 commits; database 4.8.7 -> 4.9.1): your own company's client record (config_internal_client_id, `ownClientId()` /
+  `clientIsOwn()`, functions/auth.php) is never billed (4.8.8 makes its uninvoiced / recurring tickets not billable - the user confirmed they never bill it), its
+  vendors are ours (4.9.1), offices are its locations (4.9.0 drops the `offices` table; users.user_office_id etc. hold a location_id), agents linked to contacts
+  (4.8.9), logApp takes plain text. Conflicts (all kept both): admin/post/users.php, agent/ajax.php, inc_all_client.php, client_overview.php (ITFlow's
+  `ticketClientSql()` + our mitBoardVisibleSql), api clients/delete.php. Ours: `mitBeforeItflow490()` (functions/mit_db_upgrade.php) copies mit_offices, agents'
+  and invites' offices into ITFlow's table before 4.9.0 drops it where M067 has not run (an old backup), M068 finds a PO's office as a location by name + address
+  (`scenario-offices-upgrade.php`, in a throw-away database). `mitDispatchSaveDetails`' client change follows change_client_ticket step for step (CCs, guest
+  keys, Client replies, linked people / files, part assets, billable on the own record - it had missed ITFlow's since 26.12.4; `scenario-dispatch-client-move.php`):
+  compare the two after every merge. mitClientTiles / MSP Align's Past SLA use ticketClientSql.
 - More kinds of file (Dec 18, 26.12.12.4 - the user's report: a .m4a couldn't go into Files): `functions/mit_upload_types.php` (ours) - `MIT_UPLOAD_EXTENSIONS`
   (audio, video, pictures, documents, device settings / certificates, archives, and what each of ITFlow's lists only had on the other), required at the top
   of ITFlow's `functions/files.php` and spread into both TICKET_ATTACHMENT_EXTENSIONS and fileUploadExtensions() (one line each) - so the reply box,

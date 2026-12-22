@@ -115,25 +115,7 @@ if ($m067_table('mit_service_users') && $m067_has('users', 'user_service_account
     mysqli_query($mysqli, "UPDATE users JOIN mit_service_users s ON s.user_id = users.user_id SET users.user_service_account = 1");
 }
 
-// Offices - same ids, so purchase orders' ship-to (M068) and anything else that named one still points right
-if ($m067_table('mit_offices') && $m067_table('offices')) {
-    mysqli_query($mysqli, "INSERT IGNORE INTO offices (office_id, office_name, office_address, office_city, office_state, office_zip, office_country,
-            office_phone_country_code, office_phone, office_email, office_created_at, office_updated_at, office_archived_at)
-        SELECT office_id, office_name, office_address, office_city, office_state, office_zip, office_country,
-            office_phone_country_code, office_phone, office_email, office_created_at, office_updated_at, office_archived_at FROM mit_offices");
-    if ($m067_table('mit_user_offices') && $m067_has('users', 'user_office_id')) {
-        mysqli_query($mysqli, "UPDATE users JOIN mit_user_offices o ON o.user_id = users.user_id SET users.user_office_id = o.office_id WHERE users.user_office_id = 0");
-    }
-    if ($m067_table('mit_invite_extras') && $m067_has('user_invites', 'invite_office_id')) {
-        $sql = mysqli_query($mysqli, "SELECT invite_id, extras FROM mit_invite_extras");
-        while ($row = mysqli_fetch_assoc($sql)) {
-            $office = intval((json_decode((string) $row['extras'], true) ?: [])['mit_office_id'] ?? 0);
-            if ($office) {
-                mysqli_query($mysqli, "UPDATE user_invites SET invite_office_id = $office WHERE invite_id = " . intval($row['invite_id']) . " AND invite_office_id = 0");
-            }
-        }
-    }
-}
+// Offices: copied just before ITFlow's 4.9.0 makes them locations and drops its offices table - mitBeforeItflow490() (functions/mit_db_upgrade.php)
 
 // Labor costs
 if ($m067_table('mit_agent_cost_rates') && $m067_table('user_cost_rates')) {

@@ -9,7 +9,7 @@
  * history text and links still point right:
  *   mit_procurement_items -> order_items   (our sources ticket / quote / invoice are ITFlow's 'manual'; the real source and the
  *                                           ticket / project / invoice / invoice line go to mit_order_item_links)
- *   mit_purchase_orders   -> purchase_orders (ship_to 'office' = the main office 0, 'office:<id>' = that office, 'other' = NULL
+ *   mit_purchase_orders   -> purchase_orders (ship_to 'office' = the main office 0, 'office:<id>' = that office's location, 'other' = NULL
  *                                           with the address; the company's currency)
  *   mit_po_lines          -> po_items      (a line's project -> mit_po_item_projects)
  *   mit_po_receipts       -> po_receipts   (the stock move it made looked up in product_stock; what our receiving did beyond
@@ -89,11 +89,18 @@ if ($m068_table('order_items') && $m068_table('purchase_orders') && $m068_table(
     if ($m068_table('mit_purchase_orders')) {
         $currency = (string) (mysqli_fetch_row(mysqli_query($mysqli, "SELECT company_currency FROM companies WHERE company_id = 1"))[0] ?? 'USD');
         $currency = mysqli_real_escape_string($mysqli, $currency !== '' ? $currency : 'USD');
+        // An office is a location of your own company's client record since ITFlow's 4.9.0 - found by its name and address; none = the address as typed
+        $m068_office = 'NULL';
+        if ($m068_table('mit_offices')) {
+            $m068_office = "(SELECT MIN(l.location_id) FROM mit_offices o JOIN locations l ON l.location_name = o.office_name AND l.location_address = o.office_address
+                    AND l.location_client_id = (SELECT config_internal_client_id FROM settings WHERE company_id = 1)
+                WHERE o.office_id = CAST(SUBSTRING(ship_to, 8) AS UNSIGNED) AND o.office_archived_at IS NULL)";
+        }
         mysqli_query($mysqli, "INSERT IGNORE INTO purchase_orders (po_id, po_prefix, po_number, po_status, po_vendor_id, po_currency_code, po_ship_to_office_id,
                 po_ship_to, po_note, po_shipping, po_total, po_vendor_reference, po_order_date, po_created_by, po_submitted_at, po_approved_by, po_approved_at,
                 po_approval_note, po_ordered_by, po_ordered_at, po_received_at, po_cancelled_at, po_expense_id, po_created_at, po_updated_at)
             SELECT po_id, po_prefix, po_number, status, IFNULL(vendor_id, 0), '$currency',
-                CASE WHEN ship_to = 'office' THEN 0 WHEN ship_to LIKE 'office:%' THEN CAST(SUBSTRING(ship_to, 8) AS UNSIGNED) ELSE NULL END,
+                CASE WHEN ship_to = 'office' THEN 0 WHEN ship_to LIKE 'office:%' THEN $m068_office ELSE NULL END,
                 ship_to_address, note, IFNULL(shipping, 0), IFNULL(total, 0), vendor_order_number, order_date, IFNULL(created_by, 0), submitted_at,
                 IFNULL(approved_by, 0), approved_at, approval_note, IFNULL(ordered_by, 0), ordered_at, received_at, cancelled_at, IFNULL(expense_id, 0),
                 created_at, updated_at

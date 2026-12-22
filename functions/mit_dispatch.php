@@ -291,17 +291,37 @@ function mitDispatchSaveDetails($ticket_id, array $post) {
 
     // Client
     if ($client_id && $client_id !== $old_client_id) {
+        // Step for step as ITFlow's change_client_ticket (agent/post/ticket.php) - re-check it there after a merge
         $vendor_id = ticketClientOwnedId('vendor', $row['ticket_vendor_id'], 0) ?: ticketClientOwnedId('vendor', $row['ticket_vendor_id'], $client_id);
-        $project_id = ticketClientOwnedId('project', $row['ticket_project_id'], $client_id);
+        $project_id = ticketProjectId($row['ticket_project_id'], $client_id);
+        // The new client sees nothing of the old conversation: public replies, and the old client's own (kept under their name), become internal
+        mysqli_query($mysqli, "UPDATE ticket_replies LEFT JOIN contacts ON contact_id = ticket_reply_by
+            SET ticket_reply_from_name = COALESCE(NULLIF(ticket_reply_from_name, ''), contact_name), ticket_reply_from_email = COALESCE(NULLIF(ticket_reply_from_email, ''), contact_email),
+                ticket_reply_by = 0, ticket_reply_type = 'Internal'
+            WHERE ticket_reply_ticket_id = $ticket_id AND ticket_reply_type = 'Client'");
         mysqli_query($mysqli, "UPDATE ticket_replies SET ticket_reply_type = 'Internal' WHERE ticket_reply_ticket_id = $ticket_id AND ticket_reply_type = 'Public'");
-        mysqli_query($mysqli, "UPDATE tickets SET ticket_client_id = $client_id, ticket_contact_id = 0, ticket_asset_id = 0, ticket_location_id = 0,
-            ticket_vendor_id = $vendor_id, ticket_project_id = $project_id" . (function_exists('ticketInternalSql') ? ticketInternalSql($client_id) : '') . " WHERE ticket_id = $ticket_id LIMIT 1");
+        // Your own company's record is our own work - never billable (clientIsOwn, ITFlow 26.12.14)
+        mysqli_query($mysqli, "UPDATE tickets SET ticket_client_id = $client_id" . ticketInternalSql($client_id) . (clientIsOwn($client_id) ? ', ticket_billable = 0' : '') . ",
+            ticket_contact_id = 0, ticket_asset_id = 0, ticket_location_id = 0, ticket_vendor_id = $vendor_id, ticket_project_id = $project_id"
+            . ($project_id !== intval($row['ticket_project_id']) ? projectPhaseResetSql() : '') . " WHERE ticket_id = $ticket_id LIMIT 1");
         mysqli_query($mysqli, "DELETE FROM ticket_assets WHERE ticket_id = $ticket_id");
+        ticketLinkedKeepOwnClient($ticket_id);
+        ticketNewGuestKeys($ticket_id); // links emailed to the old client stop working
+        // The old client's CCs come off - not our agents, the new client's contacts or the vendor's - and the To line starts again
+        mysqli_query($mysqli, "DELETE FROM ticket_ccs WHERE ticket_cc_ticket_id = $ticket_id" . ticketCcClientSql() . "
+            AND ticket_cc_email NOT IN (SELECT user_email FROM users WHERE user_type = 1 AND user_archived_at IS NULL AND user_email IS NOT NULL)
+            AND ticket_cc_email NOT IN (SELECT contact_email FROM contacts WHERE contact_client_id = $client_id AND contact_archived_at IS NULL AND contact_email IS NOT NULL)");
+        $ccs_off = max(0, mysqli_affected_rows($mysqli));
+        ticketReplyRecipientsForget($ticket_id);
+        if (ticketPartsReady()) {
+            mysqli_query($mysqli, "UPDATE ticket_parts SET ticket_part_asset_id = 0 WHERE ticket_part_ticket_id = $ticket_id AND ticket_part_invoice_id = 0");
+        }
         mitTicketClientMoved($ticket_id, $client_id);
         // As ITFlow's change_client_ticket: the driving for it goes with it - not to the old client's site
         mysqli_query($mysqli, "UPDATE trips SET trip_client_id = $client_id, trip_location_id = 0 WHERE trip_ticket_id = $ticket_id");
         $old_name = $old_client_id ? (string) $row['client_name'] : (function_exists('ticketIsInternal') && ticketIsInternal($row) ? 'Internal' : 'no client'); // as ITFlow's change_client_ticket
-        logTicketHistory($ticket_id, "$session_name moved the ticket from " . escapeSql($old_name) . " to " . escapeSql($client_name));
+        logTicketHistory($ticket_id, "$session_name moved the ticket from " . escapeSql($old_name) . " to " . escapeSql($client_name)
+            . ($ccs_off ? " - $ccs_off CC" . ($ccs_off === 1 ? '' : 's') . " of the old client taken off" : ''));
         logAudit("Ticket", "Change", "$session_name moved ticket $reference from " . escapeSql($old_name) . " to " . escapeSql($client_name), $client_id, $ticket_id);
         $changed[] = "client $client_name";
         $row['ticket_contact_id'] = 0; // contact_name kept, so the contact's history line names who it was

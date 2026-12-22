@@ -1049,12 +1049,15 @@ if (isset($_GET['client_merge_access'])) {
     $from = intval($_GET['client_merge_access']);
     $into = intval($_GET['into'] ?? 0);
     $changes = [];
+    // With your own company's client record one of the two, what the merge does to the other (clientMergeOwnNote(), functions/client.php)
+    $own = '';
     if (lookupUserPermission('module_client') >= 3 && hasClientAccess($from) && hasClientAccess($into)) {
         foreach (clientMergeAccessChanges($from, $into) as $name => $what) {
             $changes[] = ['name' => $name, 'what' => $what];
         }
+        $own = clientMergeOwnNote($from, $into);
     }
-    echo json_encode(['changes' => $changes]);
+    echo json_encode(['changes' => $changes, 'own' => $own]);
     exit;
 }
 
@@ -2044,7 +2047,7 @@ if (isset($_GET['get_client_vendors'])) {
 
     $client_id = intval($_GET['client_id']);
 
-    // An internal ticket's (no client) - our own vendors
+    // An internal ticket's (no client), or one on your own company's client record - our own vendors (vendorForClientSql())
     if ($client_id) {
         enforceClientAccess();
     }
@@ -2053,7 +2056,7 @@ if (isset($_GET['get_client_vendors'])) {
         $mysqli,
         "SELECT vendor_id, vendor_name, vendor_description FROM vendors
         LEFT JOIN clients on vendor_client_id = client_id
-        WHERE vendors.vendor_archived_at IS NULL AND vendor_client_id = $client_id
+        WHERE vendors.vendor_archived_at IS NULL AND " . vendorForClientSql($client_id) . "
         " . clientScopeSql('vendor_client_id') . "
         ORDER BY vendor_favorite DESC, vendor_name ASC"
     );
@@ -3632,7 +3635,7 @@ if (isset($_GET['calendar_unscheduled'])) {
         LEFT JOIN users ON user_id = ticket_assigned_to
         WHERE ticket_schedule IS NULL AND ticket_resolved_at IS NULL AND ticket_closed_at IS NULL AND ticket_archived_at IS NULL
         AND " . ($user_id ? "ticket_assigned_to = $user_id" : 'ticket_assigned_to > 0') . "
-        " . ($client_id ? "AND ticket_client_id = $client_id" : '') . "
+        " . ($client_id ? "AND " . ticketClientSql($client_id) : '') . "
         " . clientScopeSql('ticket_client_id') . (function_exists('mitBoardVisibleSql') ? mitBoardVisibleSql('tickets') : '') /* Mountaineer IT: boards this role sees */ . "
         ORDER BY FIELD(ticket_priority, 'Urgent', 'High', 'Medium', 'Low'), ticket_created_at ASC
         LIMIT " . ($user_id ? 25 : 50));

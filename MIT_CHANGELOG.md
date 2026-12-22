@@ -4,6 +4,17 @@ Version = ITFlow's release + our iteration (26.10.1, 26.10.2 ...). It goes up wi
 again at .1 when an ITFlow release is merged. Newest first. Shown under Admin > Update. (ITFlow's own release notes are
 CHANGELOG.md.) Versions up to 26.10.62 were numbered afterwards, one per push to develop since 15 October 2026.
 
+## 26.12.14.1 - 2026-12-22
+- ITFlow 26.12.14 merged (database 4.8.7 -> 4.9.1). ITFlow's own changes include:
+  - Your own company's client record (Admin > Settings > Company details) is internal: its tickets and recurring tickets are never billable (those not invoiced yet stop being billable with this update), it has no billing, and it isn't offered for invoices, quotes or contracts.
+  - Its vendors move to your own vendor list. A vendor in both places shows twice afterwards - tidy those by hand.
+  - Offices are locations on that record now - the Offices tab in Company details is gone, and an office's email address is in the location's notes.
+  - An agent can be linked to their contact there; signatures can use {title}, {department}, {phone} and {mobile}.
+  - Email addresses with an apostrophe can sign in; names with HTML in them can't run script in confirmations; dark mode table rows, App Logs and Stripe names fixed.
+- Fixed: a ticket moved to another client from Dispatch's Schedule window kept the old client's CCs, left the links emailed to the old client working and showed the old client's own replies to the new one. It now does everything ITFlow's Move to Another Client does.
+- Moving a ticket to your own company's record from Dispatch makes it not billable too, and our ticket tiles on that record count the internal tickets its list shows.
+- An old backup (before 26.12) restored into this version keeps its offices, the people in them and purchase orders' ship-to.
+
 ## 26.12.13.1 - 2026-12-18
 - ITFlow 26.12.13 merged (database 4.8.6 -> 4.8.7). ITFlow's own changes include:
   - Ticket page: the time worked, when it was worked and Send share one bar under the reply box (Firefox no longer pushes Send onto a line of its own).

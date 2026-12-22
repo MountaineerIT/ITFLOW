@@ -479,6 +479,7 @@ setupCreateCompany($mysqli, $company);
 echo "  {$company['name']} is saved.\n";
 setupSaveRegion($mysqli, $region);
 echo "  {$region['locale']}, {$region['currency_code']} and {$region['timezone']} are saved.\n";
+echo "  {$company['name']} has a client record of its own too - for your own tickets, documentation and offices.\n";
 
 // Mountaineer IT's own database updates, so a new install starts with them
 require_once "../admin/database_updates_mountaineerit.php";
