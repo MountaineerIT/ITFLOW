@@ -26,7 +26,7 @@ return [
     'platform' => [
         'name' => 'Shared base (helpers, database updates, version, menus, module switches)',
         'files' => ['functions/mit_common.php', 'functions/mit_db_upgrade.php', 'admin/database_updates_mountaineerit.php', 'admin/database_updates/mountaineerit/*.php', 'includes/mit_version.php', 'MIT_CHANGELOG.md', 'admin/includes/mit_changelog_card.php', 'functions/mit_settings_index.php', 'agent/includes/mit_billing_nav.php'],
-        'tests' => ['tests/scenarios/scenario-collation-columns.php', 'tests/smoke/01-pages.spec.js', 'tests/smoke/90-asset-stamps.spec.js', 'tests/smoke/72-module-switches.spec.js', 'tests/smoke/30-checks.spec.js', 'tests/smoke/77-sign-in-security.spec.js', 'tests/smoke/78-portal-sessions.spec.js', 'tests/smoke/79-platform-pages.spec.js', 'tests/smoke/88-settings-overview.spec.js', 'tests/scenarios/scenario-mail-logo.php', 'tests/scenarios/scenario-api-key-ways.php', 'tests/scenarios/scenario-api-paging-end.php', 'tests/scenarios/scenario-portal-entra-tenant.php', 'tests/smoke/83-contracts.spec.js', 'tests/smoke/99-php-log.spec.js'],
+        'tests' => ['tests/scenarios/scenario-offices-upgrade.php', 'tests/scenarios/scenario-collation-columns.php', 'tests/smoke/01-pages.spec.js', 'tests/smoke/90-asset-stamps.spec.js', 'tests/smoke/72-module-switches.spec.js', 'tests/smoke/30-checks.spec.js', 'tests/smoke/77-sign-in-security.spec.js', 'tests/smoke/78-portal-sessions.spec.js', 'tests/smoke/79-platform-pages.spec.js', 'tests/smoke/88-settings-overview.spec.js', 'tests/scenarios/scenario-mail-logo.php', 'tests/scenarios/scenario-api-key-ways.php', 'tests/scenarios/scenario-api-paging-end.php', 'tests/scenarios/scenario-portal-entra-tenant.php', 'tests/smoke/83-contracts.spec.js', 'tests/smoke/99-php-log.spec.js'],
         'assumes' => [
             'ITFlow runs admin/database_updates.php in version order and our runner after it (update_cli, setup, restores).',
             'functions.php requires ours; mit_common.php first.',
@@ -146,7 +146,7 @@ return [
     'dispatch' => [
         'name' => 'Dispatch board, Workload, This week',
         'files' => ['agent/includes/mit_dispatch_extras.php', 'functions/mit_dispatch*.php', 'agent/mit_dispatch*.php', 'agent/js/mit_dispatch.js'],
-        'tests' => ['tests/smoke/14-dispatch-role.spec.js', 'tests/smoke/51-dispatch-flow.spec.js', 'tests/smoke/92-dispatch-dialog.spec.js', 'tests/scenarios/scenario-sched-workload.php', 'tests/scenarios/scenario-dispatch-hours.php', 'tests/scenarios/scenario-sched-sources.php', 'tests/smoke/95-time-zones.spec.js'],
+        'tests' => ['tests/scenarios/scenario-dispatch-client-move.php', 'tests/smoke/14-dispatch-role.spec.js', 'tests/smoke/51-dispatch-flow.spec.js', 'tests/smoke/92-dispatch-dialog.spec.js', 'tests/scenarios/scenario-sched-workload.php', 'tests/scenarios/scenario-dispatch-hours.php', 'tests/scenarios/scenario-sched-sources.php', 'tests/smoke/95-time-zones.spec.js'],
         'assumes' => [
             'Booking = ticketChangeAssignee + ticketSetSchedule; the Schedule dialog repeats Edit ticket / Change client / SLA rules (change_client_ticket, ticketMergeInto in agent/post/ticket.php).',
             'ticketSlaState for SLA counts; Admin > SLA working hours.',

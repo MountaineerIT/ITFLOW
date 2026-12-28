@@ -12,9 +12,32 @@
     // (ITFlow's own page script, further down, sets up the box - so after the page has loaded.)
     // A reply sent from the live page (agent/js/ticket_live.js) shuts the box; it opens again for the next one, as the page loaded
     // again used to.
+    // It takes the cursor only while nobody has started anything else: ITFlow puts the cursor in the editor once the box has slid open, and
+    // moving into the editor's frame shuts any open menu - a quick click on the ticket's menu shut again at once (26.12.14.1).
+    let busy = false;
+    ['pointerdown', 'keydown'].forEach(function (type) {
+        document.addEventListener(type, function (e) {
+            busy = busy || e.isTrusted;
+        }, true);
+    });
+    let opening = false;
+    document.addEventListener('shown.bs.collapse', function (e) {
+        if (!opening || !e.target || e.target.id !== 'replyComposer') {
+            return;
+        }
+        opening = false;
+        if (busy) {
+            e.stopImmediatePropagation(); // before ITFlow's own, which measures the editor again (kept) and moves the cursor into it
+            const editor = window.tinymce ? window.tinymce.get('ticket_reply') : null;
+            if (editor) {
+                editor.execCommand('mceAutoResize', false, null, { skip_focus: true });
+            }
+        }
+    }, true);
     function openReply() {
         const replyType = document.getElementById(cfg.internal ? 'public_reply_type_opt0' : 'public_reply_type_opt1');
         if (replyType && !replyType.disabled && document.contains(replyType) && !document.querySelector('input[name="public_reply_type"]:checked')) {
+            opening = true;
             replyType.click();
         }
     }
@@ -29,6 +52,7 @@
                 const open = function () {
                     if (!done) {
                         done = true;
+                        busy = false; // pressing Send was not starting something else
                         openReply();
                     }
                 };

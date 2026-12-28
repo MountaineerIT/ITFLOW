@@ -243,6 +243,27 @@ test.afterAll(async () => {
     }
 });
 
+// The reply box opens as the page loads and ITFlow then puts the cursor in it, which shuts any open menu: a quick click on the ticket's menu
+// was shut again at once (26.12.14.1, agent/js/mit_ticket_read.js). Left alone, the box still takes the cursor, ready to type.
+test('ticket menu opened as the page loads stays open; left alone, the reply box is ready to type', async ({ page }) => {
+    const { makeTicket, deleteTickets } = require('./t2db');
+    const ticket = makeTicket({ subject: `ZZ quick menu ${Date.now() % 100000}`, client: 1 });
+    const inEditor = () => page.evaluate(() => !!(document.activeElement && document.activeElement.id === 'ticket_reply_ifr'));
+    try {
+        await visit(page, `agent/ticket.php?ticket_id=${ticket}`);
+        await page.locator('.ticket-actions button[title="More actions"]').click();
+        await expect(page.locator('#replyComposer.collapse.show'), 'the reply box still opens').toBeVisible();
+        await page.waitForTimeout(500);
+        await expect(page.locator('.ticket-actions .dropdown-menu[data-mit-menu]'), 'the menu stays open').toBeVisible();
+        expect(await inEditor(), 'the cursor was not taken').toBe(false);
+
+        await visit(page, `agent/ticket.php?ticket_id=${ticket}`);
+        await expect.poll(inEditor, { message: 'left alone, the cursor is in the reply' }).toBe(true);
+    } finally {
+        deleteTickets([ticket]);
+    }
+});
+
 // ITFlow 26.12.8's Internal tickets (no client): the reply box opens on Internal note - there is no client to see a public one; a
 // client's ticket still opens on Public note (agent/js/mit_ticket_read.js, `internal` from mitTicketLayoutHtml)
 test('layout: an Internal ticket\'s reply box opens on Internal note', async ({ page }) => {

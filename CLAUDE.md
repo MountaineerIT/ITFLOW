@@ -2158,13 +2158,24 @@ model: see DEPLOYMENT.md.
   - Tests: helpers.js `submit()` waits for the live POST's answer on the ticket page; the fixture switches Purchasing and project tickets apart on
     (a new install has them off); tests/mocks/install.php opens /var/tmp/itflow_mocks to Apache. `scenario-billing-chain.php` has skipped since
     26.12.9 (mitDiscountReady / mitMinimumReady went with ITFlow's discounts) - to rewrite on ITFlow's.
-- ITFlow 26.12.13 (Dec 18, 26.12.13.1 - master, 14 commits; database 4.8.6 -> 4.8.7: asset label settings): one reply bar under the reply box
+- ITFlow 26.12.13 (Dec 18, 26.12.13.1 - master, 14 commits; database 4.8.6 -> 4.8.7: asset label settings; promoted to production Dec 22 - PR MountaineerIT/ITFLOW#62, practice run skipped; numbering goes on at 26.12.13.2): one reply bar under the reply box
   (time, when it was worked, Send), after-hours time billed by each note's start / end on its own line (contract_billing / contractHoursDraw split a
   ticket's business and after-hours time - our zero-time and renewal fixes untouched), asset labels (functions/asset_label.php), pictures copied from a web
   page kept with the ticket (ticket_pictures - our mitRemoteImagesShown line still first in ticketRemoteImagesHold), port VLANs, forwarded subjects,
   Twilio. Impact report: no clash; its "logo" overlap was the asset labels' setting. One conflict, agent/ticket.php: ITFlow's new #workTimes markup with
   our `mitReplyViewNow` data-now kept. Test fix: smoke 10's big-batch invoices are now removed in its afterAll (they stayed "sent", and the reset
   stand-in hands their QuickBooks ids out again - scenario-qbo-flow's payment check then read the wrong entry; never possible against real QuickBooks).
+- ITFlow 26.12.14 (Dec 22, 26.12.14.1 - master, 24 commits; database 4.8.7 -> 4.9.1): your own company's client record (config_internal_client_id, `ownClientId()` /
+  `clientIsOwn()`, functions/auth.php) is never billed (4.8.8 makes its uninvoiced / recurring tickets not billable - the user confirmed they never bill it), its
+  vendors are ours (4.9.1), offices are its locations (4.9.0 drops the `offices` table; users.user_office_id etc. hold a location_id), agents linked to contacts
+  (4.8.9), logApp takes plain text. Conflicts (all kept both): admin/post/users.php, agent/ajax.php, inc_all_client.php, client_overview.php (ITFlow's
+  `ticketClientSql()` + our mitBoardVisibleSql), api clients/delete.php. Ours: `mitBeforeItflow490()` (functions/mit_db_upgrade.php) copies mit_offices, agents'
+  and invites' offices into ITFlow's table before 4.9.0 drops it where M067 has not run (an old backup), M068 finds a PO's office as a location by name + address
+  (`scenario-offices-upgrade.php`, in a throw-away database). `mitDispatchSaveDetails`' client change follows change_client_ticket step for step (CCs, guest
+  keys, Client replies, linked people / files, part assets, billable on the own record - it had missed ITFlow's since 26.12.4; `scenario-dispatch-client-move.php`):
+  compare the two after every merge. mitClientTiles / MSP Align's Past SLA use ticketClientSql.
+  Same version: agent/js/mit_ticket_read.js - the reply box it opens at load takes the cursor only when nobody has clicked or typed since (ITFlow's
+  shown.bs.collapse handler focuses the editor, which shut a menu just opened; ours stops it and re-measures with skip_focus). Smoke: "stays open" test of 43.
 - More kinds of file (Dec 18, 26.12.12.4 - the user's report: a .m4a couldn't go into Files): `functions/mit_upload_types.php` (ours) - `MIT_UPLOAD_EXTENSIONS`
   (audio, video, pictures, documents, device settings / certificates, archives, and what each of ITFlow's lists only had on the other), required at the top
   of ITFlow's `functions/files.php` and spread into both TICKET_ATTACHMENT_EXTENSIONS and fileUploadExtensions() (one line each) - so the reply box,

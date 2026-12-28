@@ -7,6 +7,10 @@ require_once '../require_post_method.php';
 // Default
 $delete_count = false;
 
+// Not your own company's client record (clientIsOwn(), functions/auth.php)
+if (!empty($client_id) && clientIsOwn($client_id)) {
+    apiDeny("That is your own company's client record - pick another in Admin > Settings > Company details first, then delete it.");
+}
 // Mountaineer IT: not while its invoices are in QuickBooks batches (the delete then fails as not found)
 if (!empty($client_id) && function_exists('mitQboClientLock') && mitQboClientLock($client_id) !== '') {
     $client_id = 0;
